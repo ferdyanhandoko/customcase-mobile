@@ -4,12 +4,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
+import { LANGUAGES } from "@/lib/i18n/languages";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
-import type { Locale, ThemeMode } from "@/lib/types";
+import type { ThemeMode } from "@/lib/types";
 import {
   CameraIcon,
   CaseIcon,
+  ChevronDownIcon,
   DownloadIcon,
   HelpIcon,
   ImageIcon,
@@ -57,6 +59,10 @@ export function TopBar({
 
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement | null>(null);
+
+  const currentLang = LANGUAGES.find((item) => item.code === locale) ?? LANGUAGES[0];
 
   // Tutup dropdown ekspor saat klik di luar atau menekan Esc.
   useEffect(() => {
@@ -74,6 +80,23 @@ export function TopBar({
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [exportOpen]);
+
+  // Tutup dropdown bahasa saat klik di luar atau menekan Esc.
+  useEffect(() => {
+    if (!langOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!langRef.current?.contains(event.target as Node)) setLangOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setLangOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langOpen]);
 
   const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(mode) + 1) % THEME_CYCLE.length];
   const ThemeGlyph = mode === "system" ? MonitorIcon : mode === "light" ? SunIcon : MoonIcon;
@@ -97,8 +120,6 @@ export function TopBar({
     link.click();
     showToast(t("shell.export.saved"), "success");
   }
-
-  const LOCALES: Locale[] = ["id", "en"];
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3 sm:px-4">
@@ -142,23 +163,80 @@ export function TopBar({
           <RedoIcon className="h-4 w-4" />
         </IconButton>
 
-        <div
-          className="segmented mx-1"
-          role="group"
-          aria-label={t("shell.language")}
-        >
-          {LOCALES.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="segmented-item w-9"
-              data-active={locale === item}
-              aria-pressed={locale === item}
-              onClick={() => setLocale(item)}
-            >
-              {item.toUpperCase()}
-            </button>
-          ))}
+        {/* Dropdown bahasa */}
+        <div ref={langRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setLangOpen((open) => !open)}
+            aria-haspopup="menu"
+            aria-expanded={langOpen}
+            aria-label={`${t("shell.language")}: ${currentLang.label}`}
+            title={t("shell.language")}
+            className="btn-soft h-8 gap-1 px-2"
+          >
+            <span className="text-[11px] font-semibold tracking-wide">
+              {locale.toUpperCase()}
+            </span>
+            <ChevronDownIcon
+              className={`h-3 w-3 transition-transform ${langOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+          <AnimatePresence>
+            {langOpen && (
+              <motion.div
+                role="menu"
+                aria-label={t("shell.language")}
+                className="panel-card fixed inset-x-2 top-16 z-50 max-h-[min(70dvh,22rem)] overflow-y-auto p-1 sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-56"
+                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={{ duration: 0.14 }}
+              >
+                {LANGUAGES.map((lang) => {
+                  const active = locale === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      aria-label={lang.label}
+                      onClick={() => {
+                        setLocale(lang.code);
+                        setLangOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                        active
+                          ? "bg-accent-soft font-semibold text-ink"
+                          : "text-ink-soft hover:bg-accent-soft hover:text-ink"
+                      }`}
+                    >
+                      <span className="min-w-0 truncate">{lang.label}</span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        <span className="font-mono text-[10px] uppercase text-ink-faint">
+                          {lang.code}
+                        </span>
+                        {active && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-accent"
+                          >
+                            <path d="M5 12.5l4.5 4.5L19 7" />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <IconButton

@@ -1,7 +1,17 @@
 /** Tipe bersama untuk editor casing. */
 
-/** Bahasa antarmuka. */
-export type Locale = "id" | "en";
+/** Bahasa antarmuka. Default English. */
+export type Locale =
+  | "en"
+  | "id"
+  | "zh"
+  | "ja"
+  | "ko"
+  | "es"
+  | "fr"
+  | "de"
+  | "pt"
+  | "ru";
 
 /** Mode tema: terang, gelap, atau mengikuti sistem. */
 export type ThemeMode = "light" | "dark" | "system";

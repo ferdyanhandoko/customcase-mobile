@@ -11,11 +11,12 @@ import {
 } from "react";
 import type { Locale } from "../types";
 import { dictionaries } from "./dicts";
+import { DEFAULT_LOCALE, htmlLangFor, isLocale } from "./languages";
 
 type I18nContextValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  /** Terjemahkan kunci. Fallback: locale aktif -> "id" -> kunci apa adanya. */
+  /** Terjemahkan kunci. Fallback: locale aktif -> English -> kunci apa adanya. */
   t: (key: string) => string;
 };
 
@@ -24,14 +25,15 @@ const STORAGE_KEY = "ccs.locale";
 const I18nContext = createContext<I18nContextValue | null>(null);
 
 function detectLocale(): Locale {
-  if (typeof window === "undefined") return "id";
+  if (typeof window === "undefined") return DEFAULT_LOCALE;
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === "id" || stored === "en") return stored;
+    if (isLocale(stored)) return stored;
   } catch {
     // localStorage bisa diblokir (mode privat); abaikan.
   }
-  return navigator.language.toLowerCase().startsWith("id") ? "id" : "en";
+  // Default English; pengguna dapat mengganti lewat dropdown bahasa.
+  return DEFAULT_LOCALE;
 }
 
 type Props = { children: ReactNode };
@@ -40,7 +42,7 @@ export function I18nProvider({ children }: Props) {
   const [locale, setLocaleState] = useState<Locale>(detectLocale);
 
   useEffect(() => {
-    document.documentElement.lang = locale === "id" ? "id" : "en";
+    document.documentElement.lang = htmlLangFor(locale);
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
@@ -54,8 +56,7 @@ export function I18nProvider({ children }: Props) {
 
   const t = useCallback(
     (key: string) => {
-      const dict = dictionaries[locale];
-      const value = dict[key] ?? dictionaries.id[key];
+      const value = dictionaries[locale][key] ?? dictionaries.en[key];
       if (value === undefined) {
         if (process.env.NODE_ENV !== "production") {
           console.warn(`[i18n] Kunci terjemahan tidak ditemukan: "${key}"`);

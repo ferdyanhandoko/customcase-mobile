@@ -27,6 +27,19 @@ Tata letak editor mengikuti pola Adobe Photoshop:
   horizontal) dan panel diakses lewat navigasi bawah (Casing, Warna, Layer,
   Stiker, Lihat).
 
+## Bahasa
+
+- Pemilih bahasa ada di **header** sebagai dropdown (bukan tombol segmented).
+- Bahasa default: **English**. Pilihan pengguna disimpan di `localStorage`
+  (`ccs.locale`) dan atribut `<html lang>` mengikuti bahasa aktif.
+- Bahasa yang didukung (10): English, Bahasa Indonesia, 中文（简体）, 日本語,
+  한국어, Español, Français, Deutsch, Português, Русский.
+- Kamus English/Indonesia ada di `src/lib/i18n/dict-common.ts`,
+  `dict-tools.ts`, `dict-panels.ts`, `dict-scene.ts`; kamus bahasa lain ada di
+  `src/lib/i18n/locales/*.ts` dengan tipe `Record<TranslationKey, string>`
+  sehingga kelengkapan semua kunci terjamin saat kompilasi. Daftar bahasa
+  diatur di `src/lib/i18n/languages.ts`.
+
 ## Menjalankan
 
 ```bash

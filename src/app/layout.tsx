@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Custom Case Studio — Desain Casing HP 3D",
+  title: "Custom Case Studio — 3D Phone Case Designer",
   description:
-    "Rancang casing HP-mu sendiri: lukis langsung di model 3D, tambahkan gambar dan teks, pilih model HP dan bahan casing, lalu unduh hasilnya.",
+    "Design your own phone case: paint directly on a 3D model, add images and text, choose phone models and case materials, then download the result.",
   applicationName: "Custom Case Studio",
 };
 
@@ -54,7 +54,7 @@ const THEME_BOOTSTRAP = `(() => {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="id"
+      lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
