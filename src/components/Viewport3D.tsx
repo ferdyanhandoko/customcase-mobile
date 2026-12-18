@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { VIEW } from "@/lib/constants";
+import { toolCursor } from "@/lib/tool-cursors";
 import type { QualityLevel } from "@/lib/types";
 
 /** Konfigurasi render per tingkat kualitas. */
@@ -140,7 +141,7 @@ function StudioFloor({
  * lingkungan, dan pencahayaan mengikuti settings + tema aktif.
  */
 export function Viewport3D() {
-  const { engine, viewState, variantData, caseColor, showGrid, phoneModel } = useEditor();
+  const { engine, viewState, variantData, caseColor, showGrid, phoneModel, tool } = useEditor();
   const { settings } = useSettings();
   const { resolved } = useTheme();
   const panelRef = useRef<THREE.Mesh | null>(null);
@@ -167,7 +168,9 @@ export function Viewport3D() {
       dpr={quality.dpr}
       camera={{ fov: 34, near: 0.1, far: 100, position: [0, 0, VIEW.radius] }}
       gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
-      style={{ touchAction: "none", cursor: "crosshair" }}
+      // Kursor mengikuti ikon alat aktif (termasuk saat diganti lewat shortcut);
+      // PainterOverlay hanya menimpa sementara dengan "grabbing" saat memutar.
+      style={{ touchAction: "none", cursor: toolCursor(tool) }}
     >
       {/* Pencahayaan adaptif tema: light mode lebih terang & bernuansa netral */}
       <ambientLight intensity={dark ? 0.35 : 0.55} />

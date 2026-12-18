@@ -182,6 +182,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         // Dua jari: mulai pinch-zoom, jangan melukis.
         painting.current = false;
         rotating.current = true;
+        if (event.pointerType === "mouse") canvas.style.cursor = "grabbing";
         lastPointer.current = { x: event.clientX, y: event.clientY };
         if (activePointers.current.size === 2) {
           const [a, b] = [...activePointers.current.values()];
@@ -269,6 +270,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (activePointers.current.size === 0) {
         rotating.current = false;
         pinchDistance.current = 0;
+        // Kosongkan override inline agar kursor kembali mewarisi ikon alat
+        // aktif dari container Canvas (yang ikut berubah saat ganti alat).
+        if (event.pointerType === "mouse") canvas.style.cursor = "";
       }
     };
 

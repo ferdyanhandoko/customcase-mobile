@@ -14,6 +14,11 @@ Tata letak editor mengikuti pola Adobe Photoshop:
 - **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (kuas,
   penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
   bentuk, ukuran kuas, opasitas, serta tombol tambah gambar/teks.
+- **Kursor kanvas** (`src/lib/tool-cursors.ts`): kursor di viewport 3D berubah
+  menjadi ikon alat aktif (dengan titik panas di ujung kerja) baik saat dipilih
+  lewat toolbar maupun lewat pintasan keyboard B/E/F/I/L/R/O. Saat memutar
+  kamera (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali ke
+  ikon alat setelah dilepas.
 - **Sidebar kiri**: pemilihan model HP, bahan casing, warna bodi, stiker, dan
   proyek.
 - **Sidebar kanan**: panel **Layer**, panel **Warna**, lalu Area Cetak 2D +
