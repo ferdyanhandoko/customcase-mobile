@@ -12,22 +12,25 @@ export const sceneDict: NamespaceDict = {
     "scene.bodyColor": "Warna Bodi",
     "scene.custom": "Warna kustom",
 
-    /* Model HP */
-    "scene.model.aero-15.tagline": "Klasik serbaguna",
-    "scene.model.aero-15.description":
-      "Modul kamera persegi di kiri atas dengan tiga lensa dan flash di sampingnya.",
-    "scene.model.aero-mini.tagline": "Ringkas & lincah",
-    "scene.model.aero-mini.description":
-      "Bodi mungil dengan satu lensa besar di kanan atas, cocok untuk gaya minimalis.",
-    "scene.model.nova-pro.tagline": "Flagship empat lensa",
-    "scene.model.nova-pro.description":
-      "Empat lensa simetris dengan flash di tengah, plus ring magnetis di punggung.",
-    "scene.model.pulse-ultra.tagline": "Garis kamera horizon",
-    "scene.model.pulse-ultra.description":
-      "Tiga lensa sejajar dalam modul melebar dengan flash di bawahnya.",
-    "scene.model.orbit-fold.tagline": "Gaya lipat masa depan",
-    "scene.model.orbit-fold.description":
-      "Dua lensa besar di kiri atas dan ring magnetis untuk aksesori magnetik.",
+    /* Model HP (referensi perangkat nyata) */
+    "scene.model.iphone-15-pro.tagline": "Titanium 6,1 inci",
+    "scene.model.iphone-15-pro.description":
+      "Referensi iPhone 15 Pro (146,6 × 70,6 × 8,25 mm): modul kamera persegi di kiri atas dengan tiga lensa, flash, dan LiDAR.",
+    "scene.model.iphone-15-pro-max.tagline": "Titanium 6,7 inci",
+    "scene.model.iphone-15-pro-max.description":
+      "Referensi iPhone 15 Pro Max (159,9 × 76,7 × 8,25 mm): bodi besar dengan tata letak kamera Pro yang sama.",
+    "scene.model.iphone-15.tagline": "Dual-kamera diagonal",
+    "scene.model.iphone-15.description":
+      "Referensi iPhone 15 (147,6 × 71,6 × 7,81 mm): dua lensa diagonal dalam modul persegi dengan flash di kanan atas.",
+    "scene.model.galaxy-s24-ultra.tagline": "Empat cincin kamera",
+    "scene.model.galaxy-s24-ultra.description":
+      "Referensi Galaxy S24 Ultra (162,3 × 79 × 8,6 mm): sudut tegas dan empat cincin lensa terpisah tanpa pulau kamera.",
+    "scene.model.pixel-8-pro.tagline": "Visor kamera horizontal",
+    "scene.model.pixel-8-pro.description":
+      "Referensi Pixel 8 Pro (162,6 × 76,5 × 8,8 mm): bilah kamera horizontal selebar punggung dengan jendela lensa memanjang.",
+    "scene.model.galaxy-z-fold5.tagline": "Lipatan ringkas",
+    "scene.model.galaxy-z-fold5.description":
+      "Referensi Galaxy Z Fold5 terlipat (154,9 × 67,1 × 13,4 mm): bodi tebal dengan modul kamera pil vertikal di kiri atas.",
 
     /* Bahan casing */
     "scene.variant.slim.name": "Slim Matte",
@@ -68,22 +71,25 @@ export const sceneDict: NamespaceDict = {
     "scene.bodyColor": "Body Color",
     "scene.custom": "Custom color",
 
-    /* Phone models */
-    "scene.model.aero-15.tagline": "The classic all-rounder",
-    "scene.model.aero-15.description":
-      "A squared camera island on the top-left with three lenses and a side flash.",
-    "scene.model.aero-mini.tagline": "Compact & nimble",
-    "scene.model.aero-mini.description":
-      "A tiny body with one big lens on the top-right, great for minimalist designs.",
-    "scene.model.nova-pro.tagline": "The four-lens flagship",
-    "scene.model.nova-pro.description":
-      "Four symmetric lenses with a center flash, plus a magnetic ring on the back.",
-    "scene.model.pulse-ultra.tagline": "The horizon camera bar",
-    "scene.model.pulse-ultra.description":
-      "Three lenses in a row inside a wide module with a flash underneath.",
-    "scene.model.orbit-fold.tagline": "The foldable future",
-    "scene.model.orbit-fold.description":
-      "Two big lenses on the top-left and a magnetic ring for magnetic accessories.",
+    /* Phone models (real device references) */
+    "scene.model.iphone-15-pro.tagline": "6.1-inch titanium",
+    "scene.model.iphone-15-pro.description":
+      "Based on iPhone 15 Pro (146.6 × 70.6 × 8.25 mm): squared camera island on the top-left with three lenses, flash and LiDAR.",
+    "scene.model.iphone-15-pro-max.tagline": "6.7-inch titanium",
+    "scene.model.iphone-15-pro-max.description":
+      "Based on iPhone 15 Pro Max (159.9 × 76.7 × 8.25 mm): larger body with the same Pro camera layout.",
+    "scene.model.iphone-15.tagline": "Diagonal dual camera",
+    "scene.model.iphone-15.description":
+      "Based on iPhone 15 (147.6 × 71.6 × 7.81 mm): two diagonal lenses in a square bump with the flash at the top right.",
+    "scene.model.galaxy-s24-ultra.tagline": "Four separate camera rings",
+    "scene.model.galaxy-s24-ultra.description":
+      "Based on Galaxy S24 Ultra (162.3 × 79 × 8.6 mm): sharp corners and four individual lens rings with no camera island.",
+    "scene.model.pixel-8-pro.tagline": "Horizontal camera visor",
+    "scene.model.pixel-8-pro.description":
+      "Based on Pixel 8 Pro (162.6 × 76.5 × 8.8 mm): a full-width camera bar with an elongated lens window.",
+    "scene.model.galaxy-z-fold5.tagline": "Compact foldable",
+    "scene.model.galaxy-z-fold5.description":
+      "Based on Galaxy Z Fold5 folded (154.9 × 67.1 × 13.4 mm): a thick body with a vertical pill camera module at the top left.",
 
     /* Case variants */
     "scene.variant.slim.name": "Slim Matte",

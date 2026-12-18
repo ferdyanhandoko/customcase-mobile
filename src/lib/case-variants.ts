@@ -1,5 +1,10 @@
 import type { CaseVariant, CaseVariantId } from "./types";
 
+/**
+ * Varian casing. Parameter geometri dalam milimeter dan mengacu pada casing
+ * pelindung nyata: dinding samping 1.4–2.8 mm, pelat punggung 1.0–2.2 mm,
+ * bibir layar 0.8–1.4 mm dengan overhang 1.35–1.85 mm dari tepi bodi HP.
+ */
 export const CASE_VARIANTS: CaseVariant[] = [
   {
     id: "slim",
@@ -7,8 +12,13 @@ export const CASE_VARIANTS: CaseVariant[] = [
     tagline: "Ringan & anti sidik jari",
     description:
       "Cangkang tipis dengan lapisan matte lembut. Pilihan paling ringan untuk pemakaian harian.",
-    depth: 0.17,
-    bodyRadius: 0.17,
+    wall: 1.6,
+    back: 1.2,
+    lip: 0.9,
+    lipOverhang: 1.45,
+    edgeRadius: 1.0,
+    bezelWidth: 1.35,
+    bezelHeight: 0.9,
     roughness: 0.72,
     metalness: 0.02,
     clearcoat: 0.08,
@@ -25,8 +35,13 @@ export const CASE_VARIANTS: CaseVariant[] = [
     tagline: "Pelindung sudut ganda",
     description:
       "Bodi tebal dengan bantalan sudut ekstra. Dibuat untuk aktivitas luar ruang dan jatuh tak terduga.",
-    depth: 0.34,
-    bodyRadius: 0.2,
+    wall: 2.8,
+    back: 2.2,
+    lip: 1.4,
+    lipOverhang: 1.85,
+    edgeRadius: 1.8,
+    bezelWidth: 1.7,
+    bezelHeight: 1.3,
     roughness: 0.55,
     metalness: 0.08,
     clearcoat: 0.15,
@@ -43,8 +58,13 @@ export const CASE_VARIANTS: CaseVariant[] = [
     tagline: "Kilau seperti kaca",
     description:
       "Permukaan mengkilap dengan lapisan clearcoat tebal. Warna tampil lebih pekat dan hidup.",
-    depth: 0.15,
-    bodyRadius: 0.16,
+    wall: 1.4,
+    back: 1.0,
+    lip: 0.8,
+    lipOverhang: 1.35,
+    edgeRadius: 0.85,
+    bezelWidth: 1.25,
+    bezelHeight: 0.78,
     roughness: 0.12,
     metalness: 0.05,
     clearcoat: 1,
@@ -61,8 +81,13 @@ export const CASE_VARIANTS: CaseVariant[] = [
     tagline: "Tekstur kulit premium",
     description:
       "Permukaan bertekstur kulit dengan cengkeraman ekstra. Terasa hangat dan tidak licin.",
-    depth: 0.22,
-    bodyRadius: 0.18,
+    wall: 1.9,
+    back: 1.6,
+    lip: 1.0,
+    lipOverhang: 1.55,
+    edgeRadius: 1.25,
+    bezelWidth: 1.45,
+    bezelHeight: 1.0,
     roughness: 0.95,
     metalness: 0,
     clearcoat: 0.05,
@@ -79,8 +104,13 @@ export const CASE_VARIANTS: CaseVariant[] = [
     tagline: "Kilau warna spektrum",
     description:
       "Permukaan iridescent yang menggeser warna pelangi mengikuti arah cahaya.",
-    depth: 0.16,
-    bodyRadius: 0.16,
+    wall: 1.5,
+    back: 1.1,
+    lip: 0.9,
+    lipOverhang: 1.4,
+    edgeRadius: 0.95,
+    bezelWidth: 1.3,
+    bezelHeight: 0.85,
     roughness: 0.18,
     metalness: 0.06,
     clearcoat: 0.9,

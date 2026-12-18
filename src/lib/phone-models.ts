@@ -1,162 +1,497 @@
-import type { PhoneModel } from "./types";
+import type { ButtonSpec, CamCutout, CameraSpec, CornerKind, PhoneModel } from "./types";
+import { buildPhoneOutline, cutoutLoops } from "./outline";
 
 /**
- * Koleksi model HP. Bodi semua model memakai dimensi bodi yang sama
- * (2.0 × 4.3, lihat CASE_BODY) sehingga satu kanvas cetak dipakai ulang
- * untuk semua model; yang membedakan adalah layout modul kamera,
- * tombol samping, dan aksen.
+ * Koleksi model HP berdasarkan perangkat nyata. Semua ukuran dalam milimeter.
  *
- * Koordinat island & lensa memakai ruang lokal panel (pusat panel = 0,0,
- * sumbu y ke atas) — konsisten dengan CAMERA_ISLAND lama.
+ * Koordinat fitur (kamera, tombol) memakai ruang berpusat di bodi HP:
+ * +x = kanan pada tampak belakang, +y = atas. Nilai dari gambar dimensi
+ * (yang memakai x-dari-kiri / y-dari-atas) dikonversi dengan helper `tl()`.
  *
- * Siluet kartu dipakai di viewBox "0 0 40 72": skala x = 20 px/satuan,
- * skala y = 16,74 px/satuan (bodi 2.0 × 4.3 -> 40 × 72, proporsi kartu
- * sengaja sedikit lebih gemuk agar mudah disentuh). Lubang (island, lensa,
- * ring) digambar sebagai sub-path dengan fill-rule evenodd.
+ * Referensi:
+ * - iPhone 15 Pro / Pro Max / 15: Apple Accessory Design Guidelines —
+ *   dimensional drawings (dikutip lewat Xem Studio dimension sheet, CC BY 4.0).
+ * - Galaxy S24 Ultra: Samsung official specs (162.3 × 79.0 × 8.6 mm),
+ *   radius sudut ≈ 6 mm (Xem Studio), tata letak kamera diukur dari render resmi.
+ * - Pixel 8 Pro: Google Store specs (162.6 × 76.5 × 8.8 mm), radius sudut
+ *   diukur dari render resmi (≈ 9.2 mm), visor & jendela kamera diukur dari render.
+ * - Galaxy Z Fold5 (terlipat): Samsung specs (154.9 × 67.1 × 13.4 mm);
+ *   tata letak kamera diperkirakan dari render resmi.
  */
 
-const RECT_BODY =
-  "M8 0 H32 Q40 0 40 8 V64 Q40 72 32 72 H8 Q0 72 0 64 V8 Q0 0 8 0 Z";
+const IPHONE_PRO_CORNER: CornerKind = {
+  type: "profile",
+  points: [
+    [0, 17.24],
+    [0.05, 12.36],
+    [0.9, 7.58],
+    [3.48, 3.48],
+    [7.58, 0.9],
+    [12.36, 0.05],
+    [17.24, 0],
+  ],
+};
 
-/** Lingkaran (lubang) pada (cx, cy) beradius r, ditulis sebagai dua arc. */
-function circle(cx: number, cy: number, r: number): string {
-  return (
-    `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${r * 2} 0 ` +
-    `a${r} ${r} 0 1 0 ${-r * 2} 0 Z`
-  );
+const IPHONE_15_CORNER: CornerKind = {
+  type: "profile",
+  points: [
+    [0, 17.4],
+    [0.04, 13.21],
+    [0.59, 9.06],
+    [2.29, 5.24],
+    [5.24, 2.29],
+    [9.06, 0.59],
+    [13.21, 0.04],
+    [17.4, 0],
+  ],
+};
+
+/** Koversi koordinat tampak belakang (dari kiri, dari atas) → terpusat (x, y). */
+function tl(W: number, H: number, fromLeft: number, fromTop: number): { x: number; y: number } {
+  return { x: fromLeft - W / 2, y: H / 2 - fromTop };
 }
 
-/** Island persegi membulat di ruang siluet. */
-function roundedRect(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-): string {
-  return (
-    `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} ` +
-    `V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} ` +
-    `H${x + r} Q${x} ${y + h} ${x} ${y + h - r} ` +
-    `V${y + r} Q${x} ${y} ${x + r} ${y} Z`
-  );
+/** Circle cutout helper (mm berpusat). */
+function circleCutout(x: number, y: number, r: number): CamCutout {
+  return { x, y, width: r * 2, height: r * 2, radius: r };
 }
 
-/** Ring magnetis gaya MagSafe: pusat scene (0, -0.7), radius 0.62. */
-const MAG_RING_HOLES = `${circle(20, 47, 12)} ${circle(20, 47, 8.5)}`;
+/* ------------------------------ iPhone 15 Pro ----------------------------- */
+
+const W15P = 70.6;
+const H15P = 146.61;
+const IPHONE_PRO_BUTTONS: ButtonSpec[] = [
+  { side: "left", fromTop: 31.67, length: 7.0, kind: "action" },
+  { side: "left", fromTop: 45.22, length: 12.0, kind: "volume" },
+  { side: "left", fromTop: 59.42, length: 12.0, kind: "volume" },
+  { side: "right", fromTop: 56.17, length: 19.4, kind: "power" },
+];
+
+function iphoneProCamera(W: number, H: number): CameraSpec {
+  const plateauCenter = tl(W, H, (1.04 + 45.22) / 2, (1.04 + 46.54) / 2); // (-12.17, 49.515) utk 15 Pro
+  const c1 = tl(W, H, 14.17, 14.17);
+  const c2 = tl(W, H, 14.17, 33.41);
+  const c3 = tl(W, H, 32.16, 23.79);
+  const fl = tl(W, H, 32.16, 10.22);
+  // LiDAR tidak dicantumkan di tabel Xem; posisi dicerminkan dari flash terhadap lensa 3.
+  const lidar = tl(W, H, 32.16, 23.79 + (23.79 - 10.22));
+  return {
+    kind: "island",
+    base: {
+      x: plateauCenter.x,
+      y: plateauCenter.y,
+      width: 44.18,
+      height: 45.5,
+      radius: 11.5, // bentuk sudut plateau tidak didimensikan Apple; estimasi dari foto resmi
+      depth: 2.05,
+      material: "glass",
+    },
+    lenses: [
+      { x: c1.x, y: c1.y, r: 8.1, glassR: 6.75, type: "wide", height: 1.25 },
+      { x: c2.x, y: c2.y, r: 8.1, glassR: 6.75, type: "ultrawide", height: 1.25 },
+      { x: c3.x, y: c3.y, r: 8.1, glassR: 6.75, type: "tele", height: 1.25 },
+    ],
+    flash: { x: fl.x, y: fl.y, r: 3.46, height: 0.35 },
+    lidar: { x: lidar.x, y: lidar.y, r: 3.2, height: 0.35 },
+    cutouts: [
+      {
+        x: plateauCenter.x,
+        y: plateauCenter.y,
+        width: 44.18 + 0.9,
+        height: 45.5 + 0.9,
+        radius: 11.95,
+      },
+    ],
+  };
+}
+
+const iphone15Pro: PhoneModel = {
+  id: "iphone-15-pro",
+  name: "iPhone 15 Pro",
+  taglineKey: "scene.model.iphone-15-pro.tagline",
+  descriptionKey: "scene.model.iphone-15-pro.description",
+  reference: "Apple dimensional drawing (via Xem Studio): 70.6 × 146.61 × 8.25 mm",
+  body: { width: W15P, height: H15P, depth: 8.25, corner: IPHONE_PRO_CORNER },
+  camera: iphoneProCamera(W15P, H15P),
+  // Sisi "left" = sisi fisik kiri HP (tampil di kanan saat melihat punggung).
+  buttons: IPHONE_PRO_BUTTONS,
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -12.4, width: 6.0, height: 2.8 },
+    { x: 12.4, width: 6.0, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.0,
+    cutout: "island",
+    cutoutWidth: 18.0,
+    cutoutHeight: 5.4,
+    cutoutRadius: 2.7,
+    cutoutFromTop: 13.0,
+  },
+  colors: { frame: "#9a9892", back: "#4a4c50" },
+  silhouette: "",
+};
+
+/* ---------------------------- iPhone 15 Pro Max --------------------------- */
+
+const W15PM = 76.73;
+const H15PM = 159.86;
+
+const iphone15ProMax: PhoneModel = {
+  id: "iphone-15-pro-max",
+  name: "iPhone 15 Pro Max",
+  taglineKey: "scene.model.iphone-15-pro-max.tagline",
+  descriptionKey: "scene.model.iphone-15-pro-max.description",
+  reference: "Apple dimensional drawing (via Xem Studio): 76.73 × 159.86 × 8.25 mm",
+  body: { width: W15PM, height: H15PM, depth: 8.25, corner: IPHONE_PRO_CORNER },
+  camera: iphoneProCamera(W15PM, H15PM),
+  buttons: IPHONE_PRO_BUTTONS,
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -13.9, width: 6.5, height: 2.8 },
+    { x: 13.9, width: 6.5, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.0,
+    cutout: "island",
+    cutoutWidth: 18.0,
+    cutoutHeight: 5.4,
+    cutoutRadius: 2.7,
+    cutoutFromTop: 13.0,
+  },
+  colors: { frame: "#9a9892", back: "#4a4c50" },
+  silhouette: "",
+};
+
+/* -------------------------------- iPhone 15 ------------------------------- */
+
+const W15 = 71.63;
+const H15 = 147.64;
+const p15 = tl(W15, H15, (1.22 + 37.15) / 2, (1.22 + 37.15) / 2);
+const i15c1 = tl(W15, H15, 12.73, 12.73);
+const i15c2 = tl(W15, H15, 25.64, 25.64);
+const i15fl = tl(W15, H15, 27.32, 11.06);
+
+const iphone15: PhoneModel = {
+  id: "iphone-15",
+  name: "iPhone 15",
+  taglineKey: "scene.model.iphone-15.tagline",
+  descriptionKey: "scene.model.iphone-15.description",
+  reference: "Apple dimensional drawing (via Xem Studio): 71.63 × 147.64 × 7.81 mm",
+  body: { width: W15, height: H15, depth: 7.81, corner: IPHONE_15_CORNER },
+  camera: {
+    kind: "island",
+    base: {
+      x: p15.x,
+      y: p15.y,
+      width: 35.93,
+      height: 35.93,
+      radius: 9.0, // estimasi bentuk sudut plateau
+      depth: 1.85,
+      material: "glass",
+    },
+    lenses: [
+      { x: i15c1.x, y: i15c1.y, r: 7.535, glassR: 6.2, type: "wide", height: 1.2 },
+      { x: i15c2.x, y: i15c2.y, r: 7.535, glassR: 6.2, type: "ultrawide", height: 1.2 },
+    ],
+    flash: { x: i15fl.x, y: i15fl.y, r: 3.14, height: 0.35 },
+    cutouts: [
+      { x: p15.x, y: p15.y, width: 35.93 + 0.9, height: 35.93 + 0.9, radius: 9.45 },
+    ],
+  },
+  buttons: [
+    { side: "left", fromTop: 32.83, length: 5.5, kind: "mute" },
+    { side: "left", fromTop: 46.27, length: 12.0, kind: "volume" },
+    { side: "left", fromTop: 60.47, length: 12.0, kind: "volume" },
+    { side: "right", fromTop: 53.37, length: 19.4, kind: "power" },
+  ],
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -12.6, width: 6.0, height: 2.8 },
+    { x: 12.6, width: 6.0, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.0,
+    cutout: "island",
+    cutoutWidth: 18.0,
+    cutoutHeight: 5.4,
+    cutoutRadius: 2.7,
+    cutoutFromTop: 13.0,
+  },
+  colors: { frame: "#d9c8b4", back: "#a8c7cc" },
+  silhouette: "",
+};
+
+/* --------------------------- Samsung Galaxy S24 Ultra --------------------- */
+
+const W24U = 79.0;
+const H24U = 162.3;
+// Tata letak kamera diukur dari render resmi (mm dari kiri/atas).
+const s24LeftX = 19.47;
+const s24RightX = 44.14;
+const s24TopY = 20.4;
+const s24MidY = 46.9;
+const s24LowY = 73.4;
+const s24TeleY = 47.1;
+const s24FlashY = 33.8;
+const s24L = (dx: number, y: number) => tl(W24U, H24U, s24LeftX, y);
+const s24R = (y: number) => tl(W24U, H24U, s24RightX, y);
+const s24LTop = s24L(0, s24TopY);
+const s24LMid = s24L(0, s24MidY);
+const s24LLow = s24L(0, s24LowY);
+const s24RTop = s24R(s24TopY);
+const s24RTele = s24R(s24TeleY);
+const s24Flash = s24R(s24FlashY);
+const S24_RING = 9.6; // radius luar cincin lensa besar (Ø ≈ 19.2 mm; terukur ≈ 20 mm)
+const S24_RING_GLASS = 6.6;
+const S24_SMALL_RING = 6.1; // cincin kecil kanan (Ø ≈ 12.2 mm)
+const S24_SMALL_GLASS = 4.2;
+
+const galaxyS24Ultra: PhoneModel = {
+  id: "galaxy-s24-ultra",
+  name: "Galaxy S24 Ultra",
+  taglineKey: "scene.model.galaxy-s24-ultra.tagline",
+  descriptionKey: "scene.model.galaxy-s24-ultra.description",
+  reference: "Samsung official specs: 162.3 × 79.0 × 8.6 mm; sudut ≈ 6 mm; kamera diukur dari render resmi",
+  body: {
+    width: W24U,
+    height: H24U,
+    depth: 8.6,
+    corner: { type: "radius", radius: 6.0 },
+  },
+  camera: {
+    kind: "rings",
+    lenses: [
+      { x: s24LTop.x, y: s24LTop.y, r: S24_RING, glassR: S24_RING_GLASS, type: "ultrawide", height: 2.0 },
+      { x: s24LMid.x, y: s24LMid.y, r: S24_RING, glassR: S24_RING_GLASS, type: "wide", height: 2.0 },
+      { x: s24LLow.x, y: s24LLow.y, r: S24_RING, glassR: S24_RING_GLASS, type: "tele", height: 2.0 },
+      { x: s24RTele.x, y: s24RTele.y, r: S24_SMALL_RING, glassR: S24_SMALL_GLASS, type: "tele", height: 2.0 },
+    ],
+    laser: { x: s24RTop.x, y: s24RTop.y, r: S24_SMALL_RING, height: 2.0 },
+    flash: { x: s24Flash.x, y: s24Flash.y, r: 2.0, height: 0.5 },
+    cutouts: [
+      circleCutout(s24LTop.x, s24LTop.y, S24_RING + 0.45),
+      circleCutout(s24LMid.x, s24LMid.y, S24_RING + 0.45),
+      circleCutout(s24LLow.x, s24LLow.y, S24_RING + 0.45),
+      circleCutout(s24RTop.x, s24RTop.y, S24_SMALL_RING + 0.45),
+      circleCutout(s24RTele.x, s24RTele.y, S24_SMALL_RING + 0.45),
+      circleCutout(s24Flash.x, s24Flash.y, 2.0 + 0.45),
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 42.0, length: 19.0, kind: "volume" },
+    { side: "right", fromTop: 64.0, length: 11.0, kind: "power" },
+  ],
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -20.0, width: 8.0, height: 2.8 },
+    { x: 20.0, width: 8.0, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.0,
+    cutout: "punch",
+    cutoutWidth: 4.6,
+    cutoutHeight: 4.6,
+    cutoutRadius: 2.3,
+    cutoutFromTop: 9.0,
+  },
+  colors: { frame: "#8e9094", back: "#6c6f73" },
+  silhouette: "",
+};
+
+/* ---------------------------- Google Pixel 8 Pro -------------------------- */
+
+const W8P = 76.5;
+const H8P = 162.6;
+const pxVisorCenterY = 15.9 + 21.5 / 2; // 26.65 mm dari atas
+const pxVisor = tl(W8P, H8P, W8P / 2, pxVisorCenterY);
+const pxWindow = tl(W8P, H8P, (8.84 + 54.28) / 2, 18.4 + 16.4 / 2);
+const pxL1 = tl(W8P, H8P, 15.8, 26.6);
+const pxL2 = tl(W8P, H8P, 32.0, 26.6);
+const pxL3 = tl(W8P, H8P, 47.6, 26.6);
+const pxFlash = tl(W8P, H8P, 64.3, 22.1);
+const pxTemp = tl(W8P, H8P, 64.3, 30.6);
+const PX_VISOR_HEIGHT = 3.0;
+const PX_WINDOW_HEIGHT = 0.28;
+
+const pixel8Pro: PhoneModel = {
+  id: "pixel-8-pro",
+  name: "Pixel 8 Pro",
+  taglineKey: "scene.model.pixel-8-pro.tagline",
+  descriptionKey: "scene.model.pixel-8-pro.description",
+  reference: "Google Store specs: 162.6 × 76.5 × 8.8 mm; visor 21.5 mm (≈ 20 mm, tinggi 3 mm) diukur dari render resmi",
+  body: {
+    width: W8P,
+    height: H8P,
+    depth: 8.8,
+    corner: { type: "radius", radius: 9.2 },
+  },
+  camera: {
+    kind: "visor",
+    base: {
+      x: pxVisor.x,
+      y: pxVisor.y,
+      width: W8P - 0.6,
+      height: 21.5,
+      radius: 10.6,
+      depth: PX_VISOR_HEIGHT,
+      material: "metal",
+    },
+    window: {
+      x: pxWindow.x,
+      y: pxWindow.y,
+      width: 45.44,
+      height: 16.4,
+      radius: 8.2,
+      depth: PX_WINDOW_HEIGHT,
+    },
+    lenses: [
+      { x: pxL1.x, y: pxL1.y, r: 4.5, glassR: 3.1, type: "ultrawide", height: 0.55 },
+      { x: pxL2.x, y: pxL2.y, r: 6.0, glassR: 4.4, type: "wide", height: 0.55 },
+      { x: pxL3.x, y: pxL3.y, r: 4.0, glassR: 2.8, type: "tele", height: 0.55 },
+    ],
+    flash: { x: pxFlash.x, y: pxFlash.y, r: 3.0, height: 0.22 },
+    temp: { x: pxTemp.x, y: pxTemp.y, r: 2.6, height: 0.2 },
+    cutouts: [
+      {
+        x: 0,
+        y: pxVisor.y,
+        width: 75.2,
+        height: 22.7,
+        radius: 11.35,
+      },
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 27.0, length: 11.0, kind: "power" },
+    { side: "right", fromTop: 50.0, length: 20.0, kind: "volume" },
+  ],
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -18.0, width: 8.0, height: 2.8 },
+    { x: 18.0, width: 8.0, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.0,
+    cutout: "punch",
+    cutoutWidth: 4.6,
+    cutoutHeight: 4.6,
+    cutoutRadius: 2.3,
+    cutoutFromTop: 8.8,
+  },
+  colors: { frame: "#b9d3e6", back: "#9ec7e8" },
+  silhouette: "",
+};
+
+/* --------------------------- Samsung Galaxy Z Fold5 ----------------------- */
+
+const WFD = 67.1;
+const HFD = 154.9;
+const fdIsland = tl(WFD, HFD, 15.2, 32.5);
+const fdFlash = tl(WFD, HFD, 32.8, 32.5);
+const fdTop = tl(WFD, HFD, 15.2, 15.5);
+const fdMid = tl(WFD, HFD, 15.2, 32.0);
+const fdLow = tl(WFD, HFD, 15.2, 48.5);
+const FD_LENS_R = 5.4;
+
+const galaxyZFold5: PhoneModel = {
+  id: "galaxy-z-fold5",
+  name: "Galaxy Z Fold5",
+  taglineKey: "scene.model.galaxy-z-fold5.tagline",
+  descriptionKey: "scene.model.galaxy-z-fold5.description",
+  reference: "Samsung official specs (terlipat): 154.9 × 67.1 × 13.4 mm; tata letak kamera diperkirakan dari render resmi",
+  body: {
+    width: WFD,
+    height: HFD,
+    depth: 13.4,
+    corner: { type: "radius", radius: 10.0 },
+  },
+  camera: {
+    kind: "island",
+    base: {
+      x: fdIsland.x,
+      y: fdIsland.y,
+      width: 25.0,
+      height: 57.0,
+      radius: 12.5,
+      depth: 1.7,
+      material: "metal",
+    },
+    lenses: [
+      { x: fdTop.x, y: fdTop.y, r: FD_LENS_R, glassR: 3.9, type: "tele", height: 0.85 },
+      { x: fdMid.x, y: fdMid.y, r: FD_LENS_R, glassR: 3.9, type: "wide", height: 0.85 },
+      { x: fdLow.x, y: fdLow.y, r: FD_LENS_R, glassR: 3.9, type: "ultrawide", height: 0.85 },
+    ],
+    flash: { x: fdFlash.x, y: fdFlash.y, r: 2.6, height: 0.5 },
+    cutouts: [
+      {
+        x: fdIsland.x,
+        y: fdIsland.y,
+        width: 25.0 + 0.9,
+        height: 57.0 + 0.9,
+        radius: 12.95,
+      },
+      circleCutout(fdFlash.x, fdFlash.y, 2.6 + 0.45),
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 60.0, length: 12.0, kind: "power" },
+    { side: "right", fromTop: 37.0, length: 20.0, kind: "volume" },
+  ],
+  port: { width: 13.5, height: 7.2 },
+  speakers: [
+    { x: -14.5, width: 6.5, height: 2.8 },
+    { x: 14.5, width: 6.5, height: 2.8 },
+  ],
+  front: {
+    glassInset: 1.2,
+    cutout: "punch",
+    cutoutWidth: 4.2,
+    cutoutHeight: 4.2,
+    cutoutRadius: 2.1,
+    cutoutFromTop: 8.0,
+  },
+  colors: { frame: "#c3c9cf", back: "#9fc4dd" },
+  silhouette: "",
+};
+
+/* ------------------------------- Siluet SVG ------------------------------- */
+
+function fmt(n: number): string {
+  return (Math.round(n * 100) / 100).toString();
+}
+
+/** Bangun path siluet (viewBox 0 0 40 72) dari outline HP + cutout kamera. */
+function buildSilhouette(model: Omit<PhoneModel, "silhouette">): string {
+  const outline = buildPhoneOutline(model.body);
+  const { width: W, height: H } = model.body;
+  const scale = Math.min(36 / W, 68 / H);
+  const toX = (x: number) => 20 + x * scale;
+  const toY = (y: number) => 36 - y * scale;
+  const loops = [outline.points, ...cutoutLoops(model.camera.cutouts, 1)];
+  return loops
+    .map((loop) => {
+      const parts = loop.map(
+        (p, i) => `${i === 0 ? "M" : "L"}${fmt(toX(p.x))} ${fmt(toY(p.y))}`,
+      );
+      return `${parts.join(" ")} Z`;
+    })
+    .join(" ");
+}
+
+/* --------------------------------- Ekspor --------------------------------- */
+
+function finish(model: Omit<PhoneModel, "silhouette">): PhoneModel {
+  return { ...model, silhouette: buildSilhouette(model) };
+}
 
 export const PHONE_MODELS: PhoneModel[] = [
-  {
-    id: "aero-15",
-    name: "Aero 15",
-    taglineKey: "scene.model.aero-15.tagline",
-    descriptionKey: "scene.model.aero-15.description",
-    island: { x: -0.34, y: 1.4, width: 0.9, height: 0.9, radius: 0.22, depth: 0.07 },
-    lenses: [
-      { x: -0.18, y: 0.2, r: 0.17, type: "wide" },
-      { x: -0.18, y: -0.18, r: 0.17, type: "ultrawide" },
-      { x: 0.2, y: 0.01, r: 0.17, type: "tele" },
-    ],
-    flash: { x: 0.2, y: 0.32, r: 0.06 },
-    buttons: [
-      { y: 0.5, length: 0.24, side: "left" },
-      { y: 0.2, length: 0.24, side: "left" },
-      { y: 0.42, length: 0.3, side: "right" },
-    ],
-    // Island kiri atas + dua lensa menumpuk di kiri, tele & flash di kanan.
-    silhouette:
-      `${RECT_BODY} ${roundedRect(2, 5, 22, 20, 4.5)} ` +
-      `${circle(13, 10, 3)} ${circle(13, 17, 3)} ${circle(19.5, 13.5, 3)} ` +
-      `${circle(17.2, 7.2, 1.2)}`,
-  },
-  {
-    id: "aero-mini",
-    name: "Aero Mini",
-    taglineKey: "scene.model.aero-mini.tagline",
-    descriptionKey: "scene.model.aero-mini.description",
-    island: { x: 0.34, y: 1.4, width: 0.9, height: 0.9, radius: 0.22, depth: 0.07 },
-    lenses: [{ x: -0.04, y: 0.02, r: 0.24, type: "wide" }],
-    flash: { x: 0.28, y: -0.28, r: 0.06 },
-    buttons: [
-      { y: 0.45, length: 0.34, side: "left" },
-      { y: 0.4, length: 0.28, side: "right" },
-    ],
-    // Island kanan atas dengan satu lensa besar + flash kecil di bawahnya.
-    silhouette:
-      `${RECT_BODY} ${roundedRect(16, 5, 22, 20, 4.5)} ` +
-      `${circle(26.6, 12, 3.4)} ${circle(32.4, 17.3, 1.2)}`,
-  },
-  {
-    id: "nova-pro",
-    name: "Nova Pro",
-    taglineKey: "scene.model.nova-pro.tagline",
-    descriptionKey: "scene.model.nova-pro.description",
-    island: { x: -0.34, y: 1.42, width: 0.9, height: 0.9, radius: 0.18, depth: 0.075 },
-    lenses: [
-      { x: -0.2, y: 0.2, r: 0.14, type: "wide" },
-      { x: 0.2, y: 0.2, r: 0.14, type: "ultrawide" },
-      { x: -0.2, y: -0.2, r: 0.14, type: "tele" },
-      { x: 0.2, y: -0.2, r: 0.14, type: "tele" },
-    ],
-    flash: { x: 0, y: 0, r: 0.055 },
-    magRing: true,
-    buttons: [
-      { y: 0.52, length: 0.22, side: "left" },
-      { y: 0.24, length: 0.22, side: "left" },
-      { y: -0.08, length: 0.1, side: "left" },
-      { y: 0.44, length: 0.3, side: "right" },
-    ],
-    // Empat lensa simetris + flash di tengah island + ring magnetis besar.
-    silhouette:
-      `${RECT_BODY} ${roundedRect(2, 5, 22, 20, 4)} ` +
-      `${circle(9, 11.6, 2.8)} ${circle(17, 11.6, 2.8)} ` +
-      `${circle(9, 18.4, 2.8)} ${circle(17, 18.4, 2.8)} ` +
-      `${circle(13, 15, 1.1)} ${MAG_RING_HOLES}`,
-  },
-  {
-    id: "pulse-ultra",
-    name: "Pulse Ultra",
-    taglineKey: "scene.model.pulse-ultra.tagline",
-    descriptionKey: "scene.model.pulse-ultra.description",
-    island: { x: 0, y: 1.42, width: 0.98, height: 0.62, radius: 0.3, depth: 0.07 },
-    lenses: [
-      { x: -0.31, y: 0, r: 0.14, type: "wide" },
-      { x: 0, y: 0, r: 0.14, type: "ultrawide" },
-      { x: 0.31, y: 0, r: 0.14, type: "tele" },
-    ],
-    flash: { x: 0, y: -0.44, r: 0.06 },
-    buttons: [
-      { y: 0.5, length: 0.26, side: "right" },
-      { y: 0.18, length: 0.34, side: "left" },
-    ],
-    // Modul kamera pil horizontal dengan tiga lensa sejajar + flash di bawah.
-    silhouette:
-      `${RECT_BODY} ${roundedRect(10, 7, 20, 10, 5)} ` +
-      `${circle(13.8, 12, 2.8)} ${circle(20, 12, 2.8)} ${circle(26.2, 12, 2.8)} ` +
-      `${circle(20, 19.6, 1.2)}`,
-  },
-  {
-    id: "orbit-fold",
-    name: "Orbit Fold",
-    taglineKey: "scene.model.orbit-fold.tagline",
-    descriptionKey: "scene.model.orbit-fold.description",
-    island: { x: -0.34, y: 1.38, width: 0.9, height: 0.9, radius: 0.24, depth: 0.07 },
-    lenses: [
-      { x: -0.16, y: 0.18, r: 0.18, type: "wide" },
-      { x: -0.16, y: -0.2, r: 0.18, type: "ultrawide" },
-    ],
-    flash: { x: 0.2, y: -0.01, r: 0.06 },
-    magRing: true,
-    buttons: [
-      { y: 0.55, length: 0.3, side: "right" },
-      { y: 0.3, length: 0.26, side: "left" },
-    ],
-    // Dua lensa besar vertikal di kiri atas + flash di kanan + ring magnetis.
-    silhouette:
-      `${RECT_BODY} ${roundedRect(2, 5, 22, 20, 4.5)} ` +
-      `${circle(13, 9, 3)} ${circle(13, 16.5, 3)} ` +
-      `${circle(17.2, 13.1, 1.2)} ${MAG_RING_HOLES}`,
-  },
+  finish(iphone15Pro),
+  finish(iphone15ProMax),
+  finish(iphone15),
+  finish(galaxyS24Ultra),
+  finish(pixel8Pro),
+  finish(galaxyZFold5),
 ];
 
 export function getPhoneModel(id: string): PhoneModel {

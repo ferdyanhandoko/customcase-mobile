@@ -2,14 +2,15 @@
 
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Grid } from "@react-three/drei";
+import { Environment, Grid, Lightformer } from "@react-three/drei";
 import { useEffect, useRef } from "react";
 import { CasingModel } from "./CasingModel";
 import { PainterOverlay } from "./PainterOverlay";
 import { useEditor } from "@/lib/editor-context";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
-import { CASE_BODY, VIEW } from "@/lib/constants";
+import { computeCaseSpec } from "@/lib/case-spec";
+import { VIEW } from "@/lib/constants";
 import type { QualityLevel } from "@/lib/types";
 
 /** Konfigurasi render per tingkat kualitas. */
@@ -24,9 +25,6 @@ const QUALITY_PRESETS: Record<
 
 /** Kecepatan putar otomatis (rad per detik). */
 const AUTO_ROTATE_SPEED = 0.18;
-
-/** Posisi lantai studio: sedikit di bawah ujung casing. */
-const FLOOR_Y = -(CASE_BODY.height / 2) - 0.15;
 
 /** Warna lingkungan studio per tema. */
 const ENVIRONMENT = {
@@ -98,18 +96,26 @@ function CameraRig() {
 }
 
 /** Lantai studio + grid tipis (dipakai bila lingkungan ditampilkan). */
-function StudioFloor({ dark, showGrid }: { dark: boolean; showGrid: boolean }) {
+function StudioFloor({
+  dark,
+  showGrid,
+  floorY,
+}: {
+  dark: boolean;
+  showGrid: boolean;
+  floorY: number;
+}) {
   const colors = dark ? ENVIRONMENT.dark : ENVIRONMENT.light;
 
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, 0]} receiveShadow>
-        <circleGeometry args={[14, 48]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY, 0]} receiveShadow>
+        <circleGeometry args={[16, 48]} />
         <meshStandardMaterial color={colors.floor} roughness={0.95} metalness={0} />
       </mesh>
       {showGrid && (
         <Grid
-          position={[0, FLOOR_Y + 0.002, 0]}
+          position={[0, floorY + 0.002, 0]}
           args={[28, 28]}
           cellSize={0.6}
           cellThickness={0.5}
@@ -134,13 +140,14 @@ function StudioFloor({ dark, showGrid }: { dark: boolean; showGrid: boolean }) {
  * lingkungan, dan pencahayaan mengikuti settings + tema aktif.
  */
 export function Viewport3D() {
-  const { engine, viewState, variantData, caseColor, showGrid } = useEditor();
+  const { engine, viewState, variantData, caseColor, showGrid, phoneModel } = useEditor();
   const { settings } = useSettings();
   const { resolved } = useTheme();
   const panelRef = useRef<THREE.Mesh | null>(null);
 
   const quality = QUALITY_PRESETS[settings.quality];
   const dark = resolved === "dark";
+  const floorY = computeCaseSpec(phoneModel, variantData).floorY;
 
   // Anisotropy maksimum membuat tekstur tetap tajam saat casing dimiringkan.
   useEffect(() => {
@@ -163,16 +170,50 @@ export function Viewport3D() {
       style={{ touchAction: "none", cursor: "crosshair" }}
     >
       {/* Pencahayaan adaptif tema: light mode lebih terang & bernuansa netral */}
-      <ambientLight intensity={dark ? 0.55 : 0.75} />
+      <ambientLight intensity={dark ? 0.35 : 0.55} />
+      <Environment resolution={256} frames={1}>
+        <color attach="background" args={[dark ? "#0b0c11" : "#dfe3ee"]} />
+        <Lightformer
+          form="rect"
+          intensity={dark ? 2.0 : 1.7}
+          position={[0, 7, 4]}
+          rotation={[-Math.PI / 2.6, 0, 0]}
+          scale={[12, 6, 1]}
+          color="#ffffff"
+        />
+        <Lightformer
+          form="rect"
+          intensity={dark ? 1.2 : 1.0}
+          position={[-8, 2, 2]}
+          rotation={[0, Math.PI / 2, 0]}
+          scale={[9, 5, 1]}
+          color={dark ? "#aebcff" : "#eef1ff"}
+        />
+        <Lightformer
+          form="rect"
+          intensity={dark ? 1.1 : 0.9}
+          position={[8, 1, -2]}
+          rotation={[0, -Math.PI / 2, 0]}
+          scale={[9, 5, 1]}
+          color={dark ? "#ffd8b8" : "#fff2e2"}
+        />
+        <Lightformer
+          form="ring"
+          intensity={dark ? 1.5 : 1.3}
+          position={[0, 3, -8]}
+          scale={5}
+          color="#ffffff"
+        />
+      </Environment>
       <directionalLight
         position={[4, 6, 8]}
-        intensity={dark ? 2.1 : 1.65}
+        intensity={dark ? 2.0 : 1.6}
         color={dark ? "#ffffff" : "#f5f7ff"}
         castShadow
         shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
         shadow-bias={-0.0005}
       >
-        <orthographicCamera attach="shadow-camera" args={[-6, 6, 8, -8, 0.1, 30]} />
+        <orthographicCamera attach="shadow-camera" args={[-7, 7, 9, -9, 0.1, 40]} />
       </directionalLight>
       <directionalLight
         position={[-6, 2, 4]}
@@ -196,7 +237,9 @@ export function Viewport3D() {
       <PainterOverlay engine={engine} panelRef={panelRef} viewState={viewState} />
       <SnapshotBridge />
       <CameraRig />
-      {settings.showEnvironment && <StudioFloor dark={dark} showGrid={showGrid} />}
+      {settings.showEnvironment && (
+        <StudioFloor dark={dark} showGrid={showGrid} floorY={floorY} />
+      )}
     </Canvas>
   );
 }

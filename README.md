@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Custom Case Studio — Desain Casing HP 3D
 
-## Getting Started
+Aplikasi web untuk merancang casing HP custom di atas model 3D: lukis pola di
+punggung casing, tambahkan gambar/teks, pilih model HP dan bahan casing, lalu
+unduh desain atau render 3D-nya.
 
-First, run the development server:
+Dibangun dengan Next.js 16, React 19, TypeScript, Tailwind CSS 4,
+Three.js / @react-three/fiber / @react-three/drei.
+
+## Menjalankan
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Model 3D casing
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Geometri casing dibuat prosedural (`src/lib/outline.ts`,
+`src/lib/case-spec.ts`, `src/lib/case-geometry.ts`) dalam satuan milimeter lalu
+diskala ke unit scene (`1 unit = 35 mm`). Bentuk casing mengikuti casing
+pelindung nyata: dinding samping + lengkungan tepi, pelat punggung dengan
+lubang kamera, bibir depan layar, bibir pelindung kamera, tonjolan tombol,
+bukaan USB-C dan speaker di sisi bawah, serta panel cetak dengan rasio kanvas
+5:12 yang tidak terdistorsi.
 
-## Learn More
+Modul kamera, kaca layar, dan bodi HP di dalam casing dipakai sebagai referensi
+bentuk dan ukuran (bukan sekadar casing kosong). Ukuran HP mengacu pada
+referensi publik berikut:
 
-To learn more about Next.js, take a look at the following resources:
+| Model di aplikasi | Referensi | Dimensi (mm) | Sumber |
+| --- | --- | --- | --- |
+| iPhone 15 Pro | Apple iPhone 15 Pro | 70,6 × 146,61 × 8,25 | Apple Accessory Design Guidelines (dimensional drawing, dikutip via Xem Studio) |
+| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76,73 × 159,86 × 8,25 | idem |
+| iPhone 15 | Apple iPhone 15 | 71,63 × 147,64 × 7,81 | idem |
+| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79,0 × 162,3 × 8,6 | Samsung official specs; radius sudut ≈ 6 mm; tata letak kamera diukur dari render resmi |
+| Pixel 8 Pro | Google Pixel 8 Pro | 76,5 × 162,6 × 8,8 | Google Store specs; visor & lensa diukur dari render resmi |
+| Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (terlipat) | 67,1 × 154,9 × 13,4 | Samsung official specs; tata letak kamera diperkirakan dari render resmi |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Catatan: posisi kamera yang tidak dipublikasikan dalam gambar dimensi resmi
+(Pixel 8 Pro, Galaxy Z Fold5, sebagian tata letak S24 Ultra) merupakan estimasi
+terukur dari render resmi, bukan angka resmi produsen.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Skrip
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run dev    # server pengembangan
+npm run build  # build produksi
+npm run start  # jalankan hasil build
+npm run lint   # eslint
+```

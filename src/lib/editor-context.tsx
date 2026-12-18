@@ -118,7 +118,7 @@ type Props = {
 export function EditorProvider({ engine, viewState, children }: Props) {
   const [variant, setVariant] = useState<CaseVariantId>("slim");
   const [caseColor, setCaseColor] = useState(INITIAL_CASE_COLOR);
-  const [phoneModelId, setPhoneModelId] = useState<string>("aero-15");
+  const [phoneModelId, setPhoneModelId] = useState<string>("iphone-15-pro");
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
 

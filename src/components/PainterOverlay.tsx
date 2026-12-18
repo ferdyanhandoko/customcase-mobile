@@ -6,9 +6,9 @@ import { useEffect, useRef } from "react";
 import { useEditor } from "@/lib/editor-context";
 import type { ViewState } from "@/lib/view-state";
 import type { PaintEngine, StrokeOptions } from "@/lib/paint-engine";
-import { isInsideCameraIsland } from "@/lib/geometry";
+import { computeCaseSpec } from "@/lib/case-spec";
 import { getShapeMode } from "@/lib/shape-mode";
-import { BRUSH, PANEL } from "@/lib/constants";
+import { BRUSH, SCENE_PER_MM } from "@/lib/constants";
 
 type Props = {
   engine: PaintEngine;
@@ -89,16 +89,21 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     engine.setSymmetry(editor.symmetry);
   }, [engine, editor.symmetry]);
 
-  // Area eksklusi mengikuti posisi modul kamera model HP aktif.
+  // Area cetak & eksklusi kamera mengikuti model HP + varian casing aktif.
   useEffect(() => {
-    const island = editor.phoneModel.island;
-    engine.setExclusionRect({
-      x0: island.x - island.width / 2,
-      x1: island.x + island.width / 2,
-      y0: island.y - island.height / 2,
-      y1: island.y + island.height / 2,
-    });
-  }, [engine, editor.phoneModel]);
+    const spec = computeCaseSpec(editor.phoneModel, editor.variantData);
+    engine.setPanelSize(spec.panelSizeScene.width, spec.panelSizeScene.height);
+    engine.setExclusionRect(spec.exclusionRect);
+    engine.setPanelMask(
+      spec.cutouts.map((c) => ({
+        x: c.x * SCENE_PER_MM,
+        y: c.y * SCENE_PER_MM,
+        width: c.width * SCENE_PER_MM,
+        height: c.height * SCENE_PER_MM,
+        radius: c.radius * SCENE_PER_MM,
+      })),
+    );
+  }, [engine, editor.phoneModel, editor.variantData]);
 
   /* ------------------------------ kamera ------------------------------ */
 
@@ -137,9 +142,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       return { u: uv.x, v: uv.y };
     };
 
-    // Area terlarang membaca rect dinamis dari engine (ikuti model HP).
-    const blocked = (u: number, v: number) =>
-      isInsideCameraIsland(u, v, PANEL.width, PANEL.height, engine.getExclusionRect());
+    // Area terlarang (lubang kamera presisi) dibaca dari mesin lukis.
+    const blocked = (u: number, v: number) => engine.isExcludedUV(u, v);
 
     /** UV (v=0 di bawah) -> piksel kanvas (y=0 di atas). */
     const toCanvas = (u: number, v: number) => ({

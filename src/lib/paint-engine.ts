@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { hexToRgb, isHexColor } from "./color";
-import { PANEL, PRINT_EXCLUSION } from "./constants";
 import type { Layer, ShapeMode, SymmetryMode } from "./types";
 
 /** Bentuk geometris untuk alat line/rect/ellipse. */
@@ -85,15 +84,25 @@ export class PaintEngine {
   symmetry: SymmetryMode = "none";
 
   /**
-   * Area eksklusi dalam koordinat panel-local (format sama dengan
-   * PRINT_EXCLUSION). Di-set ulang oleh PainterOverlay mengikuti model HP.
+   * Area eksklusi (lubang kamera) dalam koordinat panel-lokal (unit scene).
+   * Di-set ulang oleh PainterOverlay mengikuti model HP & varian aktif.
    */
   private exclusion: { x0: number; x1: number; y0: number; y1: number } = {
-    x0: PRINT_EXCLUSION.x0,
-    x1: PRINT_EXCLUSION.x1,
-    y0: PRINT_EXCLUSION.y0,
-    y1: PRINT_EXCLUSION.y1,
+    x0: 0,
+    x1: 0,
+    y0: 0,
+    y1: 0,
   };
+
+  /** Ukuran fisik panel cetak aktif (unit scene) untuk konversi ke piksel. */
+  private panelWidth = 1;
+  private panelHeight = 1;
+
+  /**
+   * Bentuk lubang kamera (panel-lokal, unit scene) yang dipotong transparan
+   * dari kanvas output sehingga panel cetak 3D berlubang tepat di kamera.
+   */
+  private maskShapes: { x: number; y: number; width: number; height: number; radius: number }[] = [];
 
   private frame = 0;
   private callbacks: EngineCallbacks = {};
@@ -153,7 +162,26 @@ export class PaintEngine {
     this.texture.needsUpdate = true;
   }
 
-  /** Ganti area eksklusi (koordinat panel-local, format sama dengan PRINT_EXCLUSION). */
+  /** Atur bentuk lubang kamera yang dipotong transparan dari hasil output. */
+  setPanelMask(
+    shapes: { x: number; y: number; width: number; height: number; radius: number }[],
+  ) {
+    this.maskShapes = shapes;
+    this.scheduleComposite();
+  }
+
+  /** Atur ukuran fisik panel cetak aktif (unit scene). */
+  setPanelSize(width: number, height: number) {
+    this.panelWidth = Math.max(1e-4, width);
+    this.panelHeight = Math.max(1e-4, height);
+    this.scheduleComposite();
+  }
+
+  getPanelSize() {
+    return { width: this.panelWidth, height: this.panelHeight };
+  }
+
+  /** Ganti area eksklusi (koordinat panel-lokal, unit scene). */
   setExclusionRect(rect: { x0: number; x1: number; y0: number; y1: number }) {
     const safe = (value: unknown) =>
       typeof value === "number" && Number.isFinite(value) ? value : 0;
@@ -169,7 +197,7 @@ export class PaintEngine {
     };
   }
 
-  /** Area eksklusi aktif dalam koordinat panel-local. */
+  /** Area eksklusi aktif dalam koordinat panel-lokal. */
   getExclusionRect() {
     return { ...this.exclusion };
   }
@@ -181,25 +209,66 @@ export class PaintEngine {
 
   /** Batas area yang tidak bisa dilukis (modul kamera) dalam piksel kanvas. */
   private exclusionRect() {
-    const x0 = (this.exclusion.x0 / PANEL.width + 0.5) * this.width;
-    const x1 = (this.exclusion.x1 / PANEL.width + 0.5) * this.width;
-    const y0 = (0.5 - this.exclusion.y1 / PANEL.height) * this.height;
-    const y1 = (0.5 - this.exclusion.y0 / PANEL.height) * this.height;
+    const x0 = (this.exclusion.x0 / this.panelWidth + 0.5) * this.width;
+    const x1 = (this.exclusion.x1 / this.panelWidth + 0.5) * this.width;
+    const y0 = (0.5 - this.exclusion.y1 / this.panelHeight) * this.height;
+    const y1 = (0.5 - this.exclusion.y0 / this.panelHeight) * this.height;
     return { x0, x1, y0, y1 };
   }
 
+  /** Menerapkan clip: seluruh kanvas kecuali lubang kamera (bentuk cutout presisi). */
+  private applyClip(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.rect(0, 0, this.width, this.height);
+    if (this.maskShapes.length > 0) {
+      const sx = this.width / this.panelWidth;
+      const sy = this.height / this.panelHeight;
+      for (const s of this.maskShapes) {
+        const cx = (s.x / this.panelWidth + 0.5) * this.width;
+        const cy = (0.5 - s.y / this.panelHeight) * this.height;
+        const w = s.width * sx;
+        const h = s.height * sy;
+        const r = Math.min(s.radius * sx, w / 2, h / 2);
+        roundedRectCanvasPath(ctx, cx - w / 2, cy - h / 2, w, h, r);
+      }
+    } else {
+      const r = this.exclusionRect();
+      if (r.x1 > r.x0 && r.y1 > r.y0) ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    }
+    ctx.clip("evenodd");
+  }
+
+  private isInMaskShapes(x: number, y: number): boolean {
+    const sx = this.width / this.panelWidth;
+    const sy = this.height / this.panelHeight;
+    for (const s of this.maskShapes) {
+      const cx = (s.x / this.panelWidth + 0.5) * this.width;
+      const cy = (0.5 - s.y / this.panelHeight) * this.height;
+      const hw = (s.width * sx) / 2;
+      const hh = (s.height * sy) / 2;
+      const r = Math.min(s.radius * sx, hw, hh);
+      const dx = Math.abs(x - cx);
+      const dy = Math.abs(y - cy);
+      if (dx > hw || dy > hh) continue;
+      if (dx <= hw - r || dy <= hh - r) return true;
+      const qx = dx - (hw - r);
+      const qy = dy - (hh - r);
+      if (qx * qx + qy * qy <= r * r) return true;
+    }
+    return false;
+  }
+
   private isExcluded(x: number, y: number): boolean {
+    if (this.maskShapes.length > 0) return this.isInMaskShapes(x, y);
     const r = this.exclusionRect();
     return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
   }
 
-  /** Menerapkan clip: seluruh kanvas kecuali area modul kamera. */
-  private applyClip(ctx: CanvasRenderingContext2D) {
-    const r = this.exclusionRect();
-    ctx.beginPath();
-    ctx.rect(0, 0, this.width, this.height);
-    ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
-    ctx.clip("evenodd");
+  /** Cek apakah titik UV (v = 0 di bawah) berada di area kamera. */
+  isExcludedUV(u: number, v: number): boolean {
+    const x = Math.min(this.width - 1, Math.max(0, Math.floor(u * this.width)));
+    const y = Math.min(this.height - 1, Math.max(0, Math.floor((1 - v) * this.height)));
+    return this.isExcluded(x, y);
   }
 
   // ---------------------------------------------------------------- layers
@@ -306,6 +375,26 @@ export class PaintEngine {
       ctx.globalAlpha = this.strokeOpacity;
       ctx.drawImage(this.strokeCanvas, 0, 0);
       ctx.globalAlpha = 1;
+    }
+
+    // Potong area kamera secara transparan dari panel cetak.
+    if (this.maskShapes.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      const sx = this.width / this.panelWidth;
+      const sy = this.height / this.panelHeight;
+      for (const s of this.maskShapes) {
+        const cx = (s.x / this.panelWidth + 0.5) * this.width;
+        const cy = (0.5 - s.y / this.panelHeight) * this.height;
+        const w = s.width * sx;
+        const h = s.height * sy;
+        const r = Math.min(s.radius * sx, w / 2, h / 2);
+        roundedRectCanvasPath(ctx, cx - w / 2, cy - h / 2, w, h, r);
+      }
+      ctx.fill("nonzero");
+      ctx.restore();
     }
 
     this.texture.needsUpdate = true;
@@ -787,6 +876,28 @@ export class PaintEngine {
 }
 
 /* ----------------------------------------------------------- project helpers */
+
+/** Tambahkan path rounded-rect ke context 2D (tanpa memulai/menutup path luar). */
+function roundedRectCanvasPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
 
 /** Batas jumlah layer yang diterima dari file proyek. */
 const MAX_PROJECT_LAYERS = 100;

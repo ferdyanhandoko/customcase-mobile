@@ -67,19 +67,28 @@ export type CaseVariant = {
   name: string;
   tagline: string;
   description: string;
-  /** ketebalan bodi (satuan scene). */
-  depth: number;
-  /** radius chamfer bodi. */
-  bodyRadius: number;
+  /** Ketebalan dinding samping casing di luar tepi HP (mm). */
+  wall: number;
+  /** Ketebalan pelat punggung casing (mm). */
+  back: number;
+  /** Tinggi bibir depan di atas permukaan layar HP (mm). */
+  lip: number;
+  /** Overhang bibir depan ke arah dalam layar, diukur dari tepi bodi HP (mm). */
+  lipOverhang: number;
+  /** Radius pembulatan tepi luar casing (mm). */
+  edgeRadius: number;
+  /** Tebal bibir pelindung kamera (mm) dan tingginya di atas punggung casing. */
+  bezelWidth: number;
+  bezelHeight: number;
   roughness: number;
   metalness: number;
   clearcoat: number;
   clearcoatRoughness: number;
   /** penyesuaian kecerahan warna casing (-1..1). */
   tint: number;
-  /** warna aksen tombol samping. */
+  /** warna aksen untuk detail varian. */
   accent: string;
-  /** tonjolan pelindung sudut. */
+  /** tonjolan pelindung sudut (varian armor). */
   bumpers: boolean;
   /** tekstur roughness prosedural. */
   texture: "leather" | null;
@@ -93,56 +102,121 @@ export type CaseVariant = {
 
 export type LensType = "wide" | "ultrawide" | "tele";
 
-/** Lensa kamera, koordinat relatif terhadap pusat island (panel-local). */
-export type LensSpec = {
-  x: number;
-  y: number;
-  /** radius lensa (satuan scene). */
-  r: number;
-  type: LensType;
-};
-
-export type FlashSpec = {
-  x: number;
-  y: number;
-  r: number;
-};
-
-export type ButtonSpec = {
-  /** posisi vertikal pusat tombol (koordinat lokal bodi). */
-  y: number;
-  /** panjang tombol. */
-  length: number;
-  side: "left" | "right";
-};
-
 /**
- * Model HP: bodi tetap 2.0 × 4.3 (area cetak semua model identik),
- * yang membedakan adalah layout modul kamera, tombol, dan aksen.
+ * Profil sudut bodi HP dalam milimeter.
+ * - `radius`: sudut busur lingkaran.
+ * - `profile`: titik-titik kurva sudut (dari sisi ke atas), mis. dari gambar
+ *   dimensi resmi Apple.
  */
-export type PhoneModel = {
-  id: string;
-  /** Nama model (proper noun, tidak diterjemahkan). */
-  name: string;
-  /** Kunci i18n untuk tagline model. */
-  taglineKey: string;
-  /** Kunci i18n untuk deskripsi singkat model. */
-  descriptionKey: string;
-  /** Footprint modul kamera (panel-local, pusat panel = 0,0; y ke atas). */
-  island: {
+export type CornerKind =
+  | { type: "radius"; radius: number }
+  | { type: "profile"; points: [number, number][] };
+
+/** Satu lubang/bukaan kamera di punggung casing (koordinat mm berpusat di HP). */
+export type CamCutout = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+};
+
+/** Lensa kamera (mm, koordinat berpusat; +x ke kanan pada tampak belakang, +y ke atas). */
+export type CamLensSpec = {
+  x: number;
+  y: number;
+  /** radius luar dudukan/ring lensa (mm) */
+  r: number;
+  /** radius kaca optik (mm) */
+  glassR: number;
+  type: LensType;
+  /** tinggi di atas basis modul (mm), default 1.2 */
+  height?: number;
+};
+
+export type CamSensorSpec = {
+  x: number;
+  y: number;
+  r: number;
+  height?: number;
+};
+
+export type CameraSpec = {
+  kind: "island" | "rings" | "visor";
+  /** Bidang kaca/plat modul kamera (island iPhone / visor Pixel / pill Fold). */
+  base?: {
     x: number;
     y: number;
     width: number;
     height: number;
     radius: number;
+    /** tebal/protrusi basis dari punggung HP (mm) */
+    depth: number;
+    material: "glass" | "metal" | "body";
+  };
+  lenses: CamLensSpec[];
+  flash?: CamSensorSpec;
+  lidar?: CamSensorSpec;
+  /** Sensor laser AF / autofocus (S24 Ultra: cincin kecil di kanan atas). */
+  laser?: CamSensorSpec;
+  /** Sensor suhu (Pixel 8 Pro) — cakram pucat di sisi kanan visor. */
+  temp?: CamSensorSpec;
+  /** Jendela kaca hitam di atas visor (Pixel). */
+  window?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    radius: number;
+    /** tebal kaca jendela di atas visor (mm) */
     depth: number;
   };
-  lenses: LensSpec[];
-  flash?: FlashSpec;
-  /** Ring nirkabel di punggung (gaya MagSafe). */
-  magRing?: boolean;
+  /** Bukaan di pelat punggung casing + panel cetak (rounded-rect di koordinat berpusat mm). */
+  cutouts: CamCutout[];
+};
+
+export type ButtonSpec = {
+  /** Sisi fisik HP (kiri/kanan saat layar menghadap pengguna). */
+  side: "left" | "right";
+  /** Jarak pusat tombol dari tepi atas HP (mm). */
+  fromTop: number;
+  /** Panjang tombol (mm). */
+  length: number;
+  kind?: "power" | "volume" | "action" | "mute";
+};
+
+/** Model HP berdasarkan perangkat nyata (ukuran mm). */
+export type PhoneModel = {
+  id: string;
+  name: string;
+  taglineKey: string;
+  descriptionKey: string;
+  /** Referensi dimensi (dicatat di komentar). */
+  reference?: string;
+  body: {
+    width: number;
+    height: number;
+    depth: number;
+    corner: CornerKind;
+  };
+  camera: CameraSpec;
   buttons: ButtonSpec[];
-  /** Path siluet SVG untuk kartu pemilih (viewBox "0 0 40 72"). */
+  /** Bukaan USB-C di dinding bawah (mm). */
+  port: { width: number; height: number };
+  /** Slot speaker di dinding bawah (x = offset dari tengah, mm). */
+  speakers?: { x: number; width: number; height: number }[];
+  front: {
+    /** inset kaca depan dari tepi bodi (mm) */
+    glassInset: number;
+    cutout: "island" | "punch" | "none";
+    cutoutWidth?: number;
+    cutoutHeight?: number;
+    cutoutRadius?: number;
+    cutoutFromTop?: number;
+  };
+  /** Warna bodi & rangka HP untuk bagian yang terlihat lewat bukaan. */
+  colors: { frame: string; back: string };
+  /** Path SVG siluet tampak belakang (viewBox 0 0 40 72). */
   silhouette: string;
 };
 
