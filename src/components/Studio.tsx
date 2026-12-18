@@ -155,6 +155,7 @@ function MobileSheet({
 
 /** Alat yang dipetakan ke tombol huruf. */
 const TOOL_KEYS: Record<string, ToolId> = {
+  v: "move",
   b: "brush",
   e: "eraser",
   f: "fill",
@@ -166,7 +167,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
 
 /**
  * Pintasan global studio (satu-satunya tempat shortcut didaftarkan):
- * B/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
+ * V/B/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
  * G toggle grid, +/- zoom, 0 reset kamera.
  */
 function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
@@ -234,6 +235,25 @@ function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
   return null;
 }
 
+/** Petunjuk gestur di bawah viewport; berubah saat alat "move" aktif. */
+function ViewportHint() {
+  const { t } = useI18n();
+  const { tool } = useEditor();
+  const pill =
+    "rounded-full border border-line bg-panel-strong/85 px-4 py-2 text-center text-[11px] font-medium text-ink-soft shadow-sm backdrop-blur-md";
+
+  if (tool === "move") {
+    return <div className={pill}>{t("shell.hint.move")}</div>;
+  }
+
+  return (
+    <>
+      <div className={`${pill} xl:hidden`}>{t("shell.hint.touch")}</div>
+      <div className={`${pill} hidden xl:block`}>{t("shell.hint.mouse")}</div>
+    </>
+  );
+}
+
 /* --------------------------------- shell ---------------------------------- */
 
 function StudioShell() {
@@ -294,12 +314,7 @@ function StudioShell() {
         <section className="relative flex min-w-0 flex-1 flex-col">
           <Viewport3D />
           <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-4">
-            <div className="rounded-full border border-line bg-panel-strong/85 px-4 py-2 text-center text-[11px] font-medium text-ink-soft shadow-sm backdrop-blur-md xl:hidden">
-              {t("shell.hint.touch")}
-            </div>
-            <div className="hidden rounded-full border border-line bg-panel-strong/85 px-4 py-2 text-center text-[11px] font-medium text-ink-soft shadow-sm backdrop-blur-md xl:block">
-              {t("shell.hint.mouse")}
-            </div>
+            <ViewportHint />
           </div>
         </section>
 

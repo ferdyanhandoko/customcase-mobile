@@ -56,6 +56,7 @@ export const ja: Record<TranslationKey, string> = {
   "shell.help.gesture.orbit": "2 本指 — カメラを回転してピンチズーム",
   "shell.help.gesture.mouse": "右クリックまたは Shift+ドラッグ — カメラを回転",
   "shell.help.gesture.wheel": "マウスホイール — ズームイン / アウト",
+  "shell.help.desc.move": "レイヤーの移動 / サイズ変更",
   "shell.help.desc.brush": "ブラシツール",
   "shell.help.desc.eraser": "消しゴムツール",
   "shell.help.desc.fill": "塗りつぶしツール",
@@ -81,6 +82,8 @@ export const ja: Record<TranslationKey, string> = {
   "shell.panel.right.close": "レイヤーとカラーパネルを閉じる",
   "shell.hint.touch": "1 本指：ペイント · 2 本指：回転とズーム",
   "shell.hint.mouse": "ドラッグ：回転 · ホイール：ズーム · 右クリック：回転",
+  "shell.hint.move":
+    "ケース上の画像をドラッグして移動 · 角の点でサイズ変更 · 上の点で回転",
 
   "tools.title": "ペイントツール",
   "tools.brush": "ブラシ",
@@ -93,6 +96,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "アウトライン",
   "tools.shapeMode.fill": "塗りつぶし",
   "tools.symmetry": "ミラー対称",
+  "tools.move": "移動",
   "tools.color": "カラー",
   "tools.recent": "最近使用",
   "tools.custom": "カスタムカラー",

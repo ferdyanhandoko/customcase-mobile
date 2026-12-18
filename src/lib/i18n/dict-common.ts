@@ -67,6 +67,7 @@ export const commonDict: NamespaceDict = {
     "shell.help.gesture.orbit": "Dua jari — memutar kamera & pinch zoom",
     "shell.help.gesture.mouse": "Klik kanan atau Shift+seret — memutar kamera",
     "shell.help.gesture.wheel": "Roda mouse — zoom masuk / keluar",
+    "shell.help.desc.move": "Alat pindah & ubah ukuran layer",
     "shell.help.desc.brush": "Alat kuas",
     "shell.help.desc.eraser": "Alat penghapus",
     "shell.help.desc.fill": "Alat isi area",
@@ -98,6 +99,8 @@ export const commonDict: NamespaceDict = {
     /* Petunjuk gestur di viewport */
     "shell.hint.touch": "Satu jari: lukis · Dua jari: putar & zoom",
     "shell.hint.mouse": "Seret: putar · Roda: zoom · Klik kanan: orbit",
+    "shell.hint.move":
+      "Seret gambar di casing untuk memindah · Titik sudut: ubah ukuran · Titik atas: putar",
   },
   en: {
     /* Common */
@@ -161,6 +164,7 @@ export const commonDict: NamespaceDict = {
     "shell.help.gesture.orbit": "Two fingers — orbit the camera & pinch to zoom",
     "shell.help.gesture.mouse": "Right-click or Shift+drag — orbit the camera",
     "shell.help.gesture.wheel": "Mouse wheel — zoom in / out",
+    "shell.help.desc.move": "Move / resize layer tool",
     "shell.help.desc.brush": "Brush tool",
     "shell.help.desc.eraser": "Eraser tool",
     "shell.help.desc.fill": "Fill tool",
@@ -192,5 +196,7 @@ export const commonDict: NamespaceDict = {
     /* Viewport gesture hints */
     "shell.hint.touch": "One finger: paint · Two fingers: orbit & zoom",
     "shell.hint.mouse": "Drag: orbit · Wheel: zoom · Right-click: orbit",
+    "shell.hint.move":
+      "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
   },
 };

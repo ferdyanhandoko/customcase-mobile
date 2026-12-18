@@ -57,6 +57,7 @@ export const fr: Record<TranslationKey, string> = {
   "shell.help.gesture.mouse":
     "Clic droit ou Maj+glisser — faire pivoter la caméra",
   "shell.help.gesture.wheel": "Molette de la souris — zoom avant / arrière",
+  "shell.help.desc.move": "Déplacer / redimensionner le calque",
   "shell.help.desc.brush": "Outil pinceau",
   "shell.help.desc.eraser": "Outil gomme",
   "shell.help.desc.fill": "Outil remplissage",
@@ -82,6 +83,8 @@ export const fr: Record<TranslationKey, string> = {
   "shell.panel.right.close": "Fermer le panneau calques et couleur",
   "shell.hint.touch": "Un doigt : peindre · Deux doigts : pivoter et zoomer",
   "shell.hint.mouse": "Glisser : pivoter · Molette : zoom · Clic droit : pivoter",
+  "shell.hint.move":
+    "Faites glisser l’image sur la coque pour la déplacer · Points d’angle : redimensionner · Point supérieur : pivoter",
 
   "tools.title": "Outils de peinture",
   "tools.brush": "Pinceau",
@@ -94,6 +97,7 @@ export const fr: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "Contour",
   "tools.shapeMode.fill": "Remplissage",
   "tools.symmetry": "Symétrie miroir",
+  "tools.move": "Déplacer",
   "tools.color": "Couleur",
   "tools.recent": "Récentes",
   "tools.custom": "Couleur personnalisée",

@@ -58,6 +58,7 @@ export const ru: Record<TranslationKey, string> = {
   "shell.help.gesture.mouse":
     "Правая кнопка или Shift+перетаскивание — вращение камеры",
   "shell.help.gesture.wheel": "Колесо мыши — приближение / отдаление",
+  "shell.help.desc.move": "Перемещение / масштабирование слоя",
   "shell.help.desc.brush": "Инструмент «Кисть»",
   "shell.help.desc.eraser": "Инструмент «Ластик»",
   "shell.help.desc.fill": "Инструмент «Заливка»",
@@ -84,6 +85,8 @@ export const ru: Record<TranslationKey, string> = {
   "shell.hint.touch": "Один палец: рисование · Два пальца: вращение и масштаб",
   "shell.hint.mouse":
     "Перетаскивание: вращение · Колесо: масштаб · Правая кнопка: вращение",
+  "shell.hint.move":
+    "Перетаскивайте изображение на чехле для перемещения · Угловые точки: размер · Верхняя точка: поворот",
 
   "tools.title": "Инструменты рисования",
   "tools.brush": "Кисть",
@@ -96,6 +99,7 @@ export const ru: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "Контур",
   "tools.shapeMode.fill": "Заливка",
   "tools.symmetry": "Зеркальная симметрия",
+  "tools.move": "Переместить",
   "tools.color": "Цвет",
   "tools.recent": "Недавние",
   "tools.custom": "Свой цвет",

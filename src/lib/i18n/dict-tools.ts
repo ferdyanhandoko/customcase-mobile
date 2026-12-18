@@ -8,6 +8,7 @@ export type NamespaceDict = { id: Record<string, string>; en: Record<string, str
 export const toolsDict: NamespaceDict = {
   id: {
     "tools.title": "Alat Lukis",
+    "tools.move": "Pindahkan",
     "tools.brush": "Kuas",
     "tools.eraser": "Penghapus",
     "tools.fill": "Isi area",
@@ -56,6 +57,7 @@ export const toolsDict: NamespaceDict = {
   },
   en: {
     "tools.title": "Paint Tools",
+    "tools.move": "Move",
     "tools.brush": "Brush",
     "tools.eraser": "Eraser",
     "tools.fill": "Fill area",

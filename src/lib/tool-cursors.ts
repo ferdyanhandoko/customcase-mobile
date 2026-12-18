@@ -21,6 +21,7 @@ const ICONS: Record<ToolId, string> = {
   line: '<path d="M5 19L19 5"/>',
   rect: '<rect x="4.5" y="6.5" width="15" height="11" rx="1"/>',
   ellipse: '<ellipse cx="12" cy="12" rx="7.5" ry="5.5"/>',
+  move: '<path d="M12 2.5v19"/><path d="M2.5 12h19"/><path d="M9 5.5L12 2.5l3 3"/><path d="M9 18.5l3 3 3-3"/><path d="M5.5 9l-3 3 3 3"/><path d="M18.5 9l3 3-3 3"/>',
 };
 
 /** Titik panas kursor di kanvas 32×32 (setelah transform translate(2 2) scale(1.2)). */
@@ -32,6 +33,7 @@ const HOTSPOTS: Record<ToolId, [number, number]> = {
   line: [8, 25],
   rect: [7, 10],
   ellipse: [7, 10],
+  move: [16, 16],
 };
 
 function svgMarkup(tool: ToolId): string {
@@ -59,6 +61,7 @@ export const TOOL_CURSORS = {
   line: buildCursor("line"),
   rect: buildCursor("rect"),
   ellipse: buildCursor("ellipse"),
+  move: buildCursor("move"),
 } as const satisfies Record<ToolId, string>;
 
 /** Nilai CSS `cursor` untuk alat aktif (fallback crosshair). */

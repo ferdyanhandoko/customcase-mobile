@@ -2,19 +2,52 @@
 
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useEditor } from "@/lib/editor-context";
 import type { ViewState } from "@/lib/view-state";
 import type { PaintEngine, StrokeOptions } from "@/lib/paint-engine";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { getShapeMode } from "@/lib/shape-mode";
-import { BRUSH, SCENE_PER_MM } from "@/lib/constants";
+import { BRUSH, PANEL_SURFACE_OFFSET, SCENE_PER_MM } from "@/lib/constants";
+import {
+  GIZMO_HIT_RADIUS,
+  gizmoHandles,
+  isPointInLayer,
+  layerGizmoGeometry,
+  type GizmoHandleKey,
+} from "@/lib/layer-transform";
+import type { Layer } from "@/lib/types";
 
 type Props = {
   engine: PaintEngine;
   panelRef: React.RefObject<THREE.Mesh | null>;
   viewState: ViewState;
 };
+
+/** State drag layer (alat "move") yang sedang berlangsung di permukaan casing. */
+type TransformDrag = {
+  mode: "move" | "scale" | "rotate";
+  pointerId: number;
+  id: string;
+  center: { lx: number; ly: number };
+  startPanel: { lx: number; ly: number };
+  startAngle: number;
+  startDist: number;
+  origin: { x: number; y: number; width: number; rotation: number; fontSize?: number };
+  last: Partial<Layer>;
+};
+
+/** Batas posisi & ukuran layer (konsisten dengan PrintAreaEditor). */
+const MIN_LAYER_POS = -0.25;
+const MAX_LAYER_POS = 1.25;
+const MIN_LAYER_WIDTH = 0.04;
+const MAX_LAYER_WIDTH = 1.6;
+const MIN_FONT_SIZE = 10;
+const MAX_FONT_SIZE = 640;
+
+function clampValue(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
 
 /**
  * Ukuran kuas efektif dari tekanan stylus/jari.
@@ -35,7 +68,8 @@ function pressureSize(event: PointerEvent, baseSize: number): number {
  *
  * Listener dipasang langsung pada elemen canvas (bukan lewat event R3F)
  * karena kita perlu kendali penuh atas gesture:
- *   - klik kiri          -> melukis
+ *   - klik kiri          -> melukis, atau memindah/mengubah ukuran layer
+ *                           saat alat "move" aktif
  *   - klik kanan / Shift -> memutar casing
  *   - dua jari (touch)   -> memutar casing
  *   - roda mouse         -> zoom
@@ -45,12 +79,18 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
   const editor = useEditor();
   const { camera, gl } = useThree();
 
+  const spec = useMemo(
+    () => computeCaseSpec(editor.phoneModel, editor.variantData),
+    [editor.phoneModel, editor.variantData],
+  );
+
   const raycaster = useRef(new THREE.Raycaster());
   const ndc = useRef(new THREE.Vector2());
 
   const activePointers = useRef(new Map<number, { x: number; y: number }>());
   const painting = useRef(false);
   const rotating = useRef(false);
+  const transformDrag = useRef<TransformDrag | null>(null);
   const lastPointer = useRef({ x: 0, y: 0 });
   const pinchDistance = useRef(0);
 
@@ -62,6 +102,10 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     brushOpacity: editor.brushOpacity,
     rotationLocked: editor.rotationLocked,
     selectLayer: editor.selectLayer,
+    layers: editor.layers,
+    selectedLayerId: editor.selectedLayerId,
+    updateLayer: editor.updateLayer,
+    commitLayerChange: editor.commitLayerChange,
   });
 
   useEffect(() => {
@@ -72,6 +116,10 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       brushOpacity: editor.brushOpacity,
       rotationLocked: editor.rotationLocked,
       selectLayer: editor.selectLayer,
+      layers: editor.layers,
+      selectedLayerId: editor.selectedLayerId,
+      updateLayer: editor.updateLayer,
+      commitLayerChange: editor.commitLayerChange,
     };
     viewState.setLocked(editor.rotationLocked);
   }, [
@@ -81,6 +129,10 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     editor.brushOpacity,
     editor.rotationLocked,
     editor.selectLayer,
+    editor.layers,
+    editor.selectedLayerId,
+    editor.updateLayer,
+    editor.commitLayerChange,
     viewState,
   ]);
 
@@ -91,7 +143,6 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
   // Area cetak & eksklusi kamera mengikuti model HP + varian casing aktif.
   useEffect(() => {
-    const spec = computeCaseSpec(editor.phoneModel, editor.variantData);
     engine.setPanelSize(spec.panelSizeScene.width, spec.panelSizeScene.height);
     engine.setExclusionRect(spec.exclusionRect);
     engine.setPanelMask(
@@ -103,7 +154,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         radius: c.radius * SCENE_PER_MM,
       })),
     );
-  }, [engine, editor.phoneModel, editor.variantData]);
+  }, [engine, spec]);
 
   /* ------------------------------ kamera ------------------------------ */
 
@@ -122,6 +173,12 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
   useEffect(() => {
     const canvas = gl.domElement;
+    const panelW = spec.panelSizeScene.width;
+    const panelH = spec.panelSizeScene.height;
+    const panelZ = spec.zPlateBackScene + PANEL_SURFACE_OFFSET;
+    const panelPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -panelZ);
+    const hitPoint = new THREE.Vector3();
+    const projected = new THREE.Vector3();
 
     const toUV = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
@@ -142,7 +199,58 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       return { u: uv.x, v: uv.y };
     };
 
-    // Area terlarang (lubang kamera presisi) dibaca dari mesin lukis.
+    /**
+     * Titik potong sinar pointer dengan bidang panel cetak (tanpa batas tepi
+     * mesh) sehingga layer tetap bisa digeser meski pointer melewati tepi.
+     */
+    const pointerToPanel = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect();
+      ndc.current.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.current.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.current.setFromCamera(ndc.current, camera);
+      const hit = raycaster.current.ray.intersectPlane(panelPlane, hitPoint);
+      if (!hit) return null;
+      return {
+        lx: hit.x,
+        ly: hit.y,
+        u: hit.x / panelW + 0.5,
+        v: hit.y / panelH + 0.5,
+      };
+    };
+
+    /** Proyeksikan titik lokal panel (x, y) ke koordinat layar (piksel CSS). */
+    const projectToScreen = (lx: number, ly: number) => {
+      const rect = canvas.getBoundingClientRect();
+      projected.set(lx, ly, panelZ + 0.0014).project(camera);
+      return {
+        x: rect.left + (projected.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-projected.y * 0.5 + 0.5) * rect.height,
+      };
+    };
+
+    /** Handle gizmo terpilih yang berada dalam radius tangkap pointer. */
+    const hitHandle = (
+      layer: Layer,
+      clientX: number,
+      clientY: number,
+    ): GizmoHandleKey | null => {
+      const g = layerGizmoGeometry(layer, panelW, panelH);
+      const points = gizmoHandles(g);
+      const order: GizmoHandleKey[] = ["rotate", "tl", "tr", "bl", "br"];
+      let best: GizmoHandleKey | null = null;
+      let bestDist = GIZMO_HIT_RADIUS;
+      for (const key of order) {
+        const p = projectToScreen(points[key].x, points[key].y);
+        const dist = Math.hypot(p.x - clientX, p.y - clientY);
+        if (dist <= bestDist) {
+          bestDist = dist;
+          best = key;
+        }
+      }
+      return best;
+    };
+
+    /** Area terlarang (lubang kamera presisi) dibaca dari mesin lukis. */
     const blocked = (u: number, v: number) => engine.isExcludedUV(u, v);
 
     /** UV (v=0 di bawah) -> piksel kanvas (y=0 di atas). */
@@ -170,6 +278,86 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       return options;
     };
 
+    /** Mulai drag pindah / skala / putar untuk sebuah layer. */
+    const startTransform = (
+      event: PointerEvent,
+      layer: Layer,
+      mode: TransformDrag["mode"],
+      pane: { lx: number; ly: number },
+      handleKey?: GizmoHandleKey,
+    ) => {
+      const g = layerGizmoGeometry(layer, panelW, panelH);
+      transformDrag.current = {
+        mode,
+        pointerId: event.pointerId,
+        id: layer.id,
+        center: { lx: g.cx, ly: g.cy },
+        startPanel: { lx: pane.lx, ly: pane.ly },
+        startAngle: Math.atan2(pane.ly - g.cy, pane.lx - g.cx),
+        startDist: Math.hypot(pane.lx - g.cx, pane.ly - g.cy),
+        origin: {
+          x: layer.x,
+          y: layer.y,
+          width: layer.width,
+          rotation: layer.rotation,
+          fontSize: layer.fontSize,
+        },
+        last: {},
+      };
+      if (event.pointerType === "mouse") {
+        if (mode === "scale") {
+          canvas.style.cursor =
+            handleKey === "tl" || handleKey === "br" ? "nwse-resize" : "nesw-resize";
+        } else {
+          canvas.style.cursor = "grabbing";
+        }
+      }
+    };
+
+    /** Alat "move": pilih layer, mulai geser, atau tarik handle gizmo. */
+    const beginMoveTool = (event: PointerEvent) => {
+      const pane = pointerToPanel(event.clientX, event.clientY);
+      if (!pane) return;
+      const current = settings.current;
+      const layers = current.layers;
+      const selected =
+        layers.find((item) => item.id === current.selectedLayerId) ?? null;
+
+      // 1) Handle layer terpilih diprioritaskan (sedang tampil di atas).
+      if (selected && selected.visible && !selected.locked) {
+        const handle = hitHandle(selected, event.clientX, event.clientY);
+        if (handle) {
+          startTransform(
+            event,
+            selected,
+            handle === "rotate" ? "rotate" : "scale",
+            pane,
+            handle,
+          );
+          return;
+        }
+      }
+
+      // 2) Badan layer teratas (urutan terakhir = paling atas).
+      let target: Layer | null = null;
+      for (let i = layers.length - 1; i >= 0; i -= 1) {
+        const layer = layers[i];
+        if (!layer.visible) continue;
+        const g = layerGizmoGeometry(layer, panelW, panelH);
+        if (isPointInLayer(g, pane.lx, pane.ly)) {
+          target = layer;
+          break;
+        }
+      }
+      if (!target) {
+        current.selectLayer(null);
+        return;
+      }
+      current.selectLayer(target.id);
+      if (target.locked) return;
+      startTransform(event, target, "move", pane);
+    };
+
     const onPointerDown = (event: PointerEvent) => {
       canvas.setPointerCapture(event.pointerId);
       activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -192,6 +380,11 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       }
 
       const current = settings.current;
+
+      if (current.tool === "move") {
+        beginMoveTool(event);
+        return;
+      }
 
       if (current.tool === "picker") {
         const uv = toUV(event.clientX, event.clientY);
@@ -251,6 +444,64 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         return;
       }
 
+      // Drag layer (alat "move"): pindah, skala, atau putar.
+      const drag = transformDrag.current;
+      if (drag) {
+        if (event.pointerId !== drag.pointerId) return;
+        const pane = pointerToPanel(event.clientX, event.clientY);
+        if (!pane) return;
+        const current = settings.current;
+
+        if (drag.mode === "move") {
+          const x = clampValue(
+            drag.origin.x + (pane.lx - drag.startPanel.lx) / panelW,
+            MIN_LAYER_POS,
+            MAX_LAYER_POS,
+          );
+          const y = clampValue(
+            drag.origin.y - (pane.ly - drag.startPanel.ly) / panelH,
+            MIN_LAYER_POS,
+            MAX_LAYER_POS,
+          );
+          drag.last = { x, y };
+          current.updateLayer(drag.id, { x, y });
+          return;
+        }
+
+        if (drag.mode === "scale") {
+          if (drag.startDist < 1e-5) return;
+          const factor =
+            Math.hypot(pane.lx - drag.center.lx, pane.ly - drag.center.ly) /
+            drag.startDist;
+          const width = clampValue(
+            drag.origin.width * factor,
+            MIN_LAYER_WIDTH,
+            MAX_LAYER_WIDTH,
+          );
+          const layer = current.layers.find((item) => item.id === drag.id);
+          const patch: Partial<Layer> = { width };
+          if (layer?.kind === "text") {
+            const baseSize = drag.origin.fontSize ?? layer.fontSize ?? 64;
+            patch.fontSize = Math.round(
+              clampValue(baseSize * factor, MIN_FONT_SIZE, MAX_FONT_SIZE),
+            );
+          }
+          drag.last = { ...drag.last, ...patch };
+          current.updateLayer(drag.id, patch);
+          return;
+        }
+
+        // Rotasi: sudut pointer terhadap pusat layer (bidang panel, +y ke atas).
+        const angle = Math.atan2(pane.ly - drag.center.ly, pane.lx - drag.center.lx);
+        const deltaDeg = ((angle - drag.startAngle) * 180) / Math.PI;
+        let rotation = drag.origin.rotation - deltaDeg;
+        rotation = ((((rotation + 180) % 360) + 360) % 360) - 180;
+        const rounded = Math.round(rotation);
+        drag.last = { rotation: rounded };
+        current.updateLayer(drag.id, { rotation: rounded });
+        return;
+      }
+
       if (!painting.current) return;
 
       const uv = toUV(event.clientX, event.clientY);
@@ -262,6 +513,15 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
     const finish = (event: PointerEvent) => {
       activePointers.current.delete(event.pointerId);
+
+      const drag = transformDrag.current;
+      if (drag && drag.pointerId === event.pointerId) {
+        transformDrag.current = null;
+        if (Object.keys(drag.last).length > 0) {
+          settings.current.commitLayerChange(drag.id, drag.last);
+        }
+        if (event.pointerType === "mouse") canvas.style.cursor = "";
+      }
 
       if (painting.current && activePointers.current.size === 0) {
         painting.current = false;
@@ -299,7 +559,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("contextmenu", onContextMenu);
     };
-  }, [camera, editor, engine, gl.domElement, panelRef, viewState]);
+  }, [camera, editor, engine, gl.domElement, panelRef, spec, viewState]);
 
   return null;
 }

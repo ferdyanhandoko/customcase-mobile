@@ -6,6 +6,7 @@ import { Environment, Grid, Lightformer } from "@react-three/drei";
 import { useEffect, useRef } from "react";
 import { CasingModel } from "./CasingModel";
 import { PainterOverlay } from "./PainterOverlay";
+import { TransformGizmo } from "./TransformGizmo";
 import { useEditor } from "@/lib/editor-context";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
@@ -35,17 +36,27 @@ const ENVIRONMENT = {
 
 /**
  * Mendaftarkan sumber snapshot 3D ke editor: gl.domElement menghasilkan
- * PNG utuh karena preserveDrawingBuffer aktif. Cleanup membatalkan
+ * PNG utuh karena preserveDrawingBuffer aktif. Gizmo editing (handle layer)
+ * disembunyikan sementara agar tidak ikut terekspor. Cleanup membatalkan
  * registrasi supaya exportSnapshot tidak memakai canvas yang sudah mati.
  */
 function SnapshotBridge() {
-  const { gl } = useThree();
+  const { gl, scene, camera } = useThree();
   const { registerSnapshot } = useEditor();
 
   useEffect(() => {
-    registerSnapshot(() => gl.domElement.toDataURL("image/png"));
+    registerSnapshot(() => {
+      const overlay = scene.getObjectByName("editor-gizmo");
+      const wasVisible = overlay?.visible ?? false;
+      if (overlay) overlay.visible = false;
+      gl.render(scene, camera);
+      const url = gl.domElement.toDataURL("image/png");
+      if (overlay) overlay.visible = wasVisible;
+      gl.render(scene, camera);
+      return url;
+    });
     return () => registerSnapshot(null);
-  }, [gl, registerSnapshot]);
+  }, [gl, scene, camera, registerSnapshot]);
 
   return null;
 }
@@ -237,6 +248,8 @@ export function Viewport3D() {
         panelRef={panelRef}
       />
 
+      {/* Gizmo pindah / skala / putar layer di permukaan casing (alat move) */}
+      <TransformGizmo />
       <PainterOverlay engine={engine} panelRef={panelRef} viewState={viewState} />
       <SnapshotBridge />
       <CameraRig />

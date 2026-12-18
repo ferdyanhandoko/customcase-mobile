@@ -8,6 +8,9 @@
 /** Unit scene per milimeter (1 unit scene = 35 mm). */
 export const SCENE_PER_MM = 1 / 35;
 
+/** Jarak panel cetak di depan permukaan pelat punggung (unit scene). */
+export const PANEL_SURFACE_OFFSET = 0.0008;
+
 /** Konversi milimeter → unit scene. */
 export function toScene(mm: number): number {
   return mm * SCENE_PER_MM;

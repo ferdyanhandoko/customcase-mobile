@@ -11,9 +11,17 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 Tata letak editor mengikuti pola Adobe Photoshop:
 
-- **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (kuas,
-  penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
+- **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (pindah,
+  kuas, penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
   bentuk, ukuran kuas, opasitas, serta tombol tambah gambar/teks.
+- **Gambar & teks langsung di casing 3D** (`src/components/TransformGizmo.tsx`,
+  `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): setelah
+  menekan **Gambar** (atau **Teks** / stiker), layer langsung muncul di casing
+  dan alat **Pindahkan (V)** aktif otomatis. Di permukaan casing 3D:
+  seret gambar untuk memindah, tarik titik sudut untuk mengubah ukuran (rasio
+  gambar tetap), dan tarik titik atas untuk memutar. Perubahan langsung
+  tersinkron dengan panel Layer & Area Cetak 2D, tersimpan di riwayat
+  undo/redo, dan gizmo tidak ikut terekspor pada PNG render 3D.
 - **Kursor kanvas** (`src/lib/tool-cursors.ts`): kursor di viewport 3D berubah
   menjadi ikon alat aktif (dengan titik panas di ujung kerja) baik saat dipilih
   lewat toolbar maupun lewat pintasan keyboard B/E/F/I/L/R/O. Saat memutar

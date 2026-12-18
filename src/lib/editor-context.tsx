@@ -256,6 +256,9 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const next = [...layersRef.current, layer];
       applyCommittedLayers(next);
       setSelectedLayerId(id);
+      // Langsung aktifkan alat "move" agar gambar bisa diatur posisi &
+      // ukurannya langsung di permukaan casing 3D.
+      setTool("move");
       return id;
     },
     [applyCommittedLayers],
@@ -286,6 +289,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const next = [...layersRef.current, layer];
       applyCommittedLayers(next);
       setSelectedLayerId(id);
+      setTool("move");
       return id;
     },
     [applyCommittedLayers],

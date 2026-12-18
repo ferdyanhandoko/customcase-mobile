@@ -57,6 +57,7 @@ export const pt: Record<TranslationKey, string> = {
     "Dois dedos — girar a câmera e usar pinça para zoom",
   "shell.help.gesture.mouse": "Clique direito ou Shift+arrastar — girar a câmera",
   "shell.help.gesture.wheel": "Roda do mouse — ampliar / reduzir",
+  "shell.help.desc.move": "Mover / redimensionar camada",
   "shell.help.desc.brush": "Ferramenta pincel",
   "shell.help.desc.eraser": "Ferramenta borracha",
   "shell.help.desc.fill": "Ferramenta preenchimento",
@@ -82,6 +83,8 @@ export const pt: Record<TranslationKey, string> = {
   "shell.panel.right.close": "Fechar painel de camadas e cor",
   "shell.hint.touch": "Um dedo: pintar · Dois dedos: girar e zoom",
   "shell.hint.mouse": "Arrastar: girar · Roda: zoom · Clique direito: girar",
+  "shell.hint.move":
+    "Arraste a imagem na capinha para mover · Pontos de canto: redimensionar · Ponto superior: girar",
 
   "tools.title": "Ferramentas de pintura",
   "tools.brush": "Pincel",
@@ -94,6 +97,7 @@ export const pt: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "Contorno",
   "tools.shapeMode.fill": "Preenchimento",
   "tools.symmetry": "Simetria espelhada",
+  "tools.move": "Mover",
   "tools.color": "Cor",
   "tools.recent": "Recentes",
   "tools.custom": "Cor personalizada",

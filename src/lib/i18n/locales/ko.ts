@@ -54,6 +54,7 @@ export const ko: Record<TranslationKey, string> = {
   "shell.help.gesture.orbit": "두 손가락 — 카메라 회전 및 핀치로 확대/축소",
   "shell.help.gesture.mouse": "오른쪽 클릭 또는 Shift+드래그 — 카메라 회전",
   "shell.help.gesture.wheel": "마우스 휠 — 확대 / 축소",
+  "shell.help.desc.move": "레이어 이동 / 크기 조절",
   "shell.help.desc.brush": "브러시 도구",
   "shell.help.desc.eraser": "지우개 도구",
   "shell.help.desc.fill": "채우기 도구",
@@ -79,6 +80,8 @@ export const ko: Record<TranslationKey, string> = {
   "shell.panel.right.close": "레이어 및 색상 패널 닫기",
   "shell.hint.touch": "한 손가락: 그리기 · 두 손가락: 회전 및 확대/축소",
   "shell.hint.mouse": "드래그: 회전 · 휠: 확대/축소 · 오른쪽 클릭: 회전",
+  "shell.hint.move":
+    "케이스 위 이미지를 드래그해 이동 · 모서리 점으로 크기 조절 · 위 점으로 회전",
 
   "tools.title": "페인트 도구",
   "tools.brush": "브러시",
@@ -91,6 +94,7 @@ export const ko: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "외곽선",
   "tools.shapeMode.fill": "채우기",
   "tools.symmetry": "거울 대칭",
+  "tools.move": "이동",
   "tools.color": "색상",
   "tools.recent": "최근 사용",
   "tools.custom": "사용자 지정 색상",

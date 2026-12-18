@@ -58,6 +58,7 @@ export const de: Record<TranslationKey, string> = {
   "shell.help.gesture.mouse":
     "Rechtsklick oder Umschalt+Ziehen — Kamera drehen",
   "shell.help.gesture.wheel": "Mausrad — hinein- / herauszoomen",
+  "shell.help.desc.move": "Ebene verschieben / skalieren",
   "shell.help.desc.brush": "Pinselwerkzeug",
   "shell.help.desc.eraser": "Radiererwerkzeug",
   "shell.help.desc.fill": "Füllwerkzeug",
@@ -83,6 +84,8 @@ export const de: Record<TranslationKey, string> = {
   "shell.panel.right.close": "Ebenen- und Farbpanel schließen",
   "shell.hint.touch": "Ein Finger: malen · Zwei Finger: drehen & zoomen",
   "shell.hint.mouse": "Ziehen: drehen · Rad: zoomen · Rechtsklick: drehen",
+  "shell.hint.move":
+    "Bild auf der Hülle ziehen zum Verschieben · Eckpunkte: Größe ändern · Oberer Punkt: drehen",
 
   "tools.title": "Malwerkzeuge",
   "tools.brush": "Pinsel",
@@ -95,6 +98,7 @@ export const de: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "Umriss",
   "tools.shapeMode.fill": "Füllung",
   "tools.symmetry": "Spiegelsymmetrie",
+  "tools.move": "Verschieben",
   "tools.color": "Farbe",
   "tools.recent": "Zuletzt verwendet",
   "tools.custom": "Benutzerdefinierte Farbe",

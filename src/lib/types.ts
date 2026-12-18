@@ -23,6 +23,7 @@ export type QualityLevel = "low" | "medium" | "high";
 export type SymmetryMode = "none" | "mirror-x";
 
 export type ToolId =
+  | "move"
   | "brush"
   | "eraser"
   | "fill"

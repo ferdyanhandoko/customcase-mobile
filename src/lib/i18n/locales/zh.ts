@@ -54,6 +54,7 @@ export const zh: Record<TranslationKey, string> = {
   "shell.help.gesture.orbit": "双指 — 旋转相机并双指缩放",
   "shell.help.gesture.mouse": "右键或 Shift+拖动 — 旋转相机",
   "shell.help.gesture.wheel": "鼠标滚轮 — 放大 / 缩小",
+  "shell.help.desc.move": "移动 / 缩放图层",
   "shell.help.desc.brush": "画笔工具",
   "shell.help.desc.eraser": "橡皮擦工具",
   "shell.help.desc.fill": "填充工具",
@@ -79,6 +80,8 @@ export const zh: Record<TranslationKey, string> = {
   "shell.panel.right.close": "关闭图层面板与颜色面板",
   "shell.hint.touch": "单指：绘制 · 双指：旋转与缩放",
   "shell.hint.mouse": "拖动：旋转 · 滚轮：缩放 · 右键：旋转",
+  "shell.hint.move":
+    "在手机壳上拖动图片以移动 · 拖动角点调整大小 · 拖动顶点旋转",
 
   "tools.title": "绘画工具",
   "tools.brush": "画笔",
@@ -91,6 +94,7 @@ export const zh: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "描边",
   "tools.shapeMode.fill": "填充",
   "tools.symmetry": "镜像对称",
+  "tools.move": "移动",
   "tools.color": "颜色",
   "tools.recent": "最近使用",
   "tools.custom": "自定义颜色",

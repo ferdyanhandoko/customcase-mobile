@@ -55,6 +55,7 @@ export const es: Record<TranslationKey, string> = {
   "shell.help.gesture.orbit": "Dos dedos — rotar la cámara y pellizcar para hacer zoom",
   "shell.help.gesture.mouse": "Clic derecho o Mayús+arrastrar — rotar la cámara",
   "shell.help.gesture.wheel": "Rueda del ratón — acercar / alejar",
+  "shell.help.desc.move": "Mover / redimensionar capa",
   "shell.help.desc.brush": "Herramienta pincel",
   "shell.help.desc.eraser": "Herramienta borrador",
   "shell.help.desc.fill": "Herramienta relleno",
@@ -80,6 +81,8 @@ export const es: Record<TranslationKey, string> = {
   "shell.panel.right.close": "Cerrar panel de capas y color",
   "shell.hint.touch": "Un dedo: pintar · Dos dedos: rotar y zoom",
   "shell.hint.mouse": "Arrastrar: rotar · Rueda: zoom · Clic derecho: rotar",
+  "shell.hint.move":
+    "Arrastra la imagen en la funda para moverla · Puntos de esquina: redimensionar · Punto superior: rotar",
 
   "tools.title": "Herramientas de pintura",
   "tools.brush": "Pincel",
@@ -92,6 +95,7 @@ export const es: Record<TranslationKey, string> = {
   "tools.shapeMode.stroke": "Contorno",
   "tools.shapeMode.fill": "Relleno",
   "tools.symmetry": "Simetría espejo",
+  "tools.move": "Mover",
   "tools.color": "Color",
   "tools.recent": "Recientes",
   "tools.custom": "Color personalizado",

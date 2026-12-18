@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { useEffect, useMemo } from "react";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { SCENE_PER_MM } from "@/lib/constants";
+import { PANEL_SURFACE_OFFSET, SCENE_PER_MM } from "@/lib/constants";
 import { computeCaseSpec } from "@/lib/case-spec";
 import {
   buildBeveledRectGeometry,
@@ -385,7 +385,7 @@ export function CasingModel({ engine, variant, caseColor, panelRef }: Props) {
       <mesh
         ref={panelRef}
         geometry={geometries.panel}
-        position={[0, 0, spec.zPlateBackScene + 0.0008]}
+        position={[0, 0, spec.zPlateBackScene + PANEL_SURFACE_OFFSET]}
         material={panelMat}
       />
 

@@ -26,6 +26,19 @@ function base(props: IconProps) {
   };
 }
 
+function MoveIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 2.5v19" />
+      <path d="M2.5 12h19" />
+      <path d="M9 5.5L12 2.5l3 3" />
+      <path d="M9 18.5l3 3 3-3" />
+      <path d="M5.5 9l-3 3 3 3" />
+      <path d="M18.5 9l3 3-3 3" />
+    </svg>
+  );
+}
+
 function LineIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
@@ -63,6 +76,7 @@ function MirrorIcon(props: IconProps) {
 /* --------------------------------- data ---------------------------------- */
 
 const TOOLS: { id: ToolId; Icon: ComponentType<IconProps>; shortcut: string }[] = [
+  { id: "move", Icon: MoveIcon, shortcut: "V" },
   { id: "brush", Icon: BrushIcon, shortcut: "B" },
   { id: "eraser", Icon: EraserIcon, shortcut: "E" },
   { id: "fill", Icon: FillIcon, shortcut: "F" },

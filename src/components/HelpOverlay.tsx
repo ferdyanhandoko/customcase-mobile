@@ -22,6 +22,7 @@ const GESTURES = [
  * deskripsinya yang diterjemahkan.
  */
 const SHORTCUTS = [
+  { descKey: "shell.help.desc.move", keys: ["V"] },
   { descKey: "shell.help.desc.brush", keys: ["B"] },
   { descKey: "shell.help.desc.eraser", keys: ["E"] },
   { descKey: "shell.help.desc.fill", keys: ["F"] },
