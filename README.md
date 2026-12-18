@@ -9,6 +9,28 @@ download the design or its 3D render.
 Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Preview
+
+![Animated demo: designing a neon sunset phone case in Custom Case Studio](docs/assets/preview.gif)
+
+[Watch the full-quality demo video (MP4, 9.8 s)](docs/assets/preview.mp4)
+
+### Screenshots
+
+**Desktop editor — dark theme**
+
+![Desktop editor showing a custom neon sunset design on a 3D phone case](docs/assets/desktop-editor.png)
+
+**Desktop editor — light theme**
+
+![Desktop editor in light theme with the same custom phone case design](docs/assets/desktop-editor-light.png)
+
+**Mobile editor**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Responsive mobile editor with bottom navigation and 3D case preview" width="320" />
+</p>
+
 ## Interface
 
 The editor layout follows Adobe Photoshop patterns:

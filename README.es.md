@@ -10,6 +10,28 @@ render 3D.
 Construida con Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Vista previa
+
+![Demostración animada: diseñando una funda de teléfono con temática de atardecer neón en Custom Case Studio](docs/assets/preview.gif)
+
+[Mira el video de demostración en alta calidad (MP4, 9,8 s)](docs/assets/preview.mp4)
+
+### Capturas de pantalla
+
+**Editor de escritorio — tema oscuro**
+
+![Editor de escritorio mostrando un diseño personalizado de atardecer neón sobre una funda de teléfono 3D](docs/assets/desktop-editor.png)
+
+**Editor de escritorio — tema claro**
+
+![Editor de escritorio en tema claro con el mismo diseño personalizado de funda de teléfono](docs/assets/desktop-editor-light.png)
+
+**Editor móvil**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Editor móvil adaptable con navegación inferior y vista previa de la funda en 3D" width="320" />
+</p>
+
 ## Interfaz
 
 El diseño del editor sigue el patrón de Adobe Photoshop:

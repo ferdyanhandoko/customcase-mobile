@@ -9,6 +9,28 @@
 Next.js 16、React 19、TypeScript、Tailwind CSS 4、
 Three.js / @react-three/fiber / @react-three/drei で構築。
 
+## プレビュー
+
+![アニメーションデモ：Custom Case Studio でネオンサンセット風スマホケースをデザイン](docs/assets/preview.gif)
+
+[高画質のデモ動画（MP4、9.8 秒）を見る](docs/assets/preview.mp4)
+
+### スクリーンショット
+
+**デスクトップエディター — ダークテーマ**
+
+![3D スマホケースにネオンサンセットのカスタムデザインを表示したデスクトップエディター](docs/assets/desktop-editor.png)
+
+**デスクトップエディター — ライトテーマ**
+
+![同じカスタムスマホケースデザインをライトテーマで表示したデスクトップエディター](docs/assets/desktop-editor-light.png)
+
+**モバイルエディター**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="ボトムナビゲーションと 3D ケースプレビューを備えたレスポンシブなモバイルエディター" width="320" />
+</p>
+
 ## インターフェース
 
 エディターのレイアウトは Adobe Photoshop の構成に倣っています：

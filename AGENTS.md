@@ -108,6 +108,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 .
 ├── AGENTS.md                 # This guide
 ├── LICENSE                   # Apache License 2.0
+├── docs/assets/              # README preview media (GIF/MP4 demo, screenshots)
 ├── README.md                 # Default English docs
 ├── README.<locale>.md        # Translated docs (id, zh, ja, ko, es, fr, de, pt, ru)
 ├── package.json              # Scripts, dependencies, SPDX license field
@@ -554,7 +555,12 @@ documented features, scripts, supported languages, license, or disclaimer:
 update `README.md` and all nine translations, keep language-switcher links
 valid, and preserve the exact English disclaimer wording in every file (see
 Section 10). Keep `package.json` `license` (`Apache-2.0`) and the
-`README` License/License sections consistent with `LICENSE`.
+`README` License/License sections consistent with `LICENSE`. Preview media
+lives in `docs/assets/` and is referenced by relative path from every README
+(`preview.gif` for inline display, `preview.mp4` for the full-quality video,
+plus the desktop/light/mobile screenshots). If a change noticeably alters the
+UI, refresh those assets and keep their file sizes web-friendly; do not add
+capture tooling or local scripts to the repository.
 
 ---
 

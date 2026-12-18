@@ -9,6 +9,28 @@ celular e o material da capa e depois baixe o design ou sua renderização 3D.
 Construído com Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Prévia
+
+![Demonstração animada: criando uma capa de celular com tema pôr do sol neon no Custom Case Studio](docs/assets/preview.gif)
+
+[Assista ao vídeo de demonstração em alta qualidade (MP4, 9,8 s)](docs/assets/preview.mp4)
+
+### Capturas de tela
+
+**Editor desktop — tema escuro**
+
+![Editor desktop mostrando um design personalizado de pôr do sol neon em uma capa de celular 3D](docs/assets/desktop-editor.png)
+
+**Editor desktop — tema claro**
+
+![Editor desktop no tema claro com o mesmo design personalizado de capa de celular](docs/assets/desktop-editor-light.png)
+
+**Editor móvel**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Editor móvel responsivo com navegação inferior e prévia da capa em 3D" width="320" />
+</p>
+
 ## Interface
 
 O layout do editor segue o padrão do Adobe Photoshop:

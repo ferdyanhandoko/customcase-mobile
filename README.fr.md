@@ -10,6 +10,28 @@ le design ou son rendu 3D.
 Construite avec Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Aperçu
+
+![Démo animée : concevoir une coque de téléphone au thème coucher de soleil néon dans Custom Case Studio](docs/assets/preview.gif)
+
+[Regardez la vidéo de démonstration en haute qualité (MP4, 9,8 s)](docs/assets/preview.mp4)
+
+### Captures d'écran
+
+**Éditeur bureau — thème sombre**
+
+![Éditeur bureau affichant un design personnalisé de coucher de soleil néon sur une coque de téléphone 3D](docs/assets/desktop-editor.png)
+
+**Éditeur bureau — thème clair**
+
+![Éditeur bureau en thème clair avec le même design personnalisé de coque de téléphone](docs/assets/desktop-editor-light.png)
+
+**Éditeur mobile**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Éditeur mobile adaptatif avec navigation inférieure et aperçu de la coque en 3D" width="320" />
+</p>
+
 ## Interface
 
 La disposition de l'éditeur suit le modèle d'Adobe Photoshop :

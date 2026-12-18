@@ -9,6 +9,28 @@
 Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei로 구축되었습니다.
 
+## 미리보기
+
+![애니메이션 데모: Custom Case Studio에서 네온 선셋 휴대폰 케이스 디자인하기](docs/assets/preview.gif)
+
+[고화질 데모 영상 보기 (MP4, 9.8초)](docs/assets/preview.mp4)
+
+### 스크린샷
+
+**데스크톱 에디터 — 다크 테마**
+
+![3D 휴대폰 케이스에 커스텀 네온 선셋 디자인을 표시한 데스크톱 에디터](docs/assets/desktop-editor.png)
+
+**데스크톱 에디터 — 라이트 테마**
+
+![동일한 커스텀 휴대폰 케이스 디자인을 라이트 테마로 표시한 데스크톱 에디터](docs/assets/desktop-editor-light.png)
+
+**모바일 에디터**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="하단 내비게이션과 3D 케이스 미리보기를 갖춘 반응형 모바일 에디터" width="320" />
+</p>
+
 ## 인터페이스
 
 에디터 레이아웃은 Adobe Photoshop 패턴을 따릅니다:

@@ -9,6 +9,28 @@ unduh desain atau render 3D-nya.
 Dibangun dengan Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Pratinjau
+
+![Demo animasi: merancang casing HP bertema senja neon di Custom Case Studio](docs/assets/preview.gif)
+
+[Tonton video demo kualitas penuh (MP4, 9,8 dtk)](docs/assets/preview.mp4)
+
+### Tangkapan Layar
+
+**Editor desktop — tema gelap**
+
+![Editor desktop menampilkan desain senja neon kustom pada casing HP 3D](docs/assets/desktop-editor.png)
+
+**Editor desktop — tema terang**
+
+![Editor desktop dengan tema terang dan desain casing HP kustom yang sama](docs/assets/desktop-editor-light.png)
+
+**Editor seluler**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Editor seluler responsif dengan navigasi bawah dan pratinjau casing 3D" width="320" />
+</p>
+
 ## Antarmuka
 
 Tata letak editor mengikuti pola Adobe Photoshop:

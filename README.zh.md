@@ -7,6 +7,28 @@
 使用 Next.js 16、React 19、TypeScript、Tailwind CSS 4、
 Three.js / @react-three/fiber / @react-three/drei 构建。
 
+## 预览
+
+![动画演示：在 Custom Case Studio 中设计霓虹日落主题手机壳](docs/assets/preview.gif)
+
+[观看完整高清演示视频（MP4，9.8 秒）](docs/assets/preview.mp4)
+
+### 截图
+
+**桌面编辑器 — 深色主题**
+
+![桌面编辑器：在 3D 手机壳上展示自定义霓虹日落设计](docs/assets/desktop-editor.png)
+
+**桌面编辑器 — 浅色主题**
+
+![浅色主题下的桌面编辑器及相同的自定义手机壳设计](docs/assets/desktop-editor-light.png)
+
+**移动端编辑器**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="响应式移动端编辑器，带底部导航和 3D 手机壳预览" width="320" />
+</p>
+
 ## 界面
 
 编辑器布局参照 Adobe Photoshop 的模式：

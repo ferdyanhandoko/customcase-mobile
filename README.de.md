@@ -9,6 +9,28 @@ Hüllenmaterial und lade dann das Design oder dessen 3D-Render herunter.
 Erstellt mit Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Vorschau
+
+![Animierte Demo: Gestalten einer Handyhülle im Neon-Sonnenuntergang-Stil in Custom Case Studio](docs/assets/preview.gif)
+
+[Das Demo-Video in voller Qualität ansehen (MP4, 9,8 s)](docs/assets/preview.mp4)
+
+### Screenshots
+
+**Desktop-Editor — dunkles Theme**
+
+![Desktop-Editor mit einem individuellen Neon-Sonnenuntergang-Design auf einer 3D-Handyhülle](docs/assets/desktop-editor.png)
+
+**Desktop-Editor — helles Theme**
+
+![Desktop-Editor im hellen Theme mit demselben individuellen Handyhüllen-Design](docs/assets/desktop-editor-light.png)
+
+**Mobiler Editor**
+
+<p align="center">
+  <img src="docs/assets/mobile-editor.png" alt="Responsiver mobiler Editor mit unterer Navigation und 3D-Hüllenvorschau" width="320" />
+</p>
+
 ## Oberfläche
 
 Das Editor-Layout folgt dem Muster von Adobe Photoshop:
