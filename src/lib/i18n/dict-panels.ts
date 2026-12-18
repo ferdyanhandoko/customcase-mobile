@@ -9,7 +9,8 @@ export const panelsDict: NamespaceDict = {
     /* LayerPanel */
     "panels.layers.title": "Layer",
     "panels.layers.empty": "Belum ada gambar atau teks.",
-    "panels.layers.emptyHint": "Tambahkan dari panel Kuas atau Stiker.",
+    "panels.layers.emptyHint":
+      "Tambahkan lewat tombol Gambar/Teks di toolbar atas atau panel Stiker.",
     "panels.layers.rename": "Ganti nama layer",
     "panels.layers.lock": "Kunci layer",
     "panels.layers.unlock": "Buka kunci layer",
@@ -55,7 +56,8 @@ export const panelsDict: NamespaceDict = {
     /* LayerPanel */
     "panels.layers.title": "Layers",
     "panels.layers.empty": "No images or text yet.",
-    "panels.layers.emptyHint": "Add them from the Brush or Stickers panel.",
+    "panels.layers.emptyHint":
+      "Add them from the Image/Text buttons on the top toolbar or the Stickers panel.",
     "panels.layers.rename": "Rename layer",
     "panels.layers.lock": "Lock layer",
     "panels.layers.unlock": "Unlock layer",

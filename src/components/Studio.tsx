@@ -16,6 +16,7 @@ import { Viewport3D } from "./Viewport3D";
 import { VariantPicker } from "./VariantPicker";
 import { PaintToolbar } from "./PaintToolbar";
 import { LayerPanel } from "./LayerPanel";
+import { ColorPanel } from "./ColorPanel";
 import { PrintAreaEditor } from "./PrintAreaEditor";
 import { ViewControls } from "./ViewControls";
 import { ProjectPanel } from "./ProjectPanel";
@@ -27,7 +28,7 @@ import type { ToolId } from "@/lib/types";
 /** Pemetaan tab mobile -> kunci judul sheet. */
 const TAB_TITLE_KEYS: Record<MobileTabId, string> = {
   casing: "shell.nav.casing",
-  brush: "shell.nav.brush",
+  color: "shell.nav.color",
   layers: "shell.nav.layers",
   sticker: "shell.nav.sticker",
   view: "shell.nav.view",
@@ -65,32 +66,44 @@ function StudioBoot() {
 
 /* ------------------------------ isi kolom kiri ---------------------------- */
 
-/** Panel desain: identik untuk kolom kiri desktop & drawer tablet. */
+/** Panel desain di kiri (ala panel aset Photoshop): casing, stiker, proyek. */
 function LeftPanels() {
   return (
     <>
       <VariantPicker />
-      <PaintToolbar />
       <StickerPanel />
       <ProjectPanel />
-      <LayerPanel />
     </>
   );
 }
 
-/* ----------------------------- isi kolom kanan ---------------------------- */
+/* ------------------------------ isi kolom kanan --------------------------- */
 
 /** Panel "Area Cetak": editor 2D + kontrol tampilan, tanpa duplikasi. */
 function PrintAreaPanel() {
   const { t } = useI18n();
   return (
     <Panel title={t("shell.panel.printArea")}>
-      <div className="h-[50vh] min-h-[280px]">
+      <div className="h-60 min-h-[210px]">
         <PrintAreaEditor />
       </div>
       <div className="my-3 h-px bg-line" aria-hidden="true" />
       <ViewControls />
     </Panel>
+  );
+}
+
+/**
+ * Panel kanan ala Photoshop: layer, pemilih warna (color bank), lalu area
+ * cetak 2D + kontrol tampilan.
+ */
+function RightPanels() {
+  return (
+    <>
+      <LayerPanel />
+      <ColorPanel />
+      <PrintAreaPanel />
+    </>
   );
 }
 
@@ -112,7 +125,7 @@ function ViewSheetContent() {
 
 function MobileSheetContent({ tab }: { tab: MobileTabId }) {
   if (tab === "casing") return <VariantPicker />;
-  if (tab === "brush") return <PaintToolbar />;
+  if (tab === "color") return <ColorPanel />;
   if (tab === "layers") return <LayerPanel />;
   if (tab === "sticker") return <StickerPanel />;
   return <ViewSheetContent />;
@@ -226,34 +239,53 @@ function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
 function StudioShell() {
   const { t } = useI18n();
   const [leftDrawerOpen, setLeftDrawerOpen] = useState(false);
+  const [rightDrawerOpen, setRightDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<MobileTabId | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
   // Esc menutup drawer tablet (drawer tidak memakai useDialogBehavior).
   useEffect(() => {
-    if (!leftDrawerOpen) return;
+    if (!leftDrawerOpen && !rightDrawerOpen) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setLeftDrawerOpen(false);
+      if (event.key === "Escape") {
+        setLeftDrawerOpen(false);
+        setRightDrawerOpen(false);
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [leftDrawerOpen]);
+  }, [leftDrawerOpen, rightDrawerOpen]);
 
   // Pintasan dimatikan saat ada overlay agar tidak mengubah state "di baliknya".
-  const shortcutsEnabled = !settingsOpen && !helpOpen && !leftDrawerOpen && activeTab === null;
+  const shortcutsEnabled =
+    !settingsOpen && !helpOpen && !leftDrawerOpen && !rightDrawerOpen && activeTab === null;
+
+  const toggleLeftDrawer = () => {
+    setRightDrawerOpen(false);
+    setLeftDrawerOpen((open) => !open);
+  };
+  const toggleRightDrawer = () => {
+    setLeftDrawerOpen(false);
+    setRightDrawerOpen((open) => !open);
+  };
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-gradient-to-b from-studio-a to-studio-b pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
       <TopBar
         leftDrawerOpen={leftDrawerOpen}
-        onToggleLeftDrawer={() => setLeftDrawerOpen((open) => !open)}
+        onToggleLeftDrawer={toggleLeftDrawer}
+        rightDrawerOpen={rightDrawerOpen}
+        onToggleRightDrawer={toggleRightDrawer}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
+      {/* Toolbar atas ala Photoshop: semua alat lukis & opsi kontekstual */}
+      <PaintToolbar />
+
       <main className="flex flex-1 overflow-hidden">
-        {/* Kolom kiri desktop (>=1280px) */}
+        {/* Kolom kiri desktop (>=1280px): casing, stiker, proyek */}
         <aside className="hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line px-3 py-4 xl:flex">
           <LeftPanels />
         </aside>
@@ -271,13 +303,13 @@ function StudioShell() {
           </div>
         </section>
 
-        {/* Kolom kanan desktop (>=1280px) */}
-        <aside className="hidden w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l border-line px-3 py-4 xl:flex">
-          <PrintAreaPanel />
+        {/* Kolom kanan desktop (>=1280px): layer + warna + area cetak */}
+        <aside className="hidden w-[21rem] shrink-0 flex-col gap-4 overflow-y-auto border-l border-line px-3 py-4 xl:flex">
+          <RightPanels />
         </aside>
       </main>
 
-      {/* Drawer kiri untuk tablet (768-1279px): isi sama dengan kolom kiri */}
+      {/* Drawer kiri untuk tablet (768-1279px): panel desain */}
       <AnimatePresence>
         {leftDrawerOpen && (
           <motion.div
@@ -305,10 +337,39 @@ function StudioShell() {
               transition={{ type: "spring", damping: 32, stiffness: 340 }}
             >
               <LeftPanels />
-              <div className="mx-1 h-px bg-line" aria-hidden="true" />
-              <Panel title={t("shell.panel.view")}>
-                <ViewControls />
-              </Panel>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Drawer kanan untuk tablet (768-1279px): layer, warna, area cetak */}
+      <AnimatePresence>
+        {rightDrawerOpen && (
+          <motion.div
+            className="fixed inset-0 z-[60] hidden md:block xl:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={t("shell.common.close")}
+              className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-sm"
+              onClick={() => setRightDrawerOpen(false)}
+            />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("shell.panel.right.title")}
+              className="absolute inset-y-0 right-0 flex w-[22rem] max-w-[90vw] flex-col gap-4 overflow-y-auto border-l border-line bg-panel-strong px-3 py-4 shadow-2xl backdrop-blur-xl"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 32, stiffness: 340 }}
+            >
+              <RightPanels />
             </motion.aside>
           </motion.div>
         )}

@@ -7,6 +7,26 @@ unduh desain atau render 3D-nya.
 Dibangun dengan Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
+## Antarmuka
+
+Tata letak editor mengikuti pola Adobe Photoshop:
+
+- **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (kuas,
+  penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
+  bentuk, ukuran kuas, opasitas, serta tombol tambah gambar/teks.
+- **Sidebar kiri**: pemilihan model HP, bahan casing, warna bodi, stiker, dan
+  proyek.
+- **Sidebar kanan**: panel **Layer**, panel **Warna**, lalu Area Cetak 2D +
+  kontrol tampilan.
+- **Panel Warna** (`src/components/ColorPanel.tsx`): pemilih warna HSV dengan
+  kotak saturasi/kecerahan dan slider hue yang bisa diseret, input HEX & RGB,
+  palet cepat, warna terbaru, dan **bank warna kustom** (tersimpan di
+  `localStorage`) yang bisa diarahkan ke warna kuas atau warna bodi casing.
+- **Tablet (768–1279px)**: panel kiri & kanan dibuka lewat tombol drawer di
+  header. **Mobile (<768px)**: toolbar atas tetap tampil (bisa digeser
+  horizontal) dan panel diakses lewat navigasi bawah (Casing, Warna, Layer,
+  Stiker, Lihat).
+
 ## Menjalankan
 
 ```bash

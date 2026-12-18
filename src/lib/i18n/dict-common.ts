@@ -83,7 +83,7 @@ export const commonDict: NamespaceDict = {
     /* Navigasi mobile & sheet */
     "shell.nav.label": "Navigasi panel",
     "shell.nav.casing": "Casing",
-    "shell.nav.brush": "Kuas",
+    "shell.nav.color": "Warna",
     "shell.nav.layers": "Layer",
     "shell.nav.sticker": "Stiker",
     "shell.nav.view": "Lihat",
@@ -91,6 +91,9 @@ export const commonDict: NamespaceDict = {
     /* Judul panel milik shell */
     "shell.panel.printArea": "Area Cetak",
     "shell.panel.view": "Kontrol Tampilan",
+    "shell.panel.right.title": "Layer & Warna",
+    "shell.panel.right.open": "Buka panel layer & warna",
+    "shell.panel.right.close": "Tutup panel layer & warna",
 
     /* Petunjuk gestur di viewport */
     "shell.hint.touch": "Satu jari: lukis · Dua jari: putar & zoom",
@@ -174,7 +177,7 @@ export const commonDict: NamespaceDict = {
     /* Mobile navigation & sheets */
     "shell.nav.label": "Panel navigation",
     "shell.nav.casing": "Case",
-    "shell.nav.brush": "Brush",
+    "shell.nav.color": "Color",
     "shell.nav.layers": "Layers",
     "shell.nav.sticker": "Stickers",
     "shell.nav.view": "View",
@@ -182,6 +185,9 @@ export const commonDict: NamespaceDict = {
     /* Panel titles owned by the shell */
     "shell.panel.printArea": "Print Area",
     "shell.panel.view": "View Controls",
+    "shell.panel.right.title": "Layers & Color",
+    "shell.panel.right.open": "Open layers & color panel",
+    "shell.panel.right.close": "Close layers & color panel",
 
     /* Viewport gesture hints */
     "shell.hint.touch": "One finger: paint · Two fingers: orbit & zoom",

@@ -135,7 +135,7 @@ export function LayerPanel() {
           <p className="mt-1">{t("panels.layers.emptyHint")}</p>
         </div>
       ) : (
-        <ul className="space-y-1">
+        <ul className="max-h-64 space-y-1 overflow-y-auto pr-0.5">
           <AnimatePresence initial={false}>
             {[...layers].reverse().map((layer) => {
               const active = layer.id === selectedLayerId;

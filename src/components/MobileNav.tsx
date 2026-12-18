@@ -2,19 +2,19 @@
 
 import { useI18n } from "@/lib/i18n";
 import {
-  BrushIcon,
   EyeIcon,
   LayersIcon,
+  PaletteIcon,
   SmartphoneIcon,
   StarIcon,
 } from "./icons";
 
 /** Tab yang tersedia di navigasi bawah mobile. */
-export type MobileTabId = "casing" | "brush" | "layers" | "sticker" | "view";
+export type MobileTabId = "casing" | "color" | "layers" | "sticker" | "view";
 
 const TABS = [
   { id: "casing", labelKey: "shell.nav.casing", Icon: SmartphoneIcon },
-  { id: "brush", labelKey: "shell.nav.brush", Icon: BrushIcon },
+  { id: "color", labelKey: "shell.nav.color", Icon: PaletteIcon },
   { id: "layers", labelKey: "shell.nav.layers", Icon: LayersIcon },
   { id: "sticker", labelKey: "shell.nav.sticker", Icon: StarIcon },
   { id: "view", labelKey: "shell.nav.view", Icon: EyeIcon },

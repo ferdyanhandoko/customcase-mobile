@@ -13,6 +13,7 @@ import {
   DownloadIcon,
   HelpIcon,
   ImageIcon,
+  LayersIcon,
   MenuIcon,
   MonitorIcon,
   MoonIcon,
@@ -30,6 +31,9 @@ type TopBarProps = {
   /** Status drawer kiri tablet (untuk label & ikon toggle). */
   leftDrawerOpen: boolean;
   onToggleLeftDrawer: () => void;
+  /** Status drawer kanan tablet (layer & warna). */
+  rightDrawerOpen: boolean;
+  onToggleRightDrawer: () => void;
   onOpenHelp: () => void;
   onOpenSettings: () => void;
 };
@@ -41,6 +45,8 @@ type TopBarProps = {
 export function TopBar({
   leftDrawerOpen,
   onToggleLeftDrawer,
+  rightDrawerOpen,
+  onToggleRightDrawer,
   onOpenHelp,
   onOpenSettings,
 }: TopBarProps) {
@@ -98,13 +104,22 @@ export function TopBar({
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3 sm:px-4">
       {/* Kiri: wordmark + toggle drawer tablet */}
       <div className="flex min-w-0 items-center gap-2">
-        <IconButton
-          label={leftDrawerOpen ? t("shell.menu.close") : t("shell.menu.open")}
-          onClick={onToggleLeftDrawer}
-          className="hidden md:inline-flex xl:hidden"
-        >
-          <MenuIcon className="h-4 w-4" />
-        </IconButton>
+        <div className="hidden items-center gap-1 md:flex xl:hidden">
+          <IconButton
+            label={leftDrawerOpen ? t("shell.menu.close") : t("shell.menu.open")}
+            onClick={onToggleLeftDrawer}
+          >
+            <MenuIcon className="h-4 w-4" />
+          </IconButton>
+          <IconButton
+            label={
+              rightDrawerOpen ? t("shell.panel.right.close") : t("shell.panel.right.open")
+            }
+            onClick={onToggleRightDrawer}
+          >
+            <LayersIcon className="h-4 w-4" />
+          </IconButton>
+        </div>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent shadow-sm">
           <CaseIcon className="h-5 w-5" />
         </span>

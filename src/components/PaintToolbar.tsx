@@ -6,7 +6,6 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { getShapeMode, setShapeMode, subscribeShapeMode } from "@/lib/shape-mode";
 import { BrushIcon, EraserIcon, FillIcon, PickerIcon, ImageIcon, TextIcon } from "./icons";
-import { Panel, SegmentedButton, Slider, Swatch } from "./ui";
 import { BRUSH } from "@/lib/constants";
 import type { ToolId } from "@/lib/types";
 
@@ -63,14 +62,14 @@ function MirrorIcon(props: IconProps) {
 
 /* --------------------------------- data ---------------------------------- */
 
-const TOOLS: { id: ToolId; Icon: ComponentType<IconProps> }[] = [
-  { id: "brush", Icon: BrushIcon },
-  { id: "eraser", Icon: EraserIcon },
-  { id: "fill", Icon: FillIcon },
-  { id: "picker", Icon: PickerIcon },
-  { id: "line", Icon: LineIcon },
-  { id: "rect", Icon: RectIcon },
-  { id: "ellipse", Icon: EllipseIcon },
+const TOOLS: { id: ToolId; Icon: ComponentType<IconProps>; shortcut: string }[] = [
+  { id: "brush", Icon: BrushIcon, shortcut: "B" },
+  { id: "eraser", Icon: EraserIcon, shortcut: "E" },
+  { id: "fill", Icon: FillIcon, shortcut: "F" },
+  { id: "picker", Icon: PickerIcon, shortcut: "I" },
+  { id: "line", Icon: LineIcon, shortcut: "L" },
+  { id: "rect", Icon: RectIcon, shortcut: "R" },
+  { id: "ellipse", Icon: EllipseIcon, shortcut: "O" },
 ];
 
 const SHAPE_TOOLS = new Set<ToolId>(["line", "rect", "ellipse"]);
@@ -93,20 +92,21 @@ function sanitizeImageName(raw: string, fallback: string): string {
   return (stem || fallback).slice(0, 22);
 }
 
+/**
+ * Toolbar atas ala Photoshop: pilihan alat, opsi kontekstual (simetri, mode
+ * bentuk, ukuran, opasitas), dan tombol tambah gambar/teks dalam satu baris
+ * horizontal di atas viewport.
+ */
 export function PaintToolbar() {
   const { t } = useI18n();
   const { showToast } = useToast();
   const {
     tool,
     setTool,
-    brushColor,
-    setBrushColor,
     brushSize,
     setBrushSize,
     brushOpacity,
     setBrushOpacity,
-    brushColors,
-    recentColors,
     symmetry,
     setSymmetry,
     addImageLayer,
@@ -157,38 +157,58 @@ export function PaintToolbar() {
   }
 
   return (
-    <Panel title={t("tools.title")} className="space-y-4">
-      {/* Alat: kuas, penghapus, isi, picker, garis, persegi, elips */}
-      <div className="grid grid-cols-7 gap-1">
-        {TOOLS.map(({ id, Icon }) => (
-          <SegmentedButton
-            key={id}
-            active={tool === id}
-            onClick={() => setTool(id)}
-            title={t(`tools.${id}`)}
-          >
-            <Icon className="h-4 w-4" />
-          </SegmentedButton>
-        ))}
+    <div
+      role="toolbar"
+      aria-label={t("tools.title")}
+      className="flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 backdrop-blur-xl"
+    >
+      {/* Alat lukis */}
+      <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-surface p-1">
+        {TOOLS.map(({ id, Icon, shortcut }) => {
+          const active = tool === id;
+          const label = t(`tools.${id}`);
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTool(id)}
+              aria-pressed={active}
+              aria-label={label}
+              title={`${label} (${shortcut})`}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                active
+                  ? "bg-accent text-on-accent shadow-sm"
+                  : "text-ink-faint hover:bg-accent-soft hover:text-ink"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          );
+        })}
       </div>
 
-      {/* Simetri cermin + mode bentuk (hanya saat alat bentuk aktif) */}
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={toggleSymmetry}
-          aria-pressed={symmetryActive}
-          title={t("tools.symmetry")}
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
-            symmetryActive
-              ? "border-transparent bg-accent text-on-accent"
-              : "border-line bg-surface text-ink-soft hover:bg-accent-soft hover:text-ink"
-          }`}
-        >
-          <MirrorIcon className="h-4 w-4" />
-        </button>
-        {isShapeTool && (
-          <div className="segmented flex-1">
+      <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+
+      {/* Simetri cermin */}
+      <button
+        type="button"
+        onClick={toggleSymmetry}
+        aria-pressed={symmetryActive}
+        aria-label={t("tools.symmetry")}
+        title={t("tools.symmetry")}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+          symmetryActive
+            ? "border-transparent bg-accent text-on-accent"
+            : "border-line bg-surface text-ink-soft hover:bg-accent-soft hover:text-ink"
+        }`}
+      >
+        <MirrorIcon className="h-4 w-4" />
+      </button>
+
+      {/* Mode bentuk (hanya saat alat bentuk aktif) */}
+      {isShapeTool && (
+        <>
+          <div className="segmented shrink-0">
             <button
               type="button"
               className="segmented-item"
@@ -206,86 +226,83 @@ export function PaintToolbar() {
               {t("tools.shapeMode.fill")}
             </button>
           </div>
-        )}
-      </div>
+          <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+        </>
+      )}
+
+      <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+
+      {/* Ukuran kuas */}
+      <label
+        className="flex shrink-0 select-none items-center gap-2 text-[11px] font-medium text-ink-soft"
+        title={t("tools.size")}
+      >
+        <span className="whitespace-nowrap">{t("tools.size")}</span>
+        <span className="flex w-20 items-center sm:w-24">
+          <input
+            type="range"
+            min={BRUSH.min}
+            max={BRUSH.max}
+            step={1}
+            value={brushSize}
+            onChange={(event) => setBrushSize(Number(event.target.value))}
+            aria-label={t("tools.size")}
+            className="range-accent"
+          />
+        </span>
+        <span className="w-11 text-right font-mono text-[11px] text-ink-faint tabular-nums">
+          {brushSize} px
+        </span>
+      </label>
+
+      {/* Opasitas */}
+      <label
+        className="flex shrink-0 select-none items-center gap-2 text-[11px] font-medium text-ink-soft"
+        title={t("tools.opacity")}
+      >
+        <span className="whitespace-nowrap">{t("tools.opacity")}</span>
+        <span className="flex w-16 items-center sm:w-20">
+          <input
+            type="range"
+            min={2}
+            max={100}
+            step={1}
+            value={Math.round(brushOpacity * 100)}
+            onChange={(event) => setBrushOpacity(Number(event.target.value) / 100)}
+            aria-label={t("tools.opacity")}
+            className="range-accent"
+          />
+        </span>
+        <span className="w-9 text-right font-mono text-[11px] text-ink-faint tabular-nums">
+          {Math.round(brushOpacity * 100)}%
+        </span>
+      </label>
+
+      <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
 
       {/* Tambah layer gambar / teks */}
-      <div className="grid grid-cols-2 gap-1">
-        <button type="button" onClick={handleAddImage} className="btn-soft">
-          <ImageIcon className="h-3.5 w-3.5" /> {t("tools.addImage")}
+      <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={handleAddImage}
+          className="btn-soft"
+          aria-label={t("tools.addImage")}
+          title={t("tools.addImage")}
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">{t("tools.addImage")}</span>
         </button>
         <button
           type="button"
           onClick={() => addTextLayer(t("tools.textPlaceholder"))}
           className="btn-soft"
+          aria-label={t("tools.addText")}
+          title={t("tools.addText")}
         >
-          <TextIcon className="h-3.5 w-3.5" /> {t("tools.addText")}
+          <TextIcon className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">{t("tools.addText")}</span>
         </button>
       </div>
-
-      {/* Warna: palet + warna baru dipakai + kustom */}
-      <div>
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-label">{t("tools.color")}</span>
-          <label
-            className="relative h-6 w-6 cursor-pointer overflow-hidden rounded-full ring-1 ring-line-strong"
-            style={{ backgroundColor: brushColor }}
-            title={t("tools.custom")}
-          >
-            <input
-              type="color"
-              value={brushColor}
-              onChange={(event) => setBrushColor(event.target.value)}
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-            />
-          </label>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {brushColors.map((color) => (
-            <Swatch
-              key={color}
-              color={color}
-              active={brushColor.toLowerCase() === color.toLowerCase()}
-              onClick={() => setBrushColor(color)}
-            />
-          ))}
-        </div>
-        {recentColors.length > 0 && (
-          <div className="mt-2.5">
-            <div className="mb-1.5 text-label">{t("tools.recent")}</div>
-            <div className="flex flex-wrap gap-1.5">
-              {recentColors.map((color) => (
-                <Swatch
-                  key={color}
-                  color={color}
-                  active={brushColor.toLowerCase() === color.toLowerCase()}
-                  onClick={() => setBrushColor(color)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <Slider
-        label={t("tools.size")}
-        value={brushSize}
-        min={BRUSH.min}
-        max={BRUSH.max}
-        step={1}
-        suffix=" px"
-        onChange={setBrushSize}
-      />
-
-      <Slider
-        label={t("tools.opacity")}
-        value={Math.round(brushOpacity * 100)}
-        min={2}
-        max={100}
-        step={1}
-        suffix="%"
-        onChange={(value) => setBrushOpacity(value / 100)}
-      />
-    </Panel>
+    </div>
   );
 }

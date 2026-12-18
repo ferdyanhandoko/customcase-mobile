@@ -296,3 +296,15 @@ export function ZoomInIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function PaletteIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3a9 9 0 100 18h1.4a2.2 2.2 0 001.2-4 1.9 1.9 0 011.4-3.2H18a3 3 0 003-3c0-4.6-3.9-7.8-9-7.8z" />
+      <circle cx="7.7" cy="11.2" r="1" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="7.4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="14.4" cy="7.4" r="1" fill="currentColor" stroke="none" />
+      <circle cx="16.8" cy="10.8" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
