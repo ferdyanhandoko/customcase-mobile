@@ -7,3 +7,735 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# AGENTS.md — Contributor & Coding Agent Guide
+
+This file is the working agreement for everyone (human or AI) contributing to
+**Custom Case Studio**. Read it fully before opening a pull request or letting
+an agent modify the repository. It describes how the codebase is structured,
+which boundaries must be respected, and what "done" means for a change.
+
+If anything here conflicts with explicit instructions from a maintainer, ask
+first. When you discover a convention that is not documented yet, document it
+here in the same pull request.
+
+---
+
+## 1. Project Overview
+
+**Custom Case Studio** is a client-side web application for designing custom
+phone cases on a 3D model. Users can:
+
+- paint directly on the back of a 3D phone case (brush, eraser, fill, picker,
+  line, rectangle, ellipse, symmetry);
+- add and manipulate image/text layers directly on the 3D case or in a 2D
+  print-area editor;
+- choose a phone model (6 real-device profiles) and a case material variant
+  (5 variants);
+- export a flattened design PNG or a 3D viewport render PNG;
+- save/load projects as JSON (versioned, `version: 1`);
+- use the interface in 10 languages, with English as the default;
+- switch between light, dark, and system themes;
+- work across desktop, tablet, and mobile viewports.
+
+Everything runs in the browser. There is no backend, database, authentication,
+telemetry, or remote persistent storage. User preferences and color bank data
+are kept in `localStorage`.
+
+**License:** Apache License 2.0 (see `LICENSE`). See Section 10 before adding
+assets, fonts, dependencies, or documentation.
+
+---
+
+## 2. Tech Stack
+
+| Area | Technology |
+| --- | --- |
+| Framework | Next.js 16 (App Router, client-only studio loaded via `next/dynamic`) |
+| UI runtime | React 19 |
+| Language | TypeScript 5 (`strict: true`) |
+| Styling | Tailwind CSS 4 (via `@tailwindcss/turbopack`), CSS custom properties in `src/app/globals.css` |
+| 3D | Three.js, `@react-three/fiber`, `@react-three/drei` |
+| Animation | Framer Motion (`MotionConfig` with reduced-motion support) |
+| Motion utilities | GSAP (present in dependencies; use sparingly and intentionally) |
+| Icons | Local SVG components in `src/components/icons.tsx` |
+| Fonts | `Geist` / `Geist_Mono` via `next/font/google` |
+| Lint | ESLint 9 + `eslint-config-next` (`core-web-vitals` and TypeScript configs) |
+| Package manager | npm (lockfile v3 is committed) |
+
+**Important:** `next.config.ts` enables `cacheComponents` and
+`partialPrefetching`, and configures a Turbopack rule for `*.css` with
+`@tailwindcss/turbopack`. Do not remove or rewrite these without verifying the
+production build.
+
+The repository has **no automated test suite yet**. Do not claim tests pass
+unless you actually ran a verification command; see Section 8.
+
+---
+
+## 3. Quick Start
+
+Requirements:
+
+- Node.js 20 or newer (Next.js 16 requirement) and npm.
+- A modern browser with WebGL and Canvas 2D support.
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>.
+
+### Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | Run ESLint |
+| `npx tsc --noEmit` | Type-check without emitting files (do this even though there is no script for it) |
+
+Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
+`*.tsbuildinfo`, or `next-env.d.ts`; they are ignored by git.
+
+---
+
+## 4. Repository Layout
+
+```text
+.
+├── AGENTS.md                 # This guide
+├── LICENSE                   # Apache License 2.0
+├── README.md                 # Default English docs
+├── README.<locale>.md        # Translated docs (id, zh, ja, ko, es, fr, de, pt, ru)
+├── package.json              # Scripts, dependencies, SPDX license field
+├── package-lock.json         # npm lockfile (keep in sync with package.json)
+├── eslint.config.mjs         # ESLint flat config (Next.js presets)
+├── next.config.ts            # Next.js / Turbopack / cache configuration
+├── tsconfig.json             # Strict TS config, path alias "@/*" -> "./src/*"
+└── src/
+    ├── app/
+    │   ├── layout.tsx        # Root HTML shell, metadata, theme bootstrap script, fonts
+    │   ├── page.tsx          # Client page that lazy-loads <Studio /> with ssr: false
+    │   ├── globals.css       # Design tokens, theme classes, utility component classes
+    │   └── favicon.ico
+    ├── components/           # UI, 3D viewport, panels, toolbars, overlays
+    │   ├── Studio.tsx        # Top-level composition, provider boot, layout, shortcuts
+    │   ├── providers.tsx     # Theme > I18n > Settings > Toast provider nesting
+    │   ├── TopBar.tsx        # Global actions: undo/redo, language, theme, export, settings
+    │   ├── Viewport3D.tsx    # R3F canvas, camera rig, quality presets, snapshot bridge
+    │   ├── CasingModel.tsx   # Procedural case meshes and materials
+    │   ├── PainterOverlay.tsx# Pointer/painting interaction on the 3D panel surface
+    │   ├── TransformGizmo.tsx# On-case image/text move, resize, rotate handles
+    │   ├── PrintAreaEditor.tsx # 2D print-area editor and layer transform preview
+    │   ├── PaintToolbar.tsx  # Painting tools, symmetry, shape mode, brush settings
+    │   ├── LayerPanel.tsx    # Layer list, rename/reorder/visibility/lock/delete
+    │   ├── ColorPanel.tsx    # HSV picker, HEX/RGB inputs, quick palette, color bank
+    │   ├── VariantPicker.tsx # Phone model and case variant selection
+    │   ├── StickerPanel.tsx  # Built-in SVG stickers added as image layers
+    │   ├── ProjectPanel.tsx  # Project JSON save/load and clear-all
+    │   ├── ViewControls.tsx  # Grid/guides/zoom/camera reset controls
+    │   ├── SettingsPanel.tsx # Theme, quality, motion, viewport, data, about
+    │   ├── HelpOverlay.tsx   # Shortcut and gesture help modal
+    │   ├── MobileNav.tsx     # Bottom navigation for mobile (<768px)
+    │   ├── ui.tsx            # Shared primitives: Panel, Slider, Toggle, Modal, Drawer, ...
+    │   └── icons.tsx         # Shared inline SVG icons
+    └── lib/
+        ├── types.ts          # Shared domain types (Locale, Layer, PhoneModel, ...)
+        ├── constants.ts      # SCENE_PER_MM, CANVAS, VIEW, BRUSH, toScene()
+        ├── editor-context.tsx# EditorProvider + useEditor(): editor state and actions
+        ├── paint-engine.ts   # Canvas paint pipeline, layers, history, fill, picker, export
+        ├── view-state.ts     # Orbit camera state kept outside React
+        ├── case-spec.ts      # Computes CaseSpec in mm from phone model + variant
+        ├── case-geometry.ts  # Builds Three.js BufferGeometries from CaseSpec
+        ├── outline.ts        # Phone/case outline math, rounded corners, cutouts
+        ├── case-variants.ts  # Case material/geometry variants and palettes
+        ├── phone-models.ts   # Six real-device profiles + silhouettes
+        ├── layer-transform.ts# Gizmo/layer/panel coordinate transforms
+        ├── text-metrics.ts   # Text layer measurement and bounding boxes
+        ├── textures.ts       # Procedural leather roughness texture
+        ├── color.ts          # HEX/RGB/HSV conversion and manipulation helpers
+        ├── tool-cursors.ts   # SVG cursors matching the active tool
+        ├── shape-mode.ts     # External store for stroke/fill shape mode
+        ├── id.ts             # createId, clamp, formatPercent
+        ├── settings.tsx      # SettingsProvider + validated localStorage persistence
+        ├── theme.tsx         # ThemeProvider (light/dark/system)
+        ├── toast.tsx         # ToastProvider + useToast()
+        └── i18n/
+            ├── index.tsx     # I18nProvider, useI18n(), locale detection
+            ├── languages.ts  # LANGUAGES list (10 locales), DEFAULT_LOCALE, helpers
+            ├── dict-common.ts# en/id "shell.*" strings
+            ├── dict-tools.ts # en/id "tools.*" strings
+            ├── dict-panels.ts# en/id "panels.*" strings
+            ├── dict-scene.ts # en/id "scene.*" strings
+            ├── dicts.ts      # Merged dictionaries + TranslationKey type
+            └── locales/      # zh, ja, ko, es, fr, de, pt, ru full dictionaries
+```
+
+All app code is under `src/`. Imports use the `@/*` alias
+(e.g., `@/lib/editor-context`, `@/components/ui`).
+
+---
+
+## 5. Architecture
+
+### 5.1 Bootstrap and Provider Order
+
+1. `src/app/page.tsx` is a client component (`"use client"`).
+2. It lazy-loads `Studio` with `dynamic(..., { ssr: false })` because the paint
+   engine creates canvases in its constructor. Do not enable SSR for `Studio`.
+3. While loading, `StudioLoader` reads `ccs.locale` directly from
+   `localStorage` (safe try/catch) so the loading label appears in the saved
+   language. Default is English.
+4. `Studio` wraps the app in `AppProviders` with this exact order:
+
+   ```text
+   ThemeProvider > I18nProvider > SettingsProvider > ToastProvider
+   ```
+
+   Theme and language must stay outermost so every panel can call
+   `useTheme`, `useI18n`, `useSettings`, and `useToast`.
+
+5. `StudioBoot` creates one `PaintEngine(CANVAS.width, CANVAS.height)` and one
+   `ViewState` inside `useState` initializers, then provides them through
+   `EditorProvider`. Do not recreate these services on re-render.
+6. `StudioShell` renders the responsive layout (desktop columns, tablet
+   drawers, mobile bottom navigation) and owns global keyboard shortcuts.
+
+`src/app/layout.tsx` contains `metadata`, `viewport`, and a constant
+`THEME_BOOTSTRAP` inline script that applies the stored theme to `<html>`
+before hydration to avoid a flash of the wrong theme. Keep it dependency-free,
+try/catch-protected, and never interpolate user input into it.
+
+### 5.2 State Boundaries
+
+| State | Owner | Notes |
+| --- | --- | --- |
+| Current variant, phone model, case/brush color, active tool, symmetry, brush size/opacity, layers, selection, rotation lock, grid/guides, zoom, undo/redo availability | `EditorProvider` (`src/lib/editor-context.tsx`) | Consumed via `useEditor()`. Treat the exported context shape as a contract; update all consumers if you change it. |
+| Raster paint, flattened composite, active stroke, layer rendering, history stack | `PaintEngine` (`src/lib/paint-engine.ts`) | Lives outside React; notifies React through callbacks (`setCallbacks`) and render listeners. |
+| Orbit camera (`theta`, `phi`, `radius`, targets) | `ViewState` (`src/lib/view-state.ts`) | Kept outside React because it updates up to 60 times per second; subscribe via its listener APIs. |
+| Shape mode (`stroke`/`fill`) | `src/lib/shape-mode.ts` external store | Shared between `PaintToolbar` and `PainterOverlay` without widening `EditorContext`. Use `getShapeMode`, `setShapeMode`, `subscribeShapeMode`. |
+| Theme mode | `ThemeProvider` (`ccs.theme`) | Applies `.light` or `.dark` class to `<html>` and updates `color-scheme`. |
+| Locale | `I18nProvider` (`ccs.locale`) | Updates `<html lang>` via `htmlLangFor()`. |
+| App settings | `SettingsProvider` (`ccs.settings`) | Manually validates stored JSON field by field before use. |
+| Custom color bank | `ColorPanel` (`ccs.colorBank`) | Persisted color list; parse defensively and fall back to defaults. |
+| Toasts | `ToastProvider` | Ephemeral, no persistence. |
+
+Rules:
+
+- Never mutate objects owned by `EditorProvider` or `PaintEngine` from a
+  component. Use the exposed action functions.
+- Do not store high-frequency camera or pointer state in React state.
+- Keep `localStorage` access inside `try/catch`; private browsing or blocked
+  storage must never crash the app. Validate every value read from storage.
+- When adding a new persisted key, prefix it with `ccs.` and document it in
+  this file and in the README language/persistence notes if user-visible.
+
+### 5.3 Paint Engine and Canvas Pipeline
+
+`PaintEngine` (`src/lib/paint-engine.ts`) manages four offscreen canvases:
+
+- `base`: raster brush/eraser strokes, source for fill and color picker.
+- `flat`: cached composite of `base` + all image/text layers.
+- `output`: `flat` + the in-progress stroke; backs the `THREE.CanvasTexture`
+  applied to the 3D case panel.
+- internal stroke canvas: holds the current stroke so opacity is applied once
+  per stroke instead of per segment.
+
+Key behaviors to preserve:
+
+- Canvas dimensions come from `CANVAS` (`800 × 1920`, 5:12 ratio). Do not
+  hardcode other dimensions in components.
+- Layers use normalized coordinates (`x`, `y`, `width` in `0..1`, rotation in
+  degrees, opacity `0..1`). Rendering maps them to canvas pixels.
+- Brush strokes, shapes (`line`, `rect`, `ellipse`), fill (flood fill with
+  tolerance), and picker must respect exclusion/mask regions around the camera
+  cutout (`setExclusionRect`, `setPanelMask`, `setPanelSize`). If you change
+  case geometry or camera cutouts, verify that paint cannot leak into cutouts
+  and that the 3D panel mask still matches.
+- Undo/redo history stores `{ base snapshot, layers }` entries, capped by
+  `MAX_HISTORY` (24). Layer edits go through `syncLayers` while dragging and
+  `commitLayers` (or the editor context equivalent) at the end of a gesture so
+  history does not fill with intermediate frames.
+- `clearPaint`, `serializeProject`, `loadFromProject`, `exportDataUrl`,
+  `getPreviewCanvas`, and `dispose` are the public lifecycle/export API.
+  Project data format is `{ version: 1, base: string, layers: Layer[] }`;
+  validate structure and version before loading. If you change the format,
+  bump the version and keep backward-compatible loading or reject cleanly.
+- Texture color space and filtering are configured in the constructor
+  (`SRGBColorSpace`, mipmaps, linear mag filter). Do not change casually; it
+  affects color fidelity between 2D and 3D.
+
+### 5.4 3D Case Model
+
+- Geometry is computed in **millimeters**, using real phone dimensions, and
+  converted to scene units with `SCENE_PER_MM = 1 / 35` (`toScene(mm)` in
+  `src/lib/constants.ts`). Keep physical parameters in mm.
+- `src/lib/phone-models.ts` holds six device profiles:
+  `iphone-15-pro`, `iphone-15-pro-max`, `iphone-15`, `galaxy-s24-ultra`,
+  `pixel-8-pro`, `galaxy-z-fold5`. Each includes body dimensions, corner
+  type (`radius` or `profile` points), camera spec/cutouts, buttons, port,
+  speakers, front glass info, colors, and a silhouette generated from the
+  outline. `getPhoneModel()` falls back to the first model.
+- `src/lib/case-spec.ts` (`computeCaseSpec`) combines a `PhoneModel` and a
+  `CaseVariant` (wall, back, lip, lip overhang, edge radius, bezel, bumpers,
+  material properties, texture, tint, accent) into a `CaseSpec`.
+- `src/lib/case-geometry.ts` builds the procedural meshes (shell, back plate,
+  print panel, camera bezel, beveled rectangles, phone body, offset planes).
+- `src/components/CasingModel.tsx` renders the case, phone body, camera
+  hardware, and applies materials, color, roughness/metalness, clearcoat,
+  iridescence, leather texture, and the print-panel canvas texture.
+- `src/components/Viewport3D.tsx` owns the R3F `<Canvas>`, camera rig,
+  environment/lighting, quality presets (`low`/`medium`/`high` control DPR,
+  shadows, shadow map size), auto-rotate, grid, and the snapshot bridge.
+- `preserveDrawingBuffer: true` is required on the R3F `<Canvas>` for PNG
+  export: the snapshot bridge renders the scene explicitly, hides the
+  `editor-gizmo` object before `toDataURL()`, and restores it afterwards.
+  Never export the transform gizmo into the 3D render PNG.
+
+When adding or editing a phone model:
+
+1. Use millimeter units; document the public dimensional reference in a
+   comment near the model definition and add/update the table in every
+   README file.
+2. Keep device names for compatibility only. Do not use manufacturer logos,
+   marketing renders, or copyrighted imagery (see Section 10).
+3. Verify camera cutout masks, silhouette, buttons, port/speaker openings,
+   print panel ratio, and painting exclusion for the new model.
+
+When adding a case variant:
+
+1. Extend `CaseVariantId` in `src/lib/types.ts` and add the entry to
+   `CASE_VARIANTS` in `src/lib/case-variants.ts`.
+2. Provide its translation keys for name/tagline/description in all supported
+   languages (see Section 5.7) and a card gradient class.
+3. Verify geometry, material, and color tint across themes and quality levels.
+
+### 5.5 Layers, 2D Print Area, and Transform Gizmo
+
+- Layer types: `image` and `text` (`Layer` in `src/lib/types.ts`). Image layers
+  store `src` and native `aspect`; text layers store text, font size, family,
+  weight, color, and alignment.
+- `TransformGizmo` renders handles for moving, resizing (aspect-locked), and
+  rotating the selected layer directly on the 3D case. `PainterOverlay`
+  converts pointer events on the panel surface into painting, shape dragging,
+  or layer interaction depending on the active tool. `PrintAreaEditor` provides
+  the 2D preview and editing surface.
+- `src/lib/layer-transform.ts` is the single source of truth for mapping
+  between panel-local scene coordinates, layer-local coordinates, and gizmo
+  handle hit areas. Reuse it instead of duplicating trigonometric math.
+- `src/lib/text-metrics.ts` measures text layers and bounding boxes; use it for
+  hit testing and gizmo sizing so text handles stay aligned with rendering.
+- Shape tools (`line`, `rect`, `ellipse`) are **drag-to-place only**. Never
+  auto-place a shape at the center on click. Hold Shift to constrain to a
+  square/circle or 45° line increments; Esc cancels; a click without drag must
+  not create a shape or history entry. The size readout follows the cursor in
+  millimeters.
+- Gizmo handles and selection outlines are editor-only; they must not appear
+  in exports (`editor-gizmo` object pattern).
+
+### 5.6 Persistence, Projects, and Exports
+
+| Key / format | Location | Notes |
+| --- | --- | --- |
+| `ccs.locale` | `I18nProvider`, `page.tsx` loader | Must be a supported locale code; fallback English |
+| `ccs.theme` | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark` |
+| `ccs.settings` | `SettingsProvider` | JSON object validated field-by-field |
+| `ccs.colorBank` | `ColorPanel` | JSON array of hex colors |
+| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine` | `{ version: 1, base, layers }` |
+
+Exports:
+
+- **Design PNG**: flattened canvas output from the paint engine
+  (`exportImage` / `exportDataUrl`).
+- **3D Render PNG**: viewport snapshot captured from the WebGL canvas with the
+  gizmo hidden (`exportSnapshot` / `registerSnapshot`).
+
+Keep both export paths working when changing canvas composition, layer
+rendering, viewport setup, or gizmo visibility.
+
+### 5.7 Internationalization (i18n)
+
+- Default locale is **English** (`DEFAULT_LOCALE = "en"`). There is no browser
+  language auto-detection; users switch via the header dropdown and the choice
+  is stored in `localStorage`.
+- Supported locales and labels are defined only in `src/lib/i18n/languages.ts`:
+
+  | Code | Label | HTML lang |
+  | --- | --- | --- |
+  | `en` | English | `en` |
+  | `id` | Bahasa Indonesia | `id` |
+  | `zh` | 中文（简体） | `zh-CN` |
+  | `ja` | 日本語 | `ja` |
+  | `ko` | 한국어 | `ko` |
+  | `es` | Español | `es` |
+  | `fr` | Français | `fr` |
+  | `de` | Deutsch | `de` |
+  | `pt` | Português | `pt` |
+  | `ru` | Русский | `ru` |
+
+- Dictionary layout:
+  - English and Indonesian base strings are split by namespace across
+    `dict-common.ts` (`shell.*`), `dict-tools.ts` (`tools.*`),
+    `dict-panels.ts` (`panels.*`), and `dict-scene.ts` (`scene.*`), each with
+    `{ id, en }`.
+  - `dicts.ts` merges the four namespaces into `baseEn` / `baseId`, exports
+    `TranslationKey = keyof typeof baseEn`, and builds `dictionaries`.
+  - The other eight locales live in `src/lib/i18n/locales/<code>.ts` and are
+    typed `Record<TranslationKey, string>`. TypeScript fails compilation if a
+    key is missing or extra.
+- `useI18n()` returns `{ locale, setLocale, t }`. `t(key)` resolves
+  active locale → English → raw key, and logs a dev-only warning when a key is
+  missing in both. Never render hardcoded user-facing text in components,
+  including `aria-label`, `title`, placeholders, toasts, and help text.
+- `I18nProvider` updates `document.documentElement.lang` using
+  `htmlLangFor(locale)`.
+
+**Adding or changing a translation key:**
+
+1. Add the key to the correct namespace file for both `en` and `id`.
+2. Add the same key to all eight files in `src/lib/i18n/locales/*.ts`.
+3. Update the component to call `t("namespace.key")`; avoid dynamic key
+   construction that hides missing keys from TypeScript.
+4. Run `npx tsc --noEmit` to confirm key completeness.
+
+**Adding a new locale:** update `Locale` in `src/lib/types.ts`, add the entry
+to `LANGUAGES` (with native label, English name, and HTML lang), create the
+locale dictionary, import/register it in `dicts.ts`, update README language
+switchers and add a translated README file if the maintainers want full docs
+parity.
+
+Legacy note: some dictionary headers contain comments describing old agent
+namespace ownership. Those comments are historical; for open source work,
+treat the namespaces as organizational boundaries, not as forbidden files.
+
+### 5.8 Styling, Theming, and Responsive Layout
+
+- Tailwind CSS 4 is configured in `src/app/globals.css`; the dark mode variant
+  is class-based: `@custom-variant dark (&:where(.dark, .dark *));`.
+- Use semantic CSS tokens mapped to Tailwind utilities instead of raw hex
+  colors in components: `bg-bg`, `bg-surface`, `bg-panel`, `border-line`,
+  `border-line-strong`, `text-ink`, `text-ink-soft`, `text-ink-faint`,
+  `bg-accent`, `text-on-accent`, `from-studio-a`, `to-studio-b`, etc.
+  Raw hex values are acceptable only where a physical color must be fixed
+  (e.g., default palette entries, sticker render color, 3D materials).
+- Reusable component classes in `globals.css` include `.panel-card`,
+  `.text-label`, `.btn-soft`, `.btn-accent`. Prefer them where appropriate to
+  keep styling consistent.
+- Every visual change must be checked in **light and dark** themes.
+- Breakpoints:
+  - Mobile: `< 768px` — top toolbar remains visible and horizontally
+    scrollable; panels are accessed through bottom navigation
+    (`casing`, `color`, `layers`, `sticker`, `view`).
+  - Tablet: `768px–1279px` — left and right panels open through header drawer
+    buttons; drawers close on Escape.
+  - Desktop: `>= 1280px` — three-column editor layout.
+- Framer Motion must respect reduced motion through `MotionConfig` and the
+  `reduceMotion` setting.
+- Fonts are Geist / Geist Mono, exposed as CSS variables
+  `--font-geist-sans` / `--font-geist-mono`.
+
+### 5.9 Input, Keyboard, and Accessibility
+
+- Global shortcuts are registered in one place: `KeyboardShortcuts` in
+  `src/components/Studio.tsx`, and disabled while overlays/drawers/sheets are
+  open. Do not add duplicate global listeners.
+  - Tools: `V` move, `B` brush, `E` eraser, `F` fill, `I` picker, `L` line,
+    `R` rectangle, `O` ellipse.
+  - Undo/redo: `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y`.
+  - View: `G` toggle grid, `+`/`-` zoom, `0` reset camera.
+  - `Esc` cancels an active shape drag, closes dropdowns/drawers/modals.
+  - Shortcuts ignore events from inputs, textareas, selects, contentEditable
+    elements, and IME composition.
+- Accessibility expectations: semantic `<button>` elements, `aria-label` on
+  icon-only controls, visible focus states, keyboard-operable panels/dialogs,
+  Escape handling, focus trapping for modal dialogs/drawers (`ui.tsx`), and
+  translated accessible names.
+- The active tool changes the viewport cursor via `src/lib/tool-cursors.ts`
+  (tool icon cursors with a working-tip hotspot; crosshair for shape tools;
+  `grabbing` while orbiting with right-click / Shift+drag). Keep cursor and
+  tool state in sync for toolbar, shortcuts, and touch.
+- Pointer interaction must work for mouse, pen, and touch. Right-click or
+  Shift+drag orbits the camera; primary drag paints or manipulates the
+  selected layer depending on the tool.
+
+---
+
+## 6. Coding Conventions
+
+- **TypeScript strictness:** no `any` unless unavoidable and justified; prefer
+  explicit domain types from `src/lib/types.ts`. Keep `tsconfig.json` strict.
+- **Client components:** files using hooks, DOM APIs, canvas, or Three.js need
+  `"use client"` at the top. The app is a client-side studio; avoid adding
+  server-only code unless there is a clear benefit.
+- **Imports:** use the `@/` alias for cross-directory imports and relative
+  imports inside `src/lib/i18n` where already established. Keep imports grouped
+  (React/Next, third-party, local).
+- **Naming:** PascalCase components and files for React components
+  (`LayerPanel.tsx`), kebab-case for utility modules (`paint-engine.ts`),
+  camelCase functions/hooks (`useEditor`, `computeCaseSpec`), `SCREAMING_SNAKE`
+  for module constants. Types/interfaces use PascalCase. Locale files are named
+  by locale code (`zh.ts`).
+- **Formatting:** match the existing style: double quotes, semicolons, 2-space
+  indentation, trailing commas in multiline literals, wrapped at roughly
+  80–100 columns. ESLint is the source of truth for lint rules.
+- **Comments:** existing code comments are largely Indonesian. New comments and
+  documentation should be written in **English** for open-source consistency.
+  Explain non-obvious geometry math, history semantics, or browser quirks; do
+  not narrate obvious code.
+- **Units and coordinates:** clearly state units (`mm`, scene units,
+  canvas pixels, normalized layer coordinates, degrees) in names/comments.
+  Never mix them inside one formula without an explicit conversion helper.
+- **React performance:** keep high-frequency interaction state out of broad
+  context or top-level React state; use refs/listeners/external stores as the
+  existing engine and `ViewState` do. Avoid re-creating `PaintEngine`,
+  images, or Three.js geometries unnecessarily; dispose GPU resources in
+  effect cleanups.
+- **Error handling:** user input is untrusted (project JSON, imported images,
+  localStorage). Parse and validate before use; fail gracefully with a
+  translated toast rather than throwing uncaught errors. Continue using
+  try/catch around storage and clipboard/browser APIs that can be unavailable.
+- **No secrets, analytics, or network calls** should be added without explicit
+  maintainer approval. The app is offline-capable after load and must remain
+  privacy-respecting.
+- **Keep scope tight:** prefer small, focused changes consistent with existing
+  patterns over new abstractions or dependencies.
+
+---
+
+## 7. Common Tasks
+
+### Add or modify a paint tool / shape behavior
+
+1. Update `ToolId` in `src/lib/types.ts` only if truly adding a tool id; map
+   its shortcut in `Studio.tsx`.
+2. Implement/extend behavior in `PaintEngine` and wire pointer handling in
+   `PainterOverlay.tsx` and toolbar controls in `PaintToolbar.tsx`.
+3. Update `tool-cursors.ts` if the cursor should reflect the tool.
+4. Add/update translation keys in all dictionaries for tool labels, help
+   text, and hints.
+5. Verify history (undo/redo), symmetry, opacity, exclusion around camera
+   cutouts, Shift/Esc shape constraints, 3D preview, 2D preview, and design PNG
+   export.
+
+### Add a sticker
+
+Add it to `StickerPanel.tsx` with a stable `id`, a translation `nameKey`, and
+self-contained inline SVG using `currentColor`/the existing head markup. Add
+translations for all locales. Ensure the resulting PNG layer keeps transparent
+backgrounds and sensible aspect ratio.
+
+### Add a phone model
+
+See Section 5.4. Update `PHONE_MODELS` (order matters for default/fallback),
+README comparison tables in all languages, and any tests/manual checks around
+camera cutouts and paint masking.
+
+### Add a case variant
+
+See Section 5.4. Remember `CaseVariantId`, `CASE_VARIANTS`, translations,
+`VariantPicker`, and README descriptions if user-facing.
+
+### Add a setting
+
+Extend `AppSettings` in `src/lib/types.ts`, `DEFAULT_SETTINGS` and
+`loadSettings()` validation in `src/lib/settings.tsx`, add a control in
+`SettingsPanel.tsx` with translated labels, and use the setting where needed.
+If it affects the 3D viewport, wire it through `Viewport3D`/`Studio` and
+confirm reduced-motion/quality behavior.
+
+### Change README or documentation
+
+README is English by default (`README.md`) with translations in
+`README.<locale>.md` for every locale the app supports. If you change
+documented features, scripts, supported languages, license, or disclaimer:
+update `README.md` and all nine translations, keep language-switcher links
+valid, and preserve the exact English disclaimer wording in every file (see
+Section 10). Keep `package.json` `license` (`Apache-2.0`) and the
+`README` License/License sections consistent with `LICENSE`.
+
+---
+
+## 8. Quality and Verification
+
+There is currently no test runner configured. Before opening a pull request,
+run:
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+Report any command you could not run and why. Do not claim a check passed if
+you did not run it. For logic-heavy changes (geometry, transforms, history,
+serialization, i18n key coverage), consider adding focused automated tests;
+if you introduce a test framework, add the scripts/dependency updates and
+document the workflow in this file and the README.
+
+### Manual QA Checklist
+
+Run the app (`npm run dev`) and verify affected flows:
+
+- [ ] Type-check, lint, and production build succeed.
+- [ ] No React hydration errors or unexpected console warnings.
+- [ ] Painting (brush, eraser, fill, picker, line/rect/ellipse), symmetry,
+      opacity, brush size, and cursor behavior work.
+- [ ] Shape tools: drag-to-place only, live mm readout, Shift constrain, Esc
+      cancel, no history entry on bare click; shapes stay out of camera cutout.
+- [ ] Image/text layers: add, select, move/resize/rotate on 3D case and 2D print
+      area, rename, reorder, duplicate, visibility, lock, delete; undo/redo
+      works and gizmo is absent from 3D render PNG.
+- [ ] Undo/redo shortcuts and buttons stay in sync; history cap respected.
+- [ ] Phone model and case variant changes update geometry, camera cutouts,
+      paint masks, and 2D preview correctly.
+- [ ] Exports: design PNG and 3D render PNG download with expected content.
+- [ ] Project save/load round-trips a design; invalid JSON/version shows a
+      translated error toast and does not corrupt state.
+- [ ] Language dropdown switches all visible strings and `<html lang>`; choice
+      persists after reload; missing keys produce no raw keys in UI.
+- [ ] Light/dark/system themes work with no unreadable contrast.
+- [ ] Responsive layouts: mobile `<768px` (bottom nav + scrollable toolbar),
+      tablet `768–1279px` (drawers), desktop `>=1280px`; Escape closes
+      overlays and shortcuts are disabled while overlays are open.
+- [ ] `localStorage` blocked/private mode does not crash the app.
+- [ ] Revised READMEs and translations render correctly (links, tables,
+      license, disclaimer).
+
+---
+
+## 9. Git and Pull Request Workflow
+
+- Branch from `main`; keep branches focused. Suggested prefixes:
+  `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`.
+- Write imperative, concise commit messages; conventional commit prefixes are
+  encouraged (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
+- Do not commit generated artifacts (`node_modules`, `.next`, `*.tsbuildinfo`,
+  `next-env.d.ts`) or local environment/secrets files.
+- Keep unrelated formatting churn out of feature diffs.
+- Every PR should describe: what changed, why, how it was verified (commands +
+  manual checks), screenshots/GIFs for UI changes (both themes when relevant),
+  and any i18n/README/license impacts.
+- Never force-push shared branches or rewrite history on `main`.
+- Preserve the Next.js generated rules block at the top of this file. Do not
+  edit or remove it; `next dev` regenerates it.
+
+---
+
+## 10. Open Source, Licensing, and Legal
+
+- **Project license:** Apache License 2.0. See `LICENSE` (Copyright 2026
+  ferdyanhandoko). `package.json` contains `"license": "Apache-2.0"` and the
+  lockfile root entry mirrors it. Keep these in sync when touching license
+  metadata. `package.json` currently has `"private": true`; do not change it
+  without maintainer approval.
+- By contributing, you agree your contributions are licensed under
+  Apache-2.0. New source files may optionally include a short Apache-2.0
+  header, but the repository currently relies on the root `LICENSE` file.
+- **Third-party code/assets:** only add dependencies or assets with licenses
+  compatible with Apache-2.0 (e.g., MIT, ISC, BSD, Apache-2.0, CC0 for assets).
+  Do not add assets with unclear or non-commercial licenses, and preserve
+  attribution requirements. Check bundled dependencies before adding them.
+- **Device manufacturers / trademarks:** this is an independent project, not
+  affiliated with, endorsed by, or sponsored by Apple Inc. or any other device
+  manufacturer. Device names (e.g., iPhone 15) are used solely to indicate
+  compatibility. Do not add manufacturer logos, marketing renders, or copied
+  copyrighted materials. Dimensional data must come from public references
+  and be documented as measurements/estimates where applicable.
+- **Required disclaimer:** every README file must retain this exact English
+  text (translations may surround it with localized headings, but do not alter
+  the statement):
+
+  > Disclaimer: This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.
+
+  (In Markdown files it appears under a `### Disclaimer` / localized heading;
+  keep the sentence wording verbatim.)
+- When adding documentation, follow the existing English-default policy:
+  `README.md` is canonical, translated files are `README.<locale>.md` matching
+  the app's supported locales only. Do not add a README language that the app
+  does not support.
+
+---
+
+## 11. Security and Privacy Expectations
+
+- The app is fully client-side; keep it that way unless a maintainer approves a
+  backend design. No tracking, fingerprinting, or third-party analytics.
+- Treat project files, image uploads/data URLs, sticker SVGs, and
+  `localStorage` values as untrusted input. Validate shape, types, sizes, and
+  allowed values; fail with localized errors.
+- Avoid `dangerouslySetInnerHTML` with user-controlled content. The only
+  intentional inline HTML script is the constant `THEME_BOOTSTRAP` in
+  `src/app/layout.tsx`; never add interpolation there.
+- Do not log user images or project contents to the console in production.
+- Keep dependencies up to date via normal PRs and review lockfile diffs.
+
+---
+
+## 12. Do Not
+
+- Do not enable SSR for `Studio` or instantiate `PaintEngine` during module
+  evaluation; it requires the browser canvas.
+- Do not edit `AGENTS.md`'s generated `nextjs-agent-rules` block or the
+  generated `next-env.d.ts`.
+- Do not bypass `EditorContext` to mutate layers or canvas state directly.
+- Do not duplicate coordinate-transform math outside `layer-transform.ts` or
+  unit conversions outside `constants.ts` (`toScene`).
+- Do not add untranslated UI strings, or add a key to only some locales.
+- Do not export editor gizmos/selection UI in PNG output.
+- Do not use real manufacturer logos/branding or incompatible-license assets.
+- Do not remove the license field, `LICENSE`, or disclaimer while refactoring
+  docs.
+- Do not add telemetry, remote APIs, auth, or a database without maintainer
+  approval.
+- Do not claim verification you did not perform.
+
+---
+
+## 13. Troubleshooting and Known Pitfalls
+
+- **`document is not defined` / canvas errors during build or SSR:** a
+  browser-only module was imported into a server component or evaluated at
+  module top level. Keep it behind `"use client"` and the `dynamic(..., {
+  ssr: false })` boundary in `page.tsx`.
+- **Hydration mismatch on theme/language:** theme is applied pre-hydration by
+  `THEME_BOOTSTRAP`; `RootLayout` uses `suppressHydrationWarning` for the
+  `<html>` class. Do not read `localStorage` into render output without
+  following the existing provider/loader patterns.
+- **3D render export is blank:** check that the WebGL canvas was created with
+  a preserved drawing buffer (snapshot bridge relies on `toDataURL` after an
+  explicit `gl.render`) and that `registerSnapshot` was not cleared.
+- **Paint leaks into camera cutout:** verify `setPanelSize`,
+  `setExclusionRect`, `setPanelMask`, and the active phone model/variant in
+  `PainterOverlay`/`CasingModel` stay in sync.
+- **Wrong colors between 2D and 3D:** check texture color space
+  (`SRGBColorSpace`), canvas color handling, and CSS/Three.js color conversions.
+- **Missing translation key:** `TranslationKey` is derived from English base
+  dictionaries; add keys to `dict-*.ts` first, then all locale files. Check the
+  dev console warning from `t()`.
+- **`next dev` re-adds the rules block to `AGENTS.md`:** expected. Commit the
+  block with your changes rather than deleting it.
+- **Tailwind class not generated:** confirm it uses tokens defined in
+  `globals.css` and follows Tailwind 4 syntax; the custom `@theme inline`
+  mapping produces `bg-*`/`text-*`/`border-*` utilities from CSS variables.
+
+---
+
+## 14. Definition of Done
+
+A change is ready when:
+
+1. It matches the architecture and boundaries in this guide, with no unrelated
+   changes.
+2. All new user-facing strings exist in all 10 locales and `<html lang>`/
+   language switching still works.
+3. Type-check, lint, and production build have been run successfully (or any
+   limitation is clearly reported).
+4. Relevant manual QA items from Section 8 have been exercised, including both
+   themes and responsive breakpoints for UI changes.
+5. Affected README files (English default + translations) are updated, and the
+   license/disclaimer remain intact.
+6. No license-incompatible assets, trademarks/logos, telemetry, or untrusted
+   input handling gaps were introduced.
