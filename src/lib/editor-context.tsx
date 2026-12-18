@@ -1,0 +1,506 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { BRUSH, VIEW } from "./constants";
+import { BRUSH_COLORS, CASE_COLORS, getVariant } from "./case-variants";
+import { getPhoneModel } from "./phone-models";
+import type {
+  CaseVariant,
+  CaseVariantId,
+  Layer,
+  LayerKind,
+  PhoneModel,
+  SymmetryMode,
+  ToolId,
+} from "./types";
+import type { PaintEngine } from "./paint-engine";
+import type { ViewState } from "./view-state";
+
+type EditorContextValue = {
+  engine: PaintEngine;
+  viewState: ViewState;
+
+  variant: CaseVariantId;
+  variantData: CaseVariant;
+  caseColor: string;
+
+  /** Model HP yang sedang dipakai; menentukan layout modul kamera. */
+  phoneModelId: string;
+  phoneModel: PhoneModel;
+
+  layers: Layer[];
+  selectedLayerId: string | null;
+  selectedLayer: Layer | null;
+
+  tool: ToolId;
+  brushColor: string;
+  brushSize: number;
+  brushOpacity: number;
+  /** Mode simetri lukisan. */
+  symmetry: SymmetryMode;
+
+  /** Warna yang baru saja dipakai (terbaru dulu). */
+  recentColors: string[];
+
+  rotationLocked: boolean;
+  showGrid: boolean;
+  showGuides: boolean;
+  zoom: number;
+
+  caseColors: typeof CASE_COLORS;
+  brushColors: typeof BRUSH_COLORS;
+
+  setVariant: (id: CaseVariantId) => void;
+  setCaseColor: (value: string) => void;
+  setPhoneModelId: (id: string) => void;
+
+  setTool: (tool: ToolId) => void;
+  setBrushColor: (value: string) => void;
+  setBrushSize: (value: number) => void;
+  setBrushOpacity: (value: number) => void;
+  setSymmetry: (mode: SymmetryMode) => void;
+
+  toggleRotationLock: () => void;
+  setRotationLocked: (value: boolean) => void;
+  setZoom: (value: number) => void;
+  toggleGrid: () => void;
+  toggleGuides: () => void;
+
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+
+  addImageLayer: (src: string, aspect: number, name?: string) => string;
+  addTextLayer: (text?: string) => string;
+  updateLayer: (id: string, patch: Partial<Layer>) => void;
+  commitLayerChange: (id: string, patch: Partial<Layer>) => void;
+  removeLayer: (id: string) => void;
+  duplicateLayer: (id: string) => void;
+  selectLayer: (id: string | null) => void;
+  moveLayer: (id: string, direction: "up" | "down") => void;
+  bringToFront: (id: string) => void;
+
+  clearPaint: () => void;
+  exportImage: () => void;
+
+  /** Daftarkan sumber snapshot 3D (dipanggil Viewport3D sekali siap). */
+  registerSnapshot: (fn: (() => string | null) | null) => void;
+  /** Ambil PNG render viewport saat ini; null bila viewport belum siap. */
+  exportSnapshot: () => string | null;
+};
+
+const EditorContext = createContext<EditorContextValue | null>(null);
+
+let counter = 0;
+function nextId(kind: LayerKind) {
+  counter += 1;
+  return `${kind}-${Date.now().toString(36)}-${counter}`;
+}
+
+const INITIAL_CASE_COLOR = "#15151c";
+
+type Props = {
+  engine: PaintEngine;
+  viewState: ViewState;
+  children: ReactNode;
+};
+
+export function EditorProvider({ engine, viewState, children }: Props) {
+  const [variant, setVariant] = useState<CaseVariantId>("slim");
+  const [caseColor, setCaseColor] = useState(INITIAL_CASE_COLOR);
+  const [phoneModelId, setPhoneModelId] = useState<string>("aero-15");
+  const [layers, setLayers] = useState<Layer[]>([]);
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+
+  const [tool, setTool] = useState<ToolId>("brush");
+  const [brushColor, setBrushColor] = useState("#ff4d8d");
+  const [brushSize, setBrushSizeState] = useState<number>(BRUSH.default);
+  const [brushOpacity, setBrushOpacityState] = useState(1);
+  const [symmetry, setSymmetry] = useState<SymmetryMode>("none");
+  const [recentColors, setRecentColors] = useState<string[]>([]);
+
+  const [rotationLocked, setRotationLocked] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const [showGuides, setShowGuides] = useState(true);
+  const [zoom, setZoomState] = useState<number>(VIEW.radius);
+
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const snapshotFnRef = useRef<(() => string | null) | null>(null);
+
+  const layersRef = useRef(layers);
+
+  useEffect(() => {
+    layersRef.current = layers;
+  }, [layers]);
+
+  /* ----------------------------- engine sync ---------------------------- */
+
+  useEffect(() => {
+    engine.setCallbacks({
+      onHistory: () => {
+        setCanUndo(engine.canUndo());
+        setCanRedo(engine.canRedo());
+      },
+      onLayers: (nextLayers) => {
+        setLayers(nextLayers);
+        setSelectedLayerId((current) =>
+          nextLayers.some((layer) => layer.id === current) ? current : null,
+        );
+      },
+    });
+  }, [engine]);
+
+  useEffect(() => viewState.onRadiusChange((value) => setZoomState(value)), [viewState]);
+
+  /* ------------------------------ setters ------------------------------- */
+
+  const setBrushSize = useCallback((value: number) => {
+    setBrushSizeState(Math.max(BRUSH.min, Math.min(BRUSH.max, Math.round(value))));
+  }, []);
+
+  const setBrushOpacity = useCallback((value: number) => {
+    setBrushOpacityState(Math.max(0.02, Math.min(1, value)));
+  }, []);
+
+  /** Cat warna ke daftar recently used (maksimal 8, tanpa duplikat). */
+  const pushRecentColor = useCallback((color: string) => {
+    setRecentColors((prev) => {
+      const normalized = color.toLowerCase();
+      return [normalized, ...prev.filter((item) => item !== normalized)].slice(0, 8);
+    });
+  }, []);
+
+  const setBrushColorValue = useCallback(
+    (value: string) => {
+      setBrushColor(value);
+      pushRecentColor(value);
+    },
+    [pushRecentColor],
+  );
+
+  const setZoom = useCallback(
+    (value: number) => {
+      viewState.setRadius(value);
+      setZoomState(viewState.targetRadius);
+    },
+    [viewState],
+  );
+
+  const setRotationLockedValue = useCallback(
+    (value: boolean) => {
+      setRotationLocked(value);
+      viewState.setLocked(value);
+    },
+    [viewState],
+  );
+
+  const toggleRotationLock = useCallback(() => {
+    setRotationLocked((prev) => {
+      const next = !prev;
+      viewState.setLocked(next);
+      return next;
+    });
+  }, [viewState]);
+
+  const toggleGrid = useCallback(() => setShowGrid((prev) => !prev), []);
+  const toggleGuides = useCallback(() => setShowGuides((prev) => !prev), []);
+
+  /* --------------------------- layer actions ---------------------------- */
+
+  const applyLiveLayers = useCallback(
+    (nextLayers: Layer[]) => {
+      setLayers(nextLayers);
+      engine.syncLayers(nextLayers);
+    },
+    [engine],
+  );
+
+  const applyCommittedLayers = useCallback(
+    (nextLayers: Layer[]) => {
+      setLayers(nextLayers);
+      engine.commitLayers(nextLayers);
+    },
+    [engine],
+  );
+
+  const addImageLayer = useCallback(
+    (src: string, aspect: number, name?: string) => {
+      const id = nextId("image");
+      const layer: Layer = {
+        id,
+        kind: "image",
+        name: name ?? "Gambar",
+        visible: true,
+        locked: false,
+        x: 0.5,
+        y: 0.62,
+        width: 0.62,
+        rotation: 0,
+        opacity: 1,
+        flipX: false,
+        src,
+        aspect,
+      };
+      const next = [...layersRef.current, layer];
+      applyCommittedLayers(next);
+      setSelectedLayerId(id);
+      return id;
+    },
+    [applyCommittedLayers],
+  );
+
+  const addTextLayer = useCallback(
+    (text = "Teks kamu") => {
+      const id = nextId("text");
+      const layer: Layer = {
+        id,
+        kind: "text",
+        name: text.slice(0, 18),
+        visible: true,
+        locked: false,
+        x: 0.5,
+        y: 0.55,
+        width: 0.8,
+        rotation: 0,
+        opacity: 1,
+        flipX: false,
+        text,
+        fontSize: 96,
+        fontFamily: "system-ui, sans-serif",
+        fontWeight: 800,
+        color: "#ffffff",
+        align: "center",
+      };
+      const next = [...layersRef.current, layer];
+      applyCommittedLayers(next);
+      setSelectedLayerId(id);
+      return id;
+    },
+    [applyCommittedLayers],
+  );
+
+  const updateLayer = useCallback(
+    (id: string, patch: Partial<Layer>) => {
+      const next = layersRef.current.map((layer) =>
+        layer.id === id ? { ...layer, ...patch } : layer,
+      );
+      applyLiveLayers(next);
+    },
+    [applyLiveLayers],
+  );
+
+  const commitLayerChange = useCallback(
+    (id: string, patch: Partial<Layer>) => {
+      const next = layersRef.current.map((layer) =>
+        layer.id === id ? { ...layer, ...patch } : layer,
+      );
+      applyCommittedLayers(next);
+    },
+    [applyCommittedLayers],
+  );
+
+  const removeLayer = useCallback(
+    (id: string) => {
+      const next = layersRef.current.filter((layer) => layer.id !== id);
+      applyCommittedLayers(next);
+      setSelectedLayerId((current) => (current === id ? null : current));
+    },
+    [applyCommittedLayers],
+  );
+
+  const duplicateLayer = useCallback(
+    (id: string) => {
+      const source = layersRef.current.find((layer) => layer.id === id);
+      if (!source) return;
+      const copy: Layer = {
+        ...source,
+        id: nextId(source.kind),
+        name: `${source.name} salinan`,
+        x: Math.min(0.9, source.x + 0.05),
+        y: Math.min(0.9, source.y + 0.05),
+      };
+      const next = [...layersRef.current, copy];
+      applyCommittedLayers(next);
+      setSelectedLayerId(copy.id);
+    },
+    [applyCommittedLayers],
+  );
+
+  const moveLayer = useCallback(
+    (id: string, direction: "up" | "down") => {
+      const prev = layersRef.current;
+      const index = prev.findIndex((layer) => layer.id === id);
+      if (index === -1) return;
+      const target = direction === "up" ? index + 1 : index - 1;
+      if (target < 0 || target >= prev.length) return;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      applyCommittedLayers(next);
+    },
+    [applyCommittedLayers],
+  );
+
+  const bringToFront = useCallback(
+    (id: string) => {
+      const prev = layersRef.current;
+      const layer = prev.find((item) => item.id === id);
+      if (!layer) return;
+      applyCommittedLayers([...prev.filter((item) => item.id !== id), layer]);
+    },
+    [applyCommittedLayers],
+  );
+
+  const undo = useCallback(() => {
+    void engine.undo();
+  }, [engine]);
+
+  const redo = useCallback(() => {
+    void engine.redo();
+  }, [engine]);
+
+  const clearPaint = useCallback(() => {
+    engine.clearPaint();
+  }, [engine]);
+
+  const exportImage = useCallback(() => {
+    const url = engine.exportDataUrl();
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `case-design-${Date.now()}.png`;
+    a.click();
+  }, [engine]);
+
+  /* ------------------------------ snapshot ------------------------------ */
+
+  const registerSnapshot = useCallback((fn: (() => string | null) | null) => {
+    snapshotFnRef.current = fn;
+  }, []);
+
+  const exportSnapshot = useCallback(() => snapshotFnRef.current?.() ?? null, []);
+
+  const selectedLayer = useMemo(
+    () => layers.find((layer) => layer.id === selectedLayerId) ?? null,
+    [layers, selectedLayerId],
+  );
+
+  const value = useMemo<EditorContextValue>(
+    () => ({
+      engine,
+      viewState,
+      variant,
+      variantData: getVariant(variant),
+      caseColor,
+      phoneModelId,
+      phoneModel: getPhoneModel(phoneModelId),
+      layers,
+      selectedLayerId,
+      selectedLayer,
+      tool,
+      brushColor,
+      brushSize,
+      brushOpacity,
+      symmetry,
+      recentColors,
+      rotationLocked,
+      showGrid,
+      showGuides,
+      zoom,
+      caseColors: CASE_COLORS,
+      brushColors: BRUSH_COLORS,
+      setVariant,
+      setCaseColor,
+      setPhoneModelId,
+      setTool,
+      setBrushColor: setBrushColorValue,
+      setBrushSize,
+      setBrushOpacity,
+      setSymmetry,
+      toggleRotationLock,
+      setRotationLocked: setRotationLockedValue,
+      setZoom,
+      toggleGrid,
+      toggleGuides,
+      canUndo,
+      canRedo,
+      undo,
+      redo,
+      addImageLayer,
+      addTextLayer,
+      updateLayer,
+      commitLayerChange,
+      removeLayer,
+      duplicateLayer,
+      selectLayer: setSelectedLayerId,
+      moveLayer,
+      bringToFront,
+      clearPaint,
+      exportImage,
+      registerSnapshot,
+      exportSnapshot,
+    }),
+    [
+      engine,
+      viewState,
+      variant,
+      caseColor,
+      phoneModelId,
+      layers,
+      selectedLayerId,
+      selectedLayer,
+      tool,
+      brushColor,
+      brushSize,
+      brushOpacity,
+      symmetry,
+      recentColors,
+      rotationLocked,
+      showGrid,
+      showGuides,
+      zoom,
+      canUndo,
+      canRedo,
+      setBrushColorValue,
+      setBrushSize,
+      setBrushOpacity,
+      toggleRotationLock,
+      setRotationLockedValue,
+      setZoom,
+      toggleGrid,
+      toggleGuides,
+      undo,
+      redo,
+      addImageLayer,
+      addTextLayer,
+      updateLayer,
+      commitLayerChange,
+      removeLayer,
+      duplicateLayer,
+      moveLayer,
+      bringToFront,
+      clearPaint,
+      exportImage,
+      registerSnapshot,
+      exportSnapshot,
+    ],
+  );
+
+  return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
+}
+
+export function useEditor(): EditorContextValue {
+  const ctx = useContext(EditorContext);
+  if (!ctx) throw new Error("useEditor harus dipakai di dalam <EditorProvider>.");
+  return ctx;
+}

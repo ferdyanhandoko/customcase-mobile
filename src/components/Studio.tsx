@@ -1,0 +1,328 @@
+"use client";
+
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { useEffect, useState } from "react";
+import { PaintEngine } from "@/lib/paint-engine";
+import { ViewState } from "@/lib/view-state";
+import { EditorProvider, useEditor } from "@/lib/editor-context";
+import { useI18n } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
+import { AppProviders } from "./providers";
+import { HelpOverlay } from "./HelpOverlay";
+import { MobileNav, type MobileTabId } from "./MobileNav";
+import { SettingsPanel } from "./SettingsPanel";
+import { TopBar } from "./TopBar";
+import { Viewport3D } from "./Viewport3D";
+import { VariantPicker } from "./VariantPicker";
+import { PaintToolbar } from "./PaintToolbar";
+import { LayerPanel } from "./LayerPanel";
+import { PrintAreaEditor } from "./PrintAreaEditor";
+import { ViewControls } from "./ViewControls";
+import { ProjectPanel } from "./ProjectPanel";
+import { StickerPanel } from "./StickerPanel";
+import { Drawer, Panel } from "./ui";
+import { CANVAS, VIEW } from "@/lib/constants";
+import type { ToolId } from "@/lib/types";
+
+/** Pemetaan tab mobile -> kunci judul sheet. */
+const TAB_TITLE_KEYS: Record<MobileTabId, string> = {
+  casing: "shell.nav.casing",
+  brush: "shell.nav.brush",
+  layers: "shell.nav.layers",
+  sticker: "shell.nav.sticker",
+  view: "shell.nav.view",
+};
+
+export function Studio() {
+  // Provider global (tema > i18n > pengaturan > toast) membungkus seluruh studio.
+  return (
+    <AppProviders>
+      <StudioBoot />
+    </AppProviders>
+  );
+}
+
+/**
+ * Inisialisasi layanan di luar React: engine lukis & state kamera.
+ * Studio dimuat client-only (dynamic, ssr: false) di page.tsx sehingga
+ * konstruktor yang memakai canvas aman dipanggil saat render pertama.
+ */
+function StudioBoot() {
+  const { settings } = useSettings();
+  const [services] = useState(() => ({
+    engine: new PaintEngine(CANVAS.width, CANVAS.height),
+    viewState: new ViewState(),
+  }));
+
+  return (
+    <EditorProvider engine={services.engine} viewState={services.viewState}>
+      <MotionConfig reducedMotion={settings.reduceMotion ? "always" : "user"}>
+        <StudioShell />
+      </MotionConfig>
+    </EditorProvider>
+  );
+}
+
+/* ------------------------------ isi kolom kiri ---------------------------- */
+
+/** Panel desain: identik untuk kolom kiri desktop & drawer tablet. */
+function LeftPanels() {
+  return (
+    <>
+      <VariantPicker />
+      <PaintToolbar />
+      <StickerPanel />
+      <ProjectPanel />
+      <LayerPanel />
+    </>
+  );
+}
+
+/* ----------------------------- isi kolom kanan ---------------------------- */
+
+/** Panel "Area Cetak": editor 2D + kontrol tampilan, tanpa duplikasi. */
+function PrintAreaPanel() {
+  const { t } = useI18n();
+  return (
+    <Panel title={t("shell.panel.printArea")}>
+      <div className="h-[50vh] min-h-[280px]">
+        <PrintAreaEditor />
+      </div>
+      <div className="my-3 h-px bg-line" aria-hidden="true" />
+      <ViewControls />
+    </Panel>
+  );
+}
+
+/* ------------------------------ sheet mobile ------------------------------ */
+
+function ViewSheetContent() {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-4">
+      <div className="h-[40dvh] min-h-[220px] rounded-2xl border border-line bg-surface p-1.5">
+        <PrintAreaEditor />
+      </div>
+      <Panel title={t("shell.panel.view")}>
+        <ViewControls />
+      </Panel>
+    </div>
+  );
+}
+
+function MobileSheetContent({ tab }: { tab: MobileTabId }) {
+  if (tab === "casing") return <VariantPicker />;
+  if (tab === "brush") return <PaintToolbar />;
+  if (tab === "layers") return <LayerPanel />;
+  if (tab === "sticker") return <StickerPanel />;
+  return <ViewSheetContent />;
+}
+
+function MobileSheet({
+  tab,
+  onClose,
+}: {
+  tab: MobileTabId | null;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Drawer
+      open={tab !== null}
+      onClose={onClose}
+      title={tab ? t(TAB_TITLE_KEYS[tab]) : ""}
+      closeLabel={t("shell.common.close")}
+    >
+      {tab ? <MobileSheetContent tab={tab} /> : null}
+    </Drawer>
+  );
+}
+
+/* --------------------------- pintasan keyboard ----------------------------- */
+
+/** Alat yang dipetakan ke tombol huruf. */
+const TOOL_KEYS: Record<string, ToolId> = {
+  b: "brush",
+  e: "eraser",
+  f: "fill",
+  i: "picker",
+  l: "line",
+  r: "rect",
+  o: "ellipse",
+};
+
+/**
+ * Pintasan global studio (satu-satunya tempat shortcut didaftarkan):
+ * B/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
+ * G toggle grid, +/- zoom, 0 reset kamera.
+ */
+function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
+  const editor = useEditor();
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.isComposing) return;
+
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+
+      if (mod && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) editor.redo();
+        else editor.undo();
+        return;
+      }
+      if (mod && key === "y") {
+        event.preventDefault();
+        editor.redo();
+        return;
+      }
+      if (mod || event.altKey) return;
+
+      const tool = TOOL_KEYS[key];
+      if (tool) {
+        editor.setTool(tool);
+        return;
+      }
+      switch (key) {
+        case "g":
+          editor.toggleGrid();
+          break;
+        case "+":
+        case "=":
+          editor.setZoom(editor.zoom * VIEW.zoomStep);
+          break;
+        case "-":
+        case "_":
+          editor.setZoom(editor.zoom / VIEW.zoomStep);
+          break;
+        case "0":
+          editor.viewState.reset();
+          break;
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editor, enabled]);
+
+  return null;
+}
+
+/* --------------------------------- shell ---------------------------------- */
+
+function StudioShell() {
+  const { t } = useI18n();
+  const [leftDrawerOpen, setLeftDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<MobileTabId | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  // Esc menutup drawer tablet (drawer tidak memakai useDialogBehavior).
+  useEffect(() => {
+    if (!leftDrawerOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setLeftDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [leftDrawerOpen]);
+
+  // Pintasan dimatikan saat ada overlay agar tidak mengubah state "di baliknya".
+  const shortcutsEnabled = !settingsOpen && !helpOpen && !leftDrawerOpen && activeTab === null;
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-gradient-to-b from-studio-a to-studio-b pb-[calc(4rem+env(safe-area-inset-bottom))] text-ink md:pb-0">
+      <TopBar
+        leftDrawerOpen={leftDrawerOpen}
+        onToggleLeftDrawer={() => setLeftDrawerOpen((open) => !open)}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
+
+      <main className="flex flex-1 overflow-hidden">
+        {/* Kolom kiri desktop (>=1280px) */}
+        <aside className="hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line px-3 py-4 xl:flex">
+          <LeftPanels />
+        </aside>
+
+        {/* Tengah: viewport 3D + petunjuk gestur */}
+        <section className="relative flex min-w-0 flex-1 flex-col">
+          <Viewport3D />
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-4">
+            <div className="rounded-full border border-line bg-panel-strong/85 px-4 py-2 text-center text-[11px] font-medium text-ink-soft shadow-sm backdrop-blur-md xl:hidden">
+              {t("shell.hint.touch")}
+            </div>
+            <div className="hidden rounded-full border border-line bg-panel-strong/85 px-4 py-2 text-center text-[11px] font-medium text-ink-soft shadow-sm backdrop-blur-md xl:block">
+              {t("shell.hint.mouse")}
+            </div>
+          </div>
+        </section>
+
+        {/* Kolom kanan desktop (>=1280px) */}
+        <aside className="hidden w-80 shrink-0 flex-col gap-4 overflow-y-auto border-l border-line px-3 py-4 xl:flex">
+          <PrintAreaPanel />
+        </aside>
+      </main>
+
+      {/* Drawer kiri untuk tablet (768-1279px): isi sama dengan kolom kiri */}
+      <AnimatePresence>
+        {leftDrawerOpen && (
+          <motion.div
+            className="fixed inset-0 z-[60] hidden md:block xl:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={t("shell.common.close")}
+              className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-sm"
+              onClick={() => setLeftDrawerOpen(false)}
+            />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("shell.menu.open")}
+              className="absolute inset-y-0 left-0 flex w-80 max-w-[86vw] flex-col gap-4 overflow-y-auto border-r border-line bg-panel-strong px-3 py-4 shadow-2xl backdrop-blur-xl"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 32, stiffness: 340 }}
+            >
+              <LeftPanels />
+              <div className="mx-1 h-px bg-line" aria-hidden="true" />
+              <Panel title={t("shell.panel.view")}>
+                <ViewControls />
+              </Panel>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Navigasi & sheet mobile (<768px) */}
+      <MobileNav active={activeTab} onSelect={setActiveTab} />
+      <MobileSheet tab={activeTab} onClose={() => setActiveTab(null)} />
+
+      {/* Modal global */}
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
+
+      <KeyboardShortcuts enabled={shortcutsEnabled} />
+    </div>
+  );
+}

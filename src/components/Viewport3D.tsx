@@ -1,0 +1,202 @@
+"use client";
+
+import * as THREE from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Grid } from "@react-three/drei";
+import { useEffect, useRef } from "react";
+import { CasingModel } from "./CasingModel";
+import { PainterOverlay } from "./PainterOverlay";
+import { useEditor } from "@/lib/editor-context";
+import { useSettings } from "@/lib/settings";
+import { useTheme } from "@/lib/theme";
+import { CASE_BODY, VIEW } from "@/lib/constants";
+import type { QualityLevel } from "@/lib/types";
+
+/** Konfigurasi render per tingkat kualitas. */
+const QUALITY_PRESETS: Record<
+  QualityLevel,
+  { dpr: [number, number]; shadows: boolean; shadowMapSize: number }
+> = {
+  low: { dpr: [0.75, 1], shadows: false, shadowMapSize: 512 },
+  medium: { dpr: [1, 1.5], shadows: true, shadowMapSize: 1024 },
+  high: { dpr: [1, 2], shadows: true, shadowMapSize: 2048 },
+};
+
+/** Kecepatan putar otomatis (rad per detik). */
+const AUTO_ROTATE_SPEED = 0.18;
+
+/** Posisi lantai studio: sedikit di bawah ujung casing. */
+const FLOOR_Y = -(CASE_BODY.height / 2) - 0.15;
+
+/** Warna lingkungan studio per tema. */
+const ENVIRONMENT = {
+  dark: { floor: "#101014", cell: "#23232e", section: "#3a3a48" },
+  light: { floor: "#e6e7ee", cell: "#c3c5d2", section: "#9a9db0" },
+} as const;
+
+/**
+ * Mendaftarkan sumber snapshot 3D ke editor: gl.domElement menghasilkan
+ * PNG utuh karena preserveDrawingBuffer aktif. Cleanup membatalkan
+ * registrasi supaya exportSnapshot tidak memakai canvas yang sudah mati.
+ */
+function SnapshotBridge() {
+  const { gl } = useThree();
+  const { registerSnapshot } = useEditor();
+
+  useEffect(() => {
+    registerSnapshot(() => gl.domElement.toDataURL("image/png"));
+    return () => registerSnapshot(null);
+  }, [gl, registerSnapshot]);
+
+  return null;
+}
+
+/**
+ * Kamera orbit: memajukan target rotasi pelan saat putar otomatis aktif.
+ * Rotasi dihentikan bila rotasi dikunci atau pointer sedang ditekan di
+ * atas canvas (pengguna sedang melukis/memutar manual).
+ */
+function CameraRig() {
+  const { gl } = useThree();
+  const { viewState, rotationLocked } = useEditor();
+  const { settings } = useSettings();
+
+  const pressed = useRef(false);
+  // Salinan nilai terbaru agar callback useFrame tidak menangkap closure basi.
+  const latest = useRef({ autoRotate: settings.autoRotate, locked: rotationLocked });
+
+  useEffect(() => {
+    latest.current = { autoRotate: settings.autoRotate, locked: rotationLocked };
+  }, [settings.autoRotate, rotationLocked]);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onDown = () => {
+      pressed.current = true;
+    };
+    const onUp = () => {
+      pressed.current = false;
+    };
+    // pointerup didengarkan di window agar lepas di luar canvas tetap terdeteksi.
+    canvas.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      canvas.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [gl]);
+
+  useFrame((_, delta) => {
+    const { autoRotate, locked } = latest.current;
+    if (!autoRotate || locked || pressed.current) return;
+    viewState.rotate(delta * AUTO_ROTATE_SPEED, 0);
+  });
+
+  return null;
+}
+
+/** Lantai studio + grid tipis (dipakai bila lingkungan ditampilkan). */
+function StudioFloor({ dark, showGrid }: { dark: boolean; showGrid: boolean }) {
+  const colors = dark ? ENVIRONMENT.dark : ENVIRONMENT.light;
+
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, 0]} receiveShadow>
+        <circleGeometry args={[14, 48]} />
+        <meshStandardMaterial color={colors.floor} roughness={0.95} metalness={0} />
+      </mesh>
+      {showGrid && (
+        <Grid
+          position={[0, FLOOR_Y + 0.002, 0]}
+          args={[28, 28]}
+          cellSize={0.6}
+          cellThickness={0.5}
+          cellColor={colors.cell}
+          sectionSize={3}
+          sectionThickness={1}
+          sectionColor={colors.section}
+          fadeDistance={26}
+          fadeStrength={1.2}
+          infiniteGrid
+        />
+      )}
+    </group>
+  );
+}
+
+/**
+ * Panggung 3D: casing yang bisa dilukis sambil diputar.
+ *
+ * Latar dibuat transparan supaya gradien CSS di belakangnya terlihat,
+ * sehingga terasa seperti studio produk. Kualitas render (dpr, bayangan),
+ * lingkungan, dan pencahayaan mengikuti settings + tema aktif.
+ */
+export function Viewport3D() {
+  const { engine, viewState, variantData, caseColor, showGrid } = useEditor();
+  const { settings } = useSettings();
+  const { resolved } = useTheme();
+  const panelRef = useRef<THREE.Mesh | null>(null);
+
+  const quality = QUALITY_PRESETS[settings.quality];
+  const dark = resolved === "dark";
+
+  // Anisotropy maksimum membuat tekstur tetap tajam saat casing dimiringkan.
+  useEffect(() => {
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ??
+      canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return;
+    const ext = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (!ext) return;
+    const max = gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number;
+    engine.setAnisotropy(Math.min(8, max));
+  }, [engine]);
+
+  return (
+    <Canvas
+      shadows={quality.shadows}
+      dpr={quality.dpr}
+      camera={{ fov: 34, near: 0.1, far: 100, position: [0, 0, VIEW.radius] }}
+      gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
+      style={{ touchAction: "none", cursor: "crosshair" }}
+    >
+      {/* Pencahayaan adaptif tema: light mode lebih terang & bernuansa netral */}
+      <ambientLight intensity={dark ? 0.55 : 0.75} />
+      <directionalLight
+        position={[4, 6, 8]}
+        intensity={dark ? 2.1 : 1.65}
+        color={dark ? "#ffffff" : "#f5f7ff"}
+        castShadow
+        shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
+        shadow-bias={-0.0005}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-6, 6, 8, -8, 0.1, 30]} />
+      </directionalLight>
+      <directionalLight
+        position={[-6, 2, 4]}
+        intensity={dark ? 0.75 : 0.55}
+        color={dark ? "#c9d7ff" : "#e9edff"}
+      />
+      <directionalLight
+        position={[0, -5, -6]}
+        intensity={dark ? 0.55 : 0.4}
+        color={dark ? "#ffd9b0" : "#fdf3e7"}
+      />
+      <spotLight position={[0, 9, 2]} angle={0.7} penumbra={1} intensity={dark ? 1.1 : 0.75} />
+
+      <CasingModel
+        engine={engine}
+        variant={variantData}
+        caseColor={caseColor}
+        panelRef={panelRef}
+      />
+
+      <PainterOverlay engine={engine} panelRef={panelRef} viewState={viewState} />
+      <SnapshotBridge />
+      <CameraRig />
+      {settings.showEnvironment && <StudioFloor dark={dark} showGrid={showGrid} />}
+    </Canvas>
+  );
+}

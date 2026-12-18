@@ -1,0 +1,881 @@
+import * as THREE from "three";
+import { hexToRgb, isHexColor } from "./color";
+import { PANEL, PRINT_EXCLUSION } from "./constants";
+import type { Layer, ShapeMode, SymmetryMode } from "./types";
+
+/** Bentuk geometris untuk alat line/rect/ellipse. */
+export type StrokeShape = {
+  kind: "line" | "rect" | "ellipse";
+  /** "stroke" = outline se tebal kuas, "fill" = terisi penuh warna. */
+  mode: ShapeMode;
+};
+
+export type StrokeOptions = {
+  /** warna hex, dipakai saat `erase` false. */
+  color: string;
+  /** diameter kuas dalam piksel kanvas. */
+  size: number;
+  /** 0..1 */
+  opacity: number;
+  erase: boolean;
+  /** Opsional: gambar bentuk geometris alih-alih goresan kuas bebas. */
+  shape?: StrokeShape;
+};
+
+type HistoryEntry = {
+  base: string;
+  layers: Layer[];
+};
+
+type EngineCallbacks = {
+  onRender?: () => void;
+  onHistory?: () => void;
+  /** Dipanggil saat riwayat memulihkan layer (undo/redo). */
+  onLayers?: (layers: Layer[]) => void;
+};
+
+/** Batas langkah undo agar pemakaian memori tetap wajar. */
+const MAX_HISTORY = 24;
+
+/**
+ * Mesin lukis untuk permukaan casing.
+ *
+ * Arsitektur tiga lapis kanvas:
+ *  - `base`  : coretan raster (kuas & penghapus) — sumber data fill/picker.
+ *  - `flat`  : `base` + seluruh layer gambar/teks (cache, dihitung ulang
+ *              hanya saat isi berubah).
+ *  - `output`: `flat` + goresan yang sedang berjalan, dipakai sebagai
+ *              `CanvasTexture` untuk model 3D.
+ *
+ * Dengan begitu, pratinjau goresan tidak perlu mengorbankan kualitas
+ * (opasitas kuas diterapkan sekali per goresan, bukan per segmen).
+ */
+export class PaintEngine {
+  readonly width: number;
+  readonly height: number;
+
+  readonly base: HTMLCanvasElement;
+  readonly output: HTMLCanvasElement;
+  readonly texture: THREE.CanvasTexture;
+
+  private readonly flat: HTMLCanvasElement;
+  private readonly strokeCanvas: HTMLCanvasElement;
+
+  private readonly baseCtx: CanvasRenderingContext2D;
+  private readonly flatCtx: CanvasRenderingContext2D;
+  private readonly strokeCtx: CanvasRenderingContext2D;
+  private readonly outCtx: CanvasRenderingContext2D;
+
+  private layers: Layer[] = [];
+  private readonly images = new Map<string, HTMLImageElement>();
+
+  private history: HistoryEntry[] = [];
+  private index = 0;
+
+  private strokeActive = false;
+  private strokeOpacity = 1;
+  private strokeErasing = false;
+  private lastPoint: { x: number; y: number } | null = null;
+  /** Bentuk yang sedang digambar (null = kuas bebas). */
+  private strokeShape: StrokeShape | null = null;
+  /** Titik awal bentuk; pratinjau selalu digambar ulang dari titik ini. */
+  private strokeStart: { x: number; y: number } | null = null;
+
+  /** Mode simetri aktif (di-set dari UI lewat `setSymmetry`). */
+  symmetry: SymmetryMode = "none";
+
+  /**
+   * Area eksklusi dalam koordinat panel-local (format sama dengan
+   * PRINT_EXCLUSION). Di-set ulang oleh PainterOverlay mengikuti model HP.
+   */
+  private exclusion: { x0: number; x1: number; y0: number; y1: number } = {
+    x0: PRINT_EXCLUSION.x0,
+    x1: PRINT_EXCLUSION.x1,
+    y0: PRINT_EXCLUSION.y0,
+    y1: PRINT_EXCLUSION.y1,
+  };
+
+  private frame = 0;
+  private callbacks: EngineCallbacks = {};
+  private readonly renderListeners = new Set<() => void>();
+
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+
+    this.base = document.createElement("canvas");
+    this.flat = document.createElement("canvas");
+    this.output = document.createElement("canvas");
+    this.strokeCanvas = document.createElement("canvas");
+
+    for (const canvas of [this.base, this.flat, this.output, this.strokeCanvas]) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    this.baseCtx = this.getCtx(this.base);
+    this.flatCtx = this.getCtx(this.flat);
+    this.outCtx = this.getCtx(this.output);
+    this.strokeCtx = this.getCtx(this.strokeCanvas);
+
+    this.texture = new THREE.CanvasTexture(this.output);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    this.texture.magFilter = THREE.LinearFilter;
+    this.texture.generateMipmaps = true;
+
+    this.history = [this.snapshot()];
+    this.composite();
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  private getCtx(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D context tidak tersedia di browser ini.");
+    return ctx;
+  }
+
+  setCallbacks(callbacks: EngineCallbacks) {
+    this.callbacks = callbacks;
+  }
+
+  /** Berlangganan perubahan kanvas (untuk pratinjau 2D tanpa re-render React). */
+  subscribeRender(listener: () => void) {
+    this.renderListeners.add(listener);
+    return () => {
+      this.renderListeners.delete(listener);
+    };
+  }
+
+  setAnisotropy(value: number) {
+    this.texture.anisotropy = value;
+    this.texture.needsUpdate = true;
+  }
+
+  /** Ganti area eksklusi (koordinat panel-local, format sama dengan PRINT_EXCLUSION). */
+  setExclusionRect(rect: { x0: number; x1: number; y0: number; y1: number }) {
+    const safe = (value: unknown) =>
+      typeof value === "number" && Number.isFinite(value) ? value : 0;
+    const x0 = safe(rect.x0);
+    const x1 = safe(rect.x1);
+    const y0 = safe(rect.y0);
+    const y1 = safe(rect.y1);
+    this.exclusion = {
+      x0: Math.min(x0, x1),
+      x1: Math.max(x0, x1),
+      y0: Math.min(y0, y1),
+      y1: Math.max(y0, y1),
+    };
+  }
+
+  /** Area eksklusi aktif dalam koordinat panel-local. */
+  getExclusionRect() {
+    return { ...this.exclusion };
+  }
+
+  /** Ganti mode simetri lukisan ("none" | "mirror-x"). */
+  setSymmetry(mode: SymmetryMode) {
+    this.symmetry = mode;
+  }
+
+  /** Batas area yang tidak bisa dilukis (modul kamera) dalam piksel kanvas. */
+  private exclusionRect() {
+    const x0 = (this.exclusion.x0 / PANEL.width + 0.5) * this.width;
+    const x1 = (this.exclusion.x1 / PANEL.width + 0.5) * this.width;
+    const y0 = (0.5 - this.exclusion.y1 / PANEL.height) * this.height;
+    const y1 = (0.5 - this.exclusion.y0 / PANEL.height) * this.height;
+    return { x0, x1, y0, y1 };
+  }
+
+  private isExcluded(x: number, y: number): boolean {
+    const r = this.exclusionRect();
+    return x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
+  }
+
+  /** Menerapkan clip: seluruh kanvas kecuali area modul kamera. */
+  private applyClip(ctx: CanvasRenderingContext2D) {
+    const r = this.exclusionRect();
+    ctx.beginPath();
+    ctx.rect(0, 0, this.width, this.height);
+    ctx.rect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    ctx.clip("evenodd");
+  }
+
+  // ---------------------------------------------------------------- layers
+
+  getLayers(): Layer[] {
+    return this.layers;
+  }
+
+  setLayers(layers: Layer[]) {
+    this.layers = layers;
+    for (const layer of layers) {
+      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+    }
+    this.rebuildFlat();
+    this.scheduleComposite();
+  }
+
+  private ensureImage(src: string) {
+    const existing = this.images.get(src);
+    if (existing) return;
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.onload = () => {
+      this.rebuildFlat();
+      this.scheduleComposite();
+    };
+    img.onerror = () => {
+      this.images.delete(src);
+    };
+    img.src = src;
+    this.images.set(src, img);
+  }
+
+  private drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
+    if (!layer.visible) return;
+
+    const boxWidth = layer.width * this.width;
+    const cx = layer.x * this.width;
+    const cy = layer.y * this.height;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+    ctx.translate(cx, cy);
+    ctx.rotate((layer.rotation * Math.PI) / 180);
+    if (layer.flipX) ctx.scale(-1, 1);
+
+    if (layer.kind === "image" && layer.src) {
+      const img = this.images.get(layer.src);
+      if (img && img.complete && img.naturalWidth > 0) {
+        const aspect =
+          layer.aspect && layer.aspect > 0 ? layer.aspect : img.naturalHeight / img.naturalWidth;
+        const h = boxWidth * aspect;
+        ctx.drawImage(img, -boxWidth / 2, -h / 2, boxWidth, h);
+      }
+    } else if (layer.kind === "text") {
+      const size = layer.fontSize ?? 64;
+      const weight = layer.fontWeight ?? 800;
+      const family = layer.fontFamily ?? "system-ui, sans-serif";
+      ctx.font = `${weight} ${size}px ${family}`;
+      ctx.fillStyle = layer.color ?? "#ffffff";
+      ctx.textAlign = layer.align ?? "center";
+      ctx.textBaseline = "middle";
+
+      const lines = (layer.text ?? "").split("\n");
+      const lineHeight = size * 1.16;
+      const totalHeight = lineHeight * lines.length;
+      const anchorX =
+        layer.align === "left" ? -boxWidth / 2 : layer.align === "right" ? boxWidth / 2 : 0;
+
+      lines.forEach((line, i) => {
+        const y = -totalHeight / 2 + lineHeight * (i + 0.5);
+        ctx.fillText(line, anchorX, y, boxWidth);
+      });
+    }
+
+    ctx.restore();
+  }
+
+  private rebuildFlat() {
+    const ctx = this.flatCtx;
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.drawImage(this.base, 0, 0);
+    for (const layer of this.layers) this.drawLayer(ctx, layer);
+  }
+
+  // ------------------------------------------------------------- compositing
+
+  private scheduleComposite() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.composite();
+    });
+  }
+
+  private composite() {
+    const ctx = this.outCtx;
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.drawImage(this.flat, 0, 0);
+
+    if (this.strokeActive && !this.strokeErasing) {
+      ctx.globalAlpha = this.strokeOpacity;
+      ctx.drawImage(this.strokeCanvas, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+
+    this.texture.needsUpdate = true;
+    this.callbacks.onRender?.();
+    this.renderListeners.forEach((listener) => listener());
+  }
+
+  // ---------------------------------------------------------------- history
+
+  private snapshot(): HistoryEntry {
+    return {
+      base: this.base.toDataURL("image/png"),
+      layers: structuredClone(this.layers),
+    };
+  }
+
+  /** Simpan kondisi saat ini ke riwayat (dipanggil setelah aksi selesai). */
+  commit() {
+    this.history = this.history.slice(0, this.index + 1);
+    this.history.push(this.snapshot());
+    if (this.history.length > MAX_HISTORY) this.history.shift();
+    this.index = this.history.length - 1;
+    this.callbacks.onHistory?.();
+  }
+
+  canUndo() {
+    return this.index > 0;
+  }
+
+  canRedo() {
+    return this.index < this.history.length - 1;
+  }
+
+  private async restore(entry: HistoryEntry) {
+    const image = new Image();
+    const loaded = new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Gagal memuat riwayat."));
+    });
+    image.src = entry.base;
+
+    try {
+      await loaded;
+    } catch {
+      return;
+    }
+
+    this.baseCtx.clearRect(0, 0, this.width, this.height);
+    this.baseCtx.drawImage(image, 0, 0);
+    this.layers = structuredClone(entry.layers);
+    for (const layer of this.layers) {
+      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+    }
+    this.rebuildFlat();
+    this.scheduleComposite();
+    this.callbacks.onHistory?.();
+    this.callbacks.onLayers?.(structuredClone(this.layers));
+  }
+
+  async undo() {
+    if (!this.canUndo()) return;
+    this.index -= 1;
+    await this.restore(this.history[this.index]);
+  }
+
+  async redo() {
+    if (!this.canRedo()) return;
+    this.index += 1;
+    await this.restore(this.history[this.index]);
+  }
+
+  // ---------------------------------------------------------------- painting
+
+  /** Radius kuas dalam piksel kanvas. */
+  private radiusFor(size: number) {
+    return Math.max(1, size / 2);
+  }
+
+  /** Segmen garis lurus; digambar dua kali (cermin) bila simetri aktif. */
+  private drawSegment(
+    ctx: CanvasRenderingContext2D,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ) {
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    if (this.symmetry === "mirror-x") {
+      ctx.beginPath();
+      ctx.moveTo(this.width - from.x, from.y);
+      ctx.lineTo(this.width - to.x, to.y);
+      ctx.stroke();
+    }
+  }
+
+  /** Titik penuh bulat (ujung goresan); versi cermin ikut digambar bila aktif. */
+  private paintDot(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    if (this.symmetry === "mirror-x") {
+      ctx.beginPath();
+      ctx.arc(this.width - x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /** Bentuk geometris (plus cermin bila simetri aktif). */
+  private paintShape(
+    ctx: CanvasRenderingContext2D,
+    start: { x: number; y: number },
+    end: { x: number; y: number },
+    shape: StrokeShape,
+  ) {
+    this.drawShape(ctx, start, end, shape, false);
+    if (this.symmetry === "mirror-x") this.drawShape(ctx, start, end, shape, true);
+  }
+
+  private drawShape(
+    ctx: CanvasRenderingContext2D,
+    start: { x: number; y: number },
+    end: { x: number; y: number },
+    shape: StrokeShape,
+    mirrored: boolean,
+  ) {
+    // mirror-x: x' = width - x.
+    const sx = mirrored ? this.width - start.x : start.x;
+    const ex = mirrored ? this.width - end.x : end.x;
+    const sy = start.y;
+    const ey = end.y;
+
+    if (shape.kind === "line") {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      return;
+    }
+
+    const x0 = Math.min(sx, ex);
+    const x1 = Math.max(sx, ex);
+    const y0 = Math.min(sy, ey);
+    const y1 = Math.max(sy, ey);
+
+    ctx.beginPath();
+    if (shape.kind === "rect") {
+      ctx.rect(x0, y0, x1 - x0, y1 - y0);
+    } else {
+      ctx.ellipse((sx + ex) / 2, (sy + ey) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0, 0, Math.PI * 2);
+    }
+    if (shape.mode === "fill") ctx.fill();
+    else ctx.stroke();
+  }
+
+  beginStroke(x: number, y: number, options: StrokeOptions) {
+    this.strokeActive = true;
+    this.strokeOpacity = options.opacity;
+    this.strokeErasing = options.erase;
+    this.strokeShape = options.shape ?? null;
+    this.strokeStart = { x, y };
+
+    const ctx = this.strokeCtx;
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.save();
+    this.applyClip(ctx);
+    ctx.strokeStyle = options.color;
+    ctx.fillStyle = options.color;
+    ctx.lineWidth = options.size;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    if (this.strokeShape) {
+      // Pratinjau bentuk: digambar penuh sejak goresan dimulai.
+      this.paintShape(ctx, this.strokeStart, this.strokeStart, this.strokeShape);
+    } else {
+      this.paintDot(ctx, x, y, this.radiusFor(options.size));
+    }
+    ctx.restore();
+
+    if (options.erase && !this.strokeShape) this.eraseDot(x, y, options.size);
+
+    this.lastPoint = { x, y };
+    this.rebuildFlat();
+    this.composite();
+  }
+
+  private eraseDot(x: number, y: number, size: number) {
+    const ctx = this.baseCtx;
+    ctx.save();
+    this.applyClip(ctx);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "#000";
+    this.paintDot(ctx, x, y, this.radiusFor(size));
+    ctx.restore();
+  }
+
+  extendStroke(x: number, y: number, options: StrokeOptions) {
+    if (!this.strokeActive) return;
+    const last = this.lastPoint ?? { x, y };
+
+    if (this.strokeShape && this.strokeStart) {
+      // Bentuk: pratinjau digambar ulang penuh dari titik awal ke posisi kini.
+      const ctx = this.strokeCtx;
+      ctx.clearRect(0, 0, this.width, this.height);
+      ctx.save();
+      this.applyClip(ctx);
+      ctx.strokeStyle = options.color;
+      ctx.fillStyle = options.color;
+      ctx.lineWidth = options.size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      this.paintShape(ctx, this.strokeStart, { x, y }, this.strokeShape);
+      ctx.restore();
+
+      this.lastPoint = { x, y };
+      this.composite();
+      return;
+    }
+
+    if (options.erase) {
+      const ctx = this.baseCtx;
+      ctx.save();
+      this.applyClip(ctx);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = options.size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      this.drawSegment(ctx, last, { x, y });
+      ctx.restore();
+      this.rebuildFlat();
+    } else {
+      const ctx = this.strokeCtx;
+      ctx.save();
+      this.applyClip(ctx);
+      ctx.strokeStyle = options.color;
+      ctx.lineWidth = options.size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      this.drawSegment(ctx, last, { x, y });
+      ctx.restore();
+    }
+
+    this.lastPoint = { x, y };
+    this.composite();
+  }
+
+  endStroke() {
+    if (!this.strokeActive) return;
+    this.strokeActive = false;
+    this.lastPoint = null;
+    const wasShape = this.strokeShape !== null;
+    this.strokeShape = null;
+    this.strokeStart = null;
+
+    if (this.strokeErasing) {
+      if (wasShape) {
+        // Bentuk penghapus: area pratinjau dihapus sekaligus di akhir goresan.
+        const ctx = this.baseCtx;
+        ctx.save();
+        this.applyClip(ctx);
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.drawImage(this.strokeCanvas, 0, 0);
+        ctx.restore();
+      }
+    } else {
+      const ctx = this.baseCtx;
+      ctx.save();
+      ctx.globalAlpha = this.strokeOpacity;
+      ctx.drawImage(this.strokeCanvas, 0, 0);
+      ctx.restore();
+    }
+
+    this.strokeCtx.clearRect(0, 0, this.width, this.height);
+    this.rebuildFlat();
+    this.composite();
+    this.commit();
+  }
+
+  cancelStroke() {
+    if (!this.strokeActive) return;
+    this.strokeActive = false;
+    this.lastPoint = null;
+    this.strokeShape = null;
+    this.strokeStart = null;
+    this.strokeCtx.clearRect(0, 0, this.width, this.height);
+    this.rebuildFlat();
+    this.composite();
+  }
+
+  // ------------------------------------------------------------ fill & pick
+
+  /** Isi area dengan warna. Koordinat UV (0..1, v=0 di bawah). */
+  fill(u: number, v: number, color: string, tolerance = 40) {
+    const w = this.width;
+    const h = this.height;
+    const startX = Math.min(w - 1, Math.max(0, Math.floor(u * w)));
+    const startY = Math.min(h - 1, Math.max(0, Math.floor((1 - v) * h)));
+    if (this.isExcluded(startX, startY)) return false;
+
+    const imageData = this.baseCtx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    const startIndex = (startY * w + startX) * 4;
+    const target = [
+      data[startIndex],
+      data[startIndex + 1],
+      data[startIndex + 2],
+      data[startIndex + 3],
+    ];
+    const fillColor = hexToRgb(color);
+
+    const matches = (index: number) => {
+      const p = index * 4;
+      return (
+        Math.abs(data[p] - target[0]) <= tolerance &&
+        Math.abs(data[p + 1] - target[1]) <= tolerance &&
+        Math.abs(data[p + 2] - target[2]) <= tolerance &&
+        Math.abs(data[p + 3] - target[3]) <= tolerance
+      );
+    };
+
+    const noop =
+      Math.abs(fillColor.r - target[0]) <= 2 &&
+      Math.abs(fillColor.g - target[1]) <= 2 &&
+      Math.abs(fillColor.b - target[2]) <= 2 &&
+      target[3] === 255;
+    if (noop) return false;
+
+    const paint = (index: number) => {
+      const p = index * 4;
+      data[p] = fillColor.r;
+      data[p + 1] = fillColor.g;
+      data[p + 2] = fillColor.b;
+      data[p + 3] = 255;
+    };
+
+    const stack: number[] = [startX, startY];
+    let changed = false;
+
+    while (stack.length > 0) {
+      const y = stack.pop() as number;
+      const x = stack.pop() as number;
+      if (y < 0 || y >= h || x < 0 || x >= w) continue;
+
+      let left = x;
+      while (left >= 0 && matches(y * w + left)) left -= 1;
+      left += 1;
+      let right = x;
+      while (right < w && matches(y * w + right)) right += 1;
+      right -= 1;
+
+      if (left > right) continue;
+
+      for (let i = left; i <= right; i += 1) {
+        if (this.isExcluded(i, y)) continue;
+        paint(y * w + i);
+        changed = true;
+        if (y > 0 && matches((y - 1) * w + i)) stack.push(i, y - 1);
+        if (y < h - 1 && matches((y + 1) * w + i)) stack.push(i, y + 1);
+      }
+    }
+
+    if (!changed) return false;
+
+    this.baseCtx.putImageData(imageData, 0, 0);
+    this.rebuildFlat();
+    this.composite();
+    this.commit();
+    return true;
+  }
+
+  /** Ambil warna tampilan pada titik UV. */
+  pick(u: number, v: number): string | null {
+    const x = Math.min(this.width - 1, Math.max(0, Math.floor(u * this.width)));
+    const y = Math.min(this.height - 1, Math.max(0, Math.floor((1 - v) * this.height)));
+    const data = this.flatCtx.getImageData(x, y, 1, 1).data;
+    if (data[3] === 0) return null;
+    const to = (n: number) => n.toString(16).padStart(2, "0");
+    return `#${to(data[0])}${to(data[1])}${to(data[2])}`;
+  }
+
+  // -------------------------------------------------------------- utilities
+
+  /**
+   * Menyinkronkan layer dari UI ke mesin tanpa menambah entri riwayat.
+   * Dipakai saat pengguna sedang menggeser/mengubah slider supaya
+   * pratinjau langsung terlihat tetapi riwayat tidak banjir.
+   */
+  syncLayers(layers: Layer[]) {
+    this.layers = layers;
+    for (const layer of layers) {
+      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+    }
+    this.rebuildFlat();
+    this.scheduleComposite();
+  }
+
+  /** Menyimpan kondisi layer ke riwayat (dipanggil sekali saat aksi selesai). */
+  commitLayers(layers: Layer[]) {
+    this.syncLayers(layers);
+    this.commit();
+  }
+
+  /** Membuang semua coretan kuas, layer tetap dipertahankan. */
+  clearPaint() {
+    this.baseCtx.clearRect(0, 0, this.width, this.height);
+    this.rebuildFlat();
+    this.composite();
+    this.commit();
+  }
+
+  // -------------------------------------------------------------- project IO
+
+  /** Bentuk file proyek (versi 1) untuk simpan/muat. */
+  serializeProject(): { version: 1; base: string; layers: Layer[] } {
+    return {
+      version: 1,
+      base: this.base.toDataURL("image/png"),
+      layers: structuredClone(this.layers),
+    };
+  }
+
+  /**
+   * Muat proyek dari data tak dikenal dengan validasi keras.
+   * Mengembalikan false (tanpa mengubah kanvas) bila struktur tidak valid.
+   */
+  async loadFromProject(data: unknown): Promise<boolean> {
+    if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
+    const obj = data as Record<string, unknown>;
+    if (obj.version !== 1) return false;
+    if (typeof obj.base !== "string" || !obj.base.startsWith("data:image/png;base64,")) {
+      return false;
+    }
+    if (!Array.isArray(obj.layers)) return false;
+
+    const layers = sanitizeLayers(obj.layers);
+    const loaded = await loadImageElement(obj.base);
+    if (!loaded) return false;
+    // Versi 1 selalu memakai dimensi kanvas yang sama; tolak ukuran lain agar
+    // mapping UV tetap benar.
+    if (loaded.naturalWidth !== this.width || loaded.naturalHeight !== this.height) return false;
+
+    if (this.strokeActive) this.cancelStroke();
+
+    this.baseCtx.clearRect(0, 0, this.width, this.height);
+    this.baseCtx.drawImage(loaded, 0, 0);
+    this.layers = layers;
+    for (const layer of layers) {
+      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+    }
+    this.rebuildFlat();
+    this.composite();
+    this.commit();
+    this.callbacks.onLayers?.(structuredClone(this.layers));
+    return true;
+  }
+
+  exportDataUrl(): string {
+    const canvas = document.createElement("canvas");
+    canvas.width = this.width;
+    canvas.height = this.height;
+    const ctx = canvas.getContext("2d");
+    if (ctx) ctx.drawImage(this.output, 0, 0);
+    return canvas.toDataURL("image/png");
+  }
+
+  /** Pratinjau kanvas datar (untuk panel editor cetak). */
+  getPreviewCanvas(): HTMLCanvasElement {
+    return this.output;
+  }
+
+  dispose() {
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.renderListeners.clear();
+    this.texture.dispose();
+    this.images.clear();
+  }
+}
+
+/* ----------------------------------------------------------- project helpers */
+
+/** Batas jumlah layer yang diterima dari file proyek. */
+const MAX_PROJECT_LAYERS = 100;
+
+/** Muat data URL gambar; resolve null bila gagal. */
+function loadImageElement(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = src;
+  });
+}
+
+/** Angka terverifikasi dalam rentang, atau fallback bila bukan angka. */
+function safeNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Boolean terverifikasi, atau fallback. */
+function safeBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+/**
+ * Sanitasi satu layer dari file proyek. Field tak dikenal dibuang, angka
+ * di-clamp ke rentang wajar, `src` hanya boleh data URL gambar; layer yang
+ * bentuknya tidak valid dikembalikan null (dibuang).
+ */
+function sanitizeLayer(raw: unknown, index: number, seenIds: Set<string>): Layer | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+
+  const kind = r.kind === "image" || r.kind === "text" ? r.kind : null;
+  if (!kind) return null;
+
+  const rawId = typeof r.id === "string" ? r.id.trim().slice(0, 80) : "";
+  if (!rawId) return null;
+  // Cegah id duplikat agar key React tetap unik.
+  const id = seenIds.has(rawId) ? `${rawId.slice(0, 72)}-${index}` : rawId;
+  seenIds.add(id);
+
+  const defaultName = kind === "text" ? "Teks" : "Gambar";
+  const name = typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : defaultName;
+
+  const layer: Layer = {
+    id,
+    kind,
+    name,
+    visible: safeBoolean(r.visible, true),
+    locked: safeBoolean(r.locked, false),
+    x: safeNumber(r.x, -2, 3, 0.5),
+    y: safeNumber(r.y, -2, 3, 0.5),
+    width: safeNumber(r.width, 0.01, 4, 0.6),
+    rotation: safeNumber(r.rotation, -3600, 3600, 0),
+    opacity: safeNumber(r.opacity, 0, 1, 1),
+    flipX: safeBoolean(r.flipX, false),
+  };
+
+  if (kind === "image") {
+    // Hanya data URL gambar yang diterima (bukan URL eksternal).
+    if (typeof r.src !== "string" || !/^data:image\//.test(r.src)) return null;
+    layer.src = r.src;
+    layer.aspect = safeNumber(r.aspect, 0.05, 20, 1);
+    return layer;
+  }
+
+  // Layer teks: fontFamily disaring ketat karena disisipkan ke ctx.font.
+  const family =
+    typeof r.fontFamily === "string"
+      ? r.fontFamily.replace(/[^A-Za-z0-9 ,_-]/g, "").trim()
+      : "";
+  layer.text = typeof r.text === "string" ? r.text.slice(0, 500) : "";
+  layer.fontSize = Math.round(safeNumber(r.fontSize, 8, 512, 64));
+  layer.fontFamily = family || "system-ui, sans-serif";
+  layer.fontWeight = Math.round(safeNumber(r.fontWeight, 100, 900, 800));
+  layer.color = typeof r.color === "string" && isHexColor(r.color) ? r.color : "#ffffff";
+  layer.align = r.align === "left" || r.align === "right" || r.align === "center" ? r.align : "center";
+  return layer;
+}
+
+/** Sanitasi seluruh daftar layer proyek (batasi jumlah, buang yang invalid). */
+function sanitizeLayers(raw: unknown[]): Layer[] {
+  const seenIds = new Set<string>();
+  const layers: Layer[] = [];
+  for (const item of raw.slice(0, MAX_PROJECT_LAYERS)) {
+    const layer = sanitizeLayer(item, layers.length, seenIds);
+    if (layer) layers.push(layer);
+  }
+  return layers;
+}
