@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D-Handyhüllen-Designer
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · **Deutsch** · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Animierte Demo: Gestalten einer Handyhülle im Neon-Sonnenuntergang-Stil in Custom Case Studio](docs/assets/preview.gif)
 
-[Das Demo-Video in voller Qualität ansehen (MP4, 9,8 s)](docs/assets/preview.mp4)
+[Das Demo-Video in voller Qualität ansehen (MP4, 9,2 s)](docs/assets/preview.mp4)
 
 ### Screenshots
 

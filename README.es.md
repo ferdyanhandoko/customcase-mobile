@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — Diseñador de Fundas 3D para Teléfono
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · **Español** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -14,7 +18,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Demostración animada: diseñando una funda de teléfono con temática de atardecer neón en Custom Case Studio](docs/assets/preview.gif)
 
-[Mira el video de demostración en alta calidad (MP4, 9,8 s)](docs/assets/preview.mp4)
+[Mira el video de demostración en alta calidad (MP4, 9,2 s)](docs/assets/preview.mp4)
 
 ### Capturas de pantalla
 

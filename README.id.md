@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — Desain Casing HP 3D
 
 [English](README.md) · **Bahasa Indonesia** · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Demo animasi: merancang casing HP bertema senja neon di Custom Case Studio](docs/assets/preview.gif)
 
-[Tonton video demo kualitas penuh (MP4, 9,8 dtk)](docs/assets/preview.mp4)
+[Tonton video demo kualitas penuh (MP4, 9,2 dtk)](docs/assets/preview.mp4)
 
 ### Tangkapan Layar
 

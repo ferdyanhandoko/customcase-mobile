@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — Concepteur de Coques 3D pour Téléphone
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -14,7 +18,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Démo animée : concevoir une coque de téléphone au thème coucher de soleil néon dans Custom Case Studio](docs/assets/preview.gif)
 
-[Regardez la vidéo de démonstration en haute qualité (MP4, 9,8 s)](docs/assets/preview.mp4)
+[Regardez la vidéo de démonstration en haute qualité (MP4, 9,2 s)](docs/assets/preview.mp4)
 
 ### Captures d'écran
 

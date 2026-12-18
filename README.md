@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D Phone Case Designer
 
 **English** · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Animated demo: designing a neon sunset phone case in Custom Case Studio](docs/assets/preview.gif)
 
-[Watch the full-quality demo video (MP4, 9.8 s)](docs/assets/preview.mp4)
+[Watch the full-quality demo video (MP4, 9.2 s)](docs/assets/preview.mp4)
 
 ### Screenshots
 

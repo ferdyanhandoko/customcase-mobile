@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — Designer de Capas 3D para Celular
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Português** · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Demonstração animada: criando uma capa de celular com tema pôr do sol neon no Custom Case Studio](docs/assets/preview.gif)
 
-[Assista ao vídeo de demonstração em alta qualidade (MP4, 9,8 s)](docs/assets/preview.mp4)
+[Assista ao vídeo de demonstração em alta qualidade (MP4, 9,2 s)](docs/assets/preview.mp4)
 
 ### Capturas de tela
 

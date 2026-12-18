@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D-дизайнер чехлов для телефонов
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · **Русский**
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ![Анимированное демо: создание чехла для телефона в стиле неонового заката в Custom Case Studio](docs/assets/preview.gif)
 
-[Посмотреть полноценное демо-видео (MP4, 9,8 с)](docs/assets/preview.mp4)
+[Посмотреть полноценное демо-видео (MP4, 9,2 с)](docs/assets/preview.mp4)
 
 ### Скриншоты
 

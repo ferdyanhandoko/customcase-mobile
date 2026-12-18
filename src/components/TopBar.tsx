@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
@@ -10,7 +11,6 @@ import { useToast } from "@/lib/toast";
 import type { ThemeMode } from "@/lib/types";
 import {
   CameraIcon,
-  CaseIcon,
   ChevronDownIcon,
   DownloadIcon,
   HelpIcon,
@@ -141,9 +141,14 @@ export function TopBar({
             <LayersIcon className="h-4 w-4" />
           </IconButton>
         </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent shadow-sm">
-          <CaseIcon className="h-5 w-5" />
-        </span>
+        <Image
+          src="/brand/logo-icon.png"
+          alt=""
+          width={40}
+          height={40}
+          priority
+          className="h-10 w-10 shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.22)]"
+        />
         <span className="hidden min-w-0 leading-tight min-[420px]:block">
           <span className="block truncate text-sm font-semibold tracking-tight text-ink">
             {t("shell.title")}

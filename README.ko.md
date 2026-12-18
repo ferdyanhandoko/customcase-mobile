@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D 휴대폰 케이스 디자이너
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei로 구축되었습니다.
 
 ![애니메이션 데모: Custom Case Studio에서 네온 선셋 휴대폰 케이스 디자인하기](docs/assets/preview.gif)
 
-[고화질 데모 영상 보기 (MP4, 9.8초)](docs/assets/preview.mp4)
+[고화질 데모 영상 보기 (MP4, 9.2초)](docs/assets/preview.mp4)
 
 ### 스크린샷
 

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D スマホケースデザイナー
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · **日本語** · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -13,7 +17,7 @@ Three.js / @react-three/fiber / @react-three/drei で構築。
 
 ![アニメーションデモ：Custom Case Studio でネオンサンセット風スマホケースをデザイン](docs/assets/preview.gif)
 
-[高画質のデモ動画（MP4、9.8 秒）を見る](docs/assets/preview.mp4)
+[高画質のデモ動画（MP4、9.2 秒）を見る](docs/assets/preview.mp4)
 
 ### スクリーンショット
 

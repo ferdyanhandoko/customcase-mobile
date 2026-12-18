@@ -109,6 +109,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 ├── AGENTS.md                 # This guide
 ├── LICENSE                   # Apache License 2.0
 ├── docs/assets/              # README preview media (GIF/MP4 demo, screenshots)
+├── public/brand/             # App brand assets (logo-icon.png used in the header/loader)
 ├── README.md                 # Default English docs
 ├── README.<locale>.md        # Translated docs (id, zh, ja, ko, es, fr, de, pt, ru)
 ├── package.json              # Scripts, dependencies, SPDX license field
@@ -121,7 +122,9 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── layout.tsx        # Root HTML shell, metadata, theme bootstrap script, fonts
     │   ├── page.tsx          # Client page that lazy-loads <Studio /> with ssr: false
     │   ├── globals.css       # Design tokens, theme classes, utility component classes
-    │   └── favicon.ico
+    │   ├── favicon.ico       # Multi-size browser favicon (brand logo mark)
+    │   ├── icon.png          # App Router PNG icon metadata (brand logo mark)
+    │   └── apple-icon.png    # Apple touch icon metadata (brand logo mark)
     ├── components/           # UI, 3D viewport, panels, toolbars, overlays
     │   ├── Studio.tsx        # Top-level composition, provider boot, layout, shortcuts
     │   ├── providers.tsx     # Theme > I18n > Settings > Toast provider nesting
@@ -437,6 +440,15 @@ treat the namespaces as organizational boundaries, not as forbidden files.
   `reduceMotion` setting.
 - Fonts are Geist / Geist Mono, exposed as CSS variables
   `--font-geist-sans` / `--font-geist-mono`.
+- Brand assets:
+  - `public/brand/logo-icon.png` is the canonical cropped logo mark used in the
+    header (`TopBar.tsx`) and loading screen (`page.tsx`), and shown at the top
+    of every README.
+  - `src/app/favicon.ico`, `src/app/icon.png`, and `src/app/apple-icon.png` are
+    the Next.js App Router icon metadata files generated from the same brand
+    mark. Keep all of them in sync when the logo changes, and keep the crop
+    free of the original logo's text lockup unless the app display name is
+    also being changed intentionally.
 
 ### 5.9 Input, Keyboard, and Accessibility
 

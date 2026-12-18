@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/brand/logo-icon.png" width="112" height="112" alt="Custom Case Studio logo" />
+</p>
+
 # Custom Case Studio — 3D 手机壳设计工具
 
 [English](README.md) · [Bahasa Indonesia](README.id.md) · **中文（简体）** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
@@ -11,7 +15,7 @@ Three.js / @react-three/fiber / @react-three/drei 构建。
 
 ![动画演示：在 Custom Case Studio 中设计霓虹日落主题手机壳](docs/assets/preview.gif)
 
-[观看完整高清演示视频（MP4，9.8 秒）](docs/assets/preview.mp4)
+[观看完整高清演示视频（MP4，9.2 秒）](docs/assets/preview.mp4)
 
 ### 截图
 
