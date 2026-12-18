@@ -1,107 +1,109 @@
-# Custom Case Studio — Desain Casing HP 3D
+# Custom Case Studio — 3D Phone Case Designer
 
-Aplikasi web untuk merancang casing HP custom di atas model 3D: lukis pola di
-punggung casing, tambahkan gambar/teks, pilih model HP dan bahan casing, lalu
-unduh desain atau render 3D-nya.
+**English** · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
 
-Dibangun dengan Next.js 16, React 19, TypeScript, Tailwind CSS 4,
+A web app for designing custom phone cases on a 3D model: paint patterns on the
+back of the case, add images/text, choose a phone model and case material, then
+download the design or its 3D render.
+
+Built with Next.js 16, React 19, TypeScript, Tailwind CSS 4,
 Three.js / @react-three/fiber / @react-three/drei.
 
-## Antarmuka
+## Interface
 
-Tata letak editor mengikuti pola Adobe Photoshop:
+The editor layout follows Adobe Photoshop patterns:
 
-- **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (pindah,
-  kuas, penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
-  bentuk, ukuran kuas, opasitas, serta tombol tambah gambar/teks.
-- **Gambar & teks langsung di casing 3D** (`src/components/TransformGizmo.tsx`,
-  `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): setelah
-  menekan **Gambar** (atau **Teks** / stiker), layer langsung muncul di casing
-  dan alat **Pindahkan (V)** aktif otomatis. Di permukaan casing 3D:
-  seret gambar untuk memindah, tarik titik sudut untuk mengubah ukuran (rasio
-  gambar tetap), dan tarik titik atas untuk memutar. Perubahan langsung
-  tersinkron dengan panel Layer & Area Cetak 2D, tersimpan di riwayat
-  undo/redo, dan gizmo tidak ikut terekspor pada PNG render 3D.
-- **Kursor kanvas** (`src/lib/tool-cursors.ts`): kursor di viewport 3D berubah
-  menjadi ikon alat aktif (dengan titik panas di ujung kerja) untuk kuas,
-  penghapus, isi area, tetes warna, dan alat pindah; alat bentuk (garis,
-  persegi, elips) memakai kursor **crosshair**. Berlaku baik saat dipilih lewat
-  toolbar maupun lewat pintasan keyboard V/B/E/F/I/L/R/O. Saat memutar kamera
-  (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali setelah
-  dilepas.
-- **Alat bentuk** (`line`, `rect`, `ellipse`): bentuk tidak pernah diletakkan
-  otomatis di tengah. Pengguna menarik (drag) dari titik awal di permukaan
-  casing untuk meletakkan dan menentukan ukurannya, dengan pratinjau langsung
-  dan label ukuran **mm** yang mengikuti kursor. Tahan **Shift** untuk mengunci
-  persegi / lingkaran atau garis kelipatan 45°, tekan **Esc** untuk membatalkan.
-  Klik tanpa tarik tidak menghasilkan bentuk dan tidak menambah riwayat.
-- **Sidebar kiri**: pemilihan model HP, bahan casing, warna bodi, stiker, dan
-  proyek.
-- **Sidebar kanan**: panel **Layer**, panel **Warna**, lalu Area Cetak 2D +
-  kontrol tampilan.
-- **Panel Warna** (`src/components/ColorPanel.tsx`): pemilih warna HSV dengan
-  kotak saturasi/kecerahan dan slider hue yang bisa diseret, input HEX & RGB,
-  palet cepat, warna terbaru, dan **bank warna kustom** (tersimpan di
-  `localStorage`) yang bisa diarahkan ke warna kuas atau warna bodi casing.
-- **Tablet (768–1279px)**: panel kiri & kanan dibuka lewat tombol drawer di
-  header. **Mobile (<768px)**: toolbar atas tetap tampil (bisa digeser
-  horizontal) dan panel diakses lewat navigasi bawah (Casing, Warna, Layer,
-  Stiker, Lihat).
+- **Top toolbar** (`src/components/PaintToolbar.tsx`): all painting tools (move,
+  brush, eraser, fill area, eyedropper, line, rectangle, ellipse), symmetry,
+  shape mode, brush size, opacity, and add image/text buttons.
+- **Images & text directly on the 3D case** (`src/components/TransformGizmo.tsx`,
+  `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): after
+  clicking **Image** (or **Text** / sticker), the layer appears directly on the
+  case and the **Move (V)** tool activates automatically. On the 3D case surface:
+  drag the image to move it, drag a corner handle to resize it (image aspect
+  ratio stays locked), and drag the top handle to rotate. Changes sync immediately
+  with the 2D Layers & Print Area panel, are stored in the undo/redo history,
+  and the gizmo is not exported in the 3D render PNG.
+- **Canvas cursor** (`src/lib/tool-cursors.ts`): the cursor in the 3D viewport
+  changes to the active tool icon (with the hotspot at the working tip) for
+  brush, eraser, fill area, eyedropper, and move tools; shape tools (line,
+  rectangle, ellipse) use a **crosshair** cursor. Applies both when selected via
+  the toolbar and via keyboard shortcuts V/B/E/F/I/L/R/O. While orbiting the
+  camera (right-click / Shift+drag) the cursor becomes `grabbing` and returns
+  after release.
+- **Shape tools** (`line`, `rect`, `ellipse`): shapes are never placed
+  automatically at the center. The user drags from a starting point on the case
+  surface to place and size them, with a live preview and an **mm** size readout
+  that follows the cursor. Hold **Shift** to lock to a square / circle or
+  45°-multiple line, press **Esc** to cancel. Clicking without dragging places
+  no shape and adds nothing to history.
+- **Left sidebar**: phone model selection, case material, body color, stickers,
+  and projects.
+- **Right sidebar**: **Layers** panel, **Color** panel, then 2D Print Area +
+  view controls.
+- **Color panel** (`src/components/ColorPanel.tsx`): HSV color picker with a
+  saturation/brightness square and draggable hue slider, HEX & RGB inputs, quick
+  palette, recent colors, and a **custom color bank** (stored in `localStorage`)
+  that can be applied to either the brush color or the case body color.
+- **Tablet (768–1279px)**: left & right panels open via drawer buttons in the
+  header. **Mobile (<768px)**: the top toolbar stays visible (horizontally
+  scrollable) and panels are accessed via bottom navigation (Case, Color,
+  Layer, Sticker, View).
 
-## Bahasa
+## Languages
 
-- Pemilih bahasa ada di **header** sebagai dropdown (bukan tombol segmented).
-- Bahasa default: **English**. Pilihan pengguna disimpan di `localStorage`
-  (`ccs.locale`) dan atribut `<html lang>` mengikuti bahasa aktif.
-- Bahasa yang didukung (10): English, Bahasa Indonesia, 中文（简体）, 日本語,
+- The language picker is in the **header** as a dropdown (not segmented
+  buttons).
+- Default language: **English**. The user's choice is stored in `localStorage`
+  (`ccs.locale`) and the `<html lang>` attribute follows the active language.
+- Supported languages (10): English, Bahasa Indonesia, 中文（简体）, 日本語,
   한국어, Español, Français, Deutsch, Português, Русский.
-- Kamus English/Indonesia ada di `src/lib/i18n/dict-common.ts`,
-  `dict-tools.ts`, `dict-panels.ts`, `dict-scene.ts`; kamus bahasa lain ada di
-  `src/lib/i18n/locales/*.ts` dengan tipe `Record<TranslationKey, string>`
-  sehingga kelengkapan semua kunci terjamin saat kompilasi. Daftar bahasa
-  diatur di `src/lib/i18n/languages.ts`.
+- English/Indonesian dictionaries live in `src/lib/i18n/dict-common.ts`,
+  `dict-tools.ts`, `dict-panels.ts`, `dict-scene.ts`; other language
+  dictionaries live in `src/lib/i18n/locales/*.ts` typed as
+  `Record<TranslationKey, string>` so key completeness is guaranteed at compile
+  time. The language list is configured in `src/lib/i18n/languages.ts`.
 
-## Menjalankan
+## Running
 
 ```bash
 npm install
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000).
 
-## Model 3D casing
+## 3D case model
 
-Geometri casing dibuat prosedural (`src/lib/outline.ts`,
-`src/lib/case-spec.ts`, `src/lib/case-geometry.ts`) dalam satuan milimeter lalu
-diskala ke unit scene (`1 unit = 35 mm`). Bentuk casing mengikuti casing
-pelindung nyata: dinding samping + lengkungan tepi, pelat punggung dengan
-lubang kamera, bibir depan layar, bibir pelindung kamera, tonjolan tombol,
-bukaan USB-C dan speaker di sisi bawah, serta panel cetak dengan rasio kanvas
-5:12 yang tidak terdistorsi.
+The case geometry is generated procedurally (`src/lib/outline.ts`,
+`src/lib/case-spec.ts`, `src/lib/case-geometry.ts`) in millimeters and then
+scaled to scene units (`1 unit = 35 mm`). The case shape follows real protective
+cases: side walls + rounded edges, a back plate with a camera cutout, a front
+screen lip, a camera guard lip, button bumps, USB-C and speaker openings on the
+bottom side, plus a print panel with a 5:12 canvas ratio that is not distorted.
 
-Modul kamera, kaca layar, dan bodi HP di dalam casing dipakai sebagai referensi
-bentuk dan ukuran (bukan sekadar casing kosong). Ukuran HP mengacu pada
-referensi publik berikut:
+The camera module, screen glass, and phone body inside the case are used as
+references for shape and dimensions (not just an empty case). Phone dimensions
+reference the following public specifications:
 
-| Model di aplikasi | Referensi | Dimensi (mm) | Sumber |
+| App model | Reference | Dimensions (mm) | Source |
 | --- | --- | --- | --- |
-| iPhone 15 Pro | Apple iPhone 15 Pro | 70,6 × 146,61 × 8,25 | Apple Accessory Design Guidelines (dimensional drawing, dikutip via Xem Studio) |
-| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76,73 × 159,86 × 8,25 | idem |
-| iPhone 15 | Apple iPhone 15 | 71,63 × 147,64 × 7,81 | idem |
-| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79,0 × 162,3 × 8,6 | Samsung official specs; radius sudut ≈ 6 mm; tata letak kamera diukur dari render resmi |
-| Pixel 8 Pro | Google Pixel 8 Pro | 76,5 × 162,6 × 8,8 | Google Store specs; visor & lensa diukur dari render resmi |
-| Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (terlipat) | 67,1 × 154,9 × 13,4 | Samsung official specs; tata letak kamera diperkirakan dari render resmi |
+| iPhone 15 Pro | Apple iPhone 15 Pro | 70.6 × 146.61 × 8.25 | Apple Accessory Design Guidelines (dimensional drawing, cited via Xem Studio) |
+| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76.73 × 159.86 × 8.25 | idem |
+| iPhone 15 | Apple iPhone 15 | 71.63 × 147.64 × 7.81 | idem |
+| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79.0 × 162.3 × 8.6 | Samsung official specs; corner radius ≈ 6 mm; camera layout measured from official renders |
+| Pixel 8 Pro | Google Pixel 8 Pro | 76.5 × 162.6 × 8.8 | Google Store specs; visor & lenses measured from official renders |
+| Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (folded) | 67.1 × 154.9 × 13.4 | Samsung official specs; camera layout estimated from official renders |
 
-Catatan: posisi kamera yang tidak dipublikasikan dalam gambar dimensi resmi
-(Pixel 8 Pro, Galaxy Z Fold5, sebagian tata letak S24 Ultra) merupakan estimasi
-terukur dari render resmi, bukan angka resmi produsen.
+Note: camera positions not published in official dimensional drawings
+(Pixel 8 Pro, Galaxy Z Fold5, and part of the S24 Ultra layout) are measured
+estimates from official renders, not manufacturer-official figures.
 
-## Skrip
+## Scripts
 
 ```bash
-npm run dev    # server pengembangan
-npm run build  # build produksi
-npm run start  # jalankan hasil build
+npm run dev    # development server
+npm run build  # production build
+npm run start  # run the build output
 npm run lint   # eslint
 ```
