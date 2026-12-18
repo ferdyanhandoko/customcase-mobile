@@ -114,3 +114,14 @@ npm run build  # производственная сборка
 npm run start  # запуск результата сборки
 npm run lint   # eslint
 ```
+
+## Лицензия
+
+Этот проект распространяется под лицензией [Apache License 2.0](LICENSE).
+Полный текст см. в файле [`LICENSE`](LICENSE).
+
+Copyright © 2026 ferdyanhandoko.
+
+### Отказ от ответственности
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.

@@ -103,3 +103,14 @@ npm run build  # 本番ビルド
 npm run start  # ビルド結果を実行
 npm run lint   # eslint
 ```
+
+## ライセンス
+
+本プロジェクトは [Apache License 2.0](LICENSE) に基づいてライセンスされています。
+全文は [`LICENSE`](LICENSE) ファイルを参照してください。
+
+Copyright © 2026 ferdyanhandoko.
+
+### 免責事項
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.

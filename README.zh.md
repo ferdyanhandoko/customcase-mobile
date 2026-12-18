@@ -61,3 +61,14 @@ npm run build  # 生产构建
 npm run start  # 运行构建产物
 npm run lint   # eslint
 ```
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 许可。完整文本请参阅
+[`LICENSE`](LICENSE) 文件。
+
+版权所有 © 2026 ferdyanhandoko。
+
+### 免责声明
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.

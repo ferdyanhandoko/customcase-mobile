@@ -100,3 +100,14 @@ npm run build  # 프로덕션 빌드
 npm run start  # 빌드 결과 실행
 npm run lint   # eslint
 ```
+
+## 라이선스
+
+이 프로젝트는 [Apache License 2.0](LICENSE)에 따라 라이선스가 부여됩니다. 전문은
+[`LICENSE`](LICENSE) 파일을 참조하세요.
+
+Copyright © 2026 ferdyanhandoko.
+
+### 면책 조항
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.

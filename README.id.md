@@ -107,3 +107,14 @@ npm run build  # build produksi
 npm run start  # jalankan hasil build
 npm run lint   # eslint
 ```
+
+## Lisensi
+
+Proyek ini dilisensikan di bawah [Apache License 2.0](LICENSE). Lihat berkas
+[`LICENSE`](LICENSE) untuk teks lengkapnya.
+
+Hak cipta © 2026 ferdyanhandoko.
+
+### Disclaimer
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.

@@ -107,3 +107,14 @@ npm run build  # production build
 npm run start  # run the build output
 npm run lint   # eslint
 ```
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE). See the
+[`LICENSE`](LICENSE) file for the full text.
+
+Copyright © 2026 ferdyanhandoko.
+
+### Disclaimer
+
+This project is an independent open-source tool and is not affiliated with, endorsed by, or sponsored by Apple Inc. or any other device manufacturers. Device names (e.g., iPhone 15) are used solely to indicate case compatibility.
