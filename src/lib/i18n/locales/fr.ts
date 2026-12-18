@@ -85,6 +85,8 @@ export const fr: Record<TranslationKey, string> = {
   "shell.hint.mouse": "Glisser : pivoter · Molette : zoom · Clic droit : pivoter",
   "shell.hint.move":
     "Faites glisser l’image sur la coque pour la déplacer · Points d’angle : redimensionner · Point supérieur : pivoter",
+  "shell.hint.shape":
+    "Faites glisser sur la coque pour placer et dimensionner la forme · Maintenez Maj pour carré / cercle / 45° · Échap pour annuler",
 
   "tools.title": "Outils de peinture",
   "tools.brush": "Pinceau",

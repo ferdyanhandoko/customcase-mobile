@@ -85,6 +85,8 @@ export const pt: Record<TranslationKey, string> = {
   "shell.hint.mouse": "Arrastar: girar · Roda: zoom · Clique direito: girar",
   "shell.hint.move":
     "Arraste a imagem na capinha para mover · Pontos de canto: redimensionar · Ponto superior: girar",
+  "shell.hint.shape":
+    "Arraste na capinha para posicionar e redimensionar a forma · Segure Shift para quadrado / círculo / 45° · Esc para cancelar",
 
   "tools.title": "Ferramentas de pintura",
   "tools.brush": "Pincel",

@@ -86,6 +86,8 @@ export const de: Record<TranslationKey, string> = {
   "shell.hint.mouse": "Ziehen: drehen · Rad: zoomen · Rechtsklick: drehen",
   "shell.hint.move":
     "Bild auf der Hülle ziehen zum Verschieben · Eckpunkte: Größe ändern · Oberer Punkt: drehen",
+  "shell.hint.shape":
+    "Auf der Hülle ziehen, um die Form zu platzieren und zu skalieren · Umschalt für Quadrat / Kreis / 45° · Esc zum Abbrechen",
 
   "tools.title": "Malwerkzeuge",
   "tools.brush": "Pinsel",

@@ -567,10 +567,9 @@ export class PaintEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    if (this.strokeShape) {
-      // Pratinjau bentuk: digambar penuh sejak goresan dimulai.
-      this.paintShape(ctx, this.strokeStart, this.strokeStart, this.strokeShape);
-    } else {
+    // Alat bentuk dimulai dari titik pointer lalu ukurannya ditarik; jangan
+    // menggambar pratinjau berukuran nol (mis. titik pada garis) saat klik.
+    if (!this.strokeShape) {
       this.paintDot(ctx, x, y, this.radiusFor(options.size));
     }
     ctx.restore();

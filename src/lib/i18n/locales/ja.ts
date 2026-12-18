@@ -84,6 +84,8 @@ export const ja: Record<TranslationKey, string> = {
   "shell.hint.mouse": "ドラッグ：回転 · ホイール：ズーム · 右クリック：回転",
   "shell.hint.move":
     "ケース上の画像をドラッグして移動 · 角の点でサイズ変更 · 上の点で回転",
+  "shell.hint.shape":
+    "ケース上をドラッグして図形の位置とサイズを調整 · Shift で正方形 / 円 / 45° · Esc でキャンセル",
 
   "tools.title": "ペイントツール",
   "tools.brush": "ブラシ",

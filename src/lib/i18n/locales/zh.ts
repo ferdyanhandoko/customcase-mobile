@@ -82,6 +82,8 @@ export const zh: Record<TranslationKey, string> = {
   "shell.hint.mouse": "拖动：旋转 · 滚轮：缩放 · 右键：旋转",
   "shell.hint.move":
     "在手机壳上拖动图片以移动 · 拖动角点调整大小 · 拖动顶点旋转",
+  "shell.hint.shape":
+    "在手机壳上拖动以放置并调整形状大小 · 按住 Shift 绘制正方形 / 圆形 / 45° · Esc 取消",
 
   "tools.title": "绘画工具",
   "tools.brush": "画笔",

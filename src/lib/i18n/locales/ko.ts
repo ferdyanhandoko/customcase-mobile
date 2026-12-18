@@ -82,6 +82,8 @@ export const ko: Record<TranslationKey, string> = {
   "shell.hint.mouse": "드래그: 회전 · 휠: 확대/축소 · 오른쪽 클릭: 회전",
   "shell.hint.move":
     "케이스 위 이미지를 드래그해 이동 · 모서리 점으로 크기 조절 · 위 점으로 회전",
+  "shell.hint.shape":
+    "케이스 위를 드래그해 도형 배치 및 크기 조절 · Shift로 정사각형 / 원 / 45° · Esc로 취소",
 
   "tools.title": "페인트 도구",
   "tools.brush": "브러시",

@@ -246,6 +246,10 @@ function ViewportHint() {
     return <div className={pill}>{t("shell.hint.move")}</div>;
   }
 
+  if (tool === "line" || tool === "rect" || tool === "ellipse") {
+    return <div className={pill}>{t("shell.hint.shape")}</div>;
+  }
+
   return (
     <>
       <div className={`${pill} xl:hidden`}>{t("shell.hint.touch")}</div>

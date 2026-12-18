@@ -23,10 +23,18 @@ Tata letak editor mengikuti pola Adobe Photoshop:
   tersinkron dengan panel Layer & Area Cetak 2D, tersimpan di riwayat
   undo/redo, dan gizmo tidak ikut terekspor pada PNG render 3D.
 - **Kursor kanvas** (`src/lib/tool-cursors.ts`): kursor di viewport 3D berubah
-  menjadi ikon alat aktif (dengan titik panas di ujung kerja) baik saat dipilih
-  lewat toolbar maupun lewat pintasan keyboard B/E/F/I/L/R/O. Saat memutar
-  kamera (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali ke
-  ikon alat setelah dilepas.
+  menjadi ikon alat aktif (dengan titik panas di ujung kerja) untuk kuas,
+  penghapus, isi area, tetes warna, dan alat pindah; alat bentuk (garis,
+  persegi, elips) memakai kursor **crosshair**. Berlaku baik saat dipilih lewat
+  toolbar maupun lewat pintasan keyboard V/B/E/F/I/L/R/O. Saat memutar kamera
+  (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali setelah
+  dilepas.
+- **Alat bentuk** (`line`, `rect`, `ellipse`): bentuk tidak pernah diletakkan
+  otomatis di tengah. Pengguna menarik (drag) dari titik awal di permukaan
+  casing untuk meletakkan dan menentukan ukurannya, dengan pratinjau langsung
+  dan label ukuran **mm** yang mengikuti kursor. Tahan **Shift** untuk mengunci
+  persegi / lingkaran atau garis kelipatan 45°, tekan **Esc** untuk membatalkan.
+  Klik tanpa tarik tidak menghasilkan bentuk dan tidak menambah riwayat.
 - **Sidebar kiri**: pemilihan model HP, bahan casing, warna bodi, stiker, dan
   proyek.
 - **Sidebar kanan**: panel **Layer**, panel **Warna**, lalu Area Cetak 2D +

@@ -101,6 +101,8 @@ export const commonDict: NamespaceDict = {
     "shell.hint.mouse": "Seret: putar · Roda: zoom · Klik kanan: orbit",
     "shell.hint.move":
       "Seret gambar di casing untuk memindah · Titik sudut: ubah ukuran · Titik atas: putar",
+    "shell.hint.shape":
+      "Seret di casing untuk meletakkan & mengatur ukuran bentuk · Tahan Shift untuk persegi / lingkaran / 45° · Esc untuk batal",
   },
   en: {
     /* Common */
@@ -198,5 +200,7 @@ export const commonDict: NamespaceDict = {
     "shell.hint.mouse": "Drag: orbit · Wheel: zoom · Right-click: orbit",
     "shell.hint.move":
       "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
+    "shell.hint.shape":
+      "Drag on the case to place & size the shape · Hold Shift for square / circle / 45° · Esc to cancel",
   },
 };

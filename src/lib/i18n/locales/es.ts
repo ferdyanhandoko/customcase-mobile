@@ -83,6 +83,8 @@ export const es: Record<TranslationKey, string> = {
   "shell.hint.mouse": "Arrastrar: rotar · Rueda: zoom · Clic derecho: rotar",
   "shell.hint.move":
     "Arrastra la imagen en la funda para moverla · Puntos de esquina: redimensionar · Punto superior: rotar",
+  "shell.hint.shape":
+    "Arrastra en la funda para colocar y ajustar el tamaño de la forma · Mantén Shift para cuadrado / círculo / 45° · Esc para cancelar",
 
   "tools.title": "Herramientas de pintura",
   "tools.brush": "Pincel",

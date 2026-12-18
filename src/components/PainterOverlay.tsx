@@ -16,7 +16,7 @@ import {
   layerGizmoGeometry,
   type GizmoHandleKey,
 } from "@/lib/layer-transform";
-import type { Layer } from "@/lib/types";
+import type { Layer, ToolId } from "@/lib/types";
 
 type Props = {
   engine: PaintEngine;
@@ -44,6 +44,11 @@ const MIN_LAYER_WIDTH = 0.04;
 const MAX_LAYER_WIDTH = 1.6;
 const MIN_FONT_SIZE = 10;
 const MAX_FONT_SIZE = 640;
+
+/** Alat bentuk yang dibuat dengan menarik dari titik awal ke ukuran yang diinginkan. */
+const SHAPE_TOOLS = new Set<ToolId>(["line", "rect", "ellipse"]);
+/** Jarak minimum tarikan (piksel kanvas) agar dianggap bentuk, bukan sekadar klik. */
+const SHAPE_MIN_DRAG = 6;
 
 function clampValue(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -91,6 +96,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
   const painting = useRef(false);
   const rotating = useRef(false);
   const transformDrag = useRef<TransformDrag | null>(null);
+  const paintStart = useRef<{ x: number; y: number } | null>(null);
+  const shapeMoved = useRef(false);
   const lastPointer = useRef({ x: 0, y: 0 });
   const pinchDistance = useRef(0);
 
@@ -259,6 +266,61 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       y: (1 - v) * engine.height,
     });
 
+    /* ------------------- label ukuran bentuk (mm) ------------------- */
+
+    const mmPerPx = spec.panel.width / engine.width;
+    const hud = document.createElement("div");
+    hud.className = "shape-size-hud";
+    hud.setAttribute("aria-hidden", "true");
+    hud.style.display = "none";
+    document.body.appendChild(hud);
+
+    const hideHud = () => {
+      hud.style.display = "none";
+    };
+
+    const showHud = (clientX: number, clientY: number, text: string) => {
+      hud.textContent = text;
+      hud.style.display = "block";
+      const padX = 16;
+      const padY = 16;
+      const maxX = window.innerWidth - hud.offsetWidth - 8;
+      const maxY = window.innerHeight - hud.offsetHeight - 8;
+      hud.style.left = `${Math.max(8, Math.min(maxX, clientX + padX))}px`;
+      hud.style.top = `${Math.max(8, Math.min(maxY, clientY + padY))}px`;
+    };
+
+    const formatMm = (mm: number) => (mm < 10 ? mm.toFixed(1) : String(Math.round(mm)));
+
+    /**
+     * Titik akhir bentuk dari pointer saat ini, dengan titik awal sebagai
+     * jangkar (bukan diletakkan di tengah). Shift mengunci ke bujur sangkar /
+     * lingkaran atau kelipatan 45° untuk garis.
+     */
+    const shapeEndPoint = (
+      point: { x: number; y: number },
+      start: { x: number; y: number },
+      shiftKey: boolean,
+      tool: ToolId,
+    ) => {
+      let dx = point.x - start.x;
+      let dy = point.y - start.y;
+      if (shiftKey) {
+        if (tool === "line") {
+          const length = Math.hypot(dx, dy);
+          const step = Math.PI / 4;
+          const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+          dx = Math.cos(angle) * length;
+          dy = Math.sin(angle) * length;
+        } else {
+          const size = Math.max(Math.abs(dx), Math.abs(dy));
+          dx = (dx < 0 ? -1 : 1) * size;
+          dy = (dy < 0 ? -1 : 1) * size;
+        }
+      }
+      return { x: start.x + dx, y: start.y + dy, dx, dy };
+    };
+
     /** Opsi goresan untuk event pointer: tool, tekanan, dan bentuk. */
     const strokeOptions = (event: PointerEvent): StrokeOptions => {
       const current = settings.current;
@@ -363,12 +425,23 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
 
       const multi = activePointers.current.size > 1;
+      const activeTool = settings.current.tool;
       const wantsRotate =
-        event.button === 2 || event.button === 1 || event.shiftKey || multi;
+        event.button === 2 ||
+        event.button === 1 ||
+        multi ||
+        // Shift pada alat bentuk dipakai untuk mengunci persegi/lingkaran/45°.
+        (event.shiftKey && !SHAPE_TOOLS.has(activeTool));
 
       if (wantsRotate) {
-        // Dua jari: mulai pinch-zoom, jangan melukis.
-        painting.current = false;
+        // Dua jari / putar kamera: batalkan goresan/bentuk yang belum selesai.
+        if (painting.current) {
+          painting.current = false;
+          paintStart.current = null;
+          shapeMoved.current = false;
+          engine.cancelStroke();
+          hideHud();
+        }
         rotating.current = true;
         if (event.pointerType === "mouse") canvas.style.cursor = "grabbing";
         lastPointer.current = { x: event.clientX, y: event.clientY };
@@ -406,6 +479,12 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       const point = toCanvas(uv.u, uv.v);
       painting.current = true;
+      if (SHAPE_TOOLS.has(current.tool)) {
+        // Bentuk dimulai dari titik ini; belum digambar sampai pointer menarik.
+        paintStart.current = { x: point.x, y: point.y };
+        shapeMoved.current = false;
+        hideHud();
+      }
       engine.beginStroke(point.x, point.y, strokeOptions(event));
     };
 
@@ -508,7 +587,46 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (!uv) return;
 
       const point = toCanvas(uv.u, uv.v);
+      const tool = settings.current.tool;
+
+      if (SHAPE_TOOLS.has(tool)) {
+        const start = paintStart.current;
+        if (!start) return;
+        const end = shapeEndPoint(point, start, event.shiftKey, tool);
+        if (!shapeMoved.current) {
+          if (Math.hypot(end.dx, end.dy) < SHAPE_MIN_DRAG) return;
+          shapeMoved.current = true;
+        }
+        engine.extendStroke(end.x, end.y, strokeOptions(event));
+
+        if (tool === "line") {
+          const lengthMm = Math.hypot(end.dx, end.dy) * mmPerPx;
+          const angle = (Math.atan2(end.dy, end.dx) * 180) / Math.PI;
+          showHud(event.clientX, event.clientY, `${formatMm(lengthMm)} mm · ${Math.round(angle)}°`);
+        } else {
+          const wMm = Math.abs(end.dx) * mmPerPx;
+          const hMm = Math.abs(end.dy) * mmPerPx;
+          showHud(event.clientX, event.clientY, `${formatMm(wMm)} × ${formatMm(hMm)} mm`);
+        }
+        return;
+      }
+
       engine.extendStroke(point.x, point.y, strokeOptions(event));
+    };
+
+    /** Batalkan bentuk yang sedang ditarik (tombol Escape). */
+    const cancelShapeDrag = () => {
+      if (!painting.current || !SHAPE_TOOLS.has(settings.current.tool)) return false;
+      painting.current = false;
+      paintStart.current = null;
+      shapeMoved.current = false;
+      engine.cancelStroke();
+      hideHud();
+      return true;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && cancelShapeDrag()) event.preventDefault();
     };
 
     const finish = (event: PointerEvent) => {
@@ -525,7 +643,18 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       if (painting.current && activePointers.current.size === 0) {
         painting.current = false;
-        engine.endStroke();
+        const tool = settings.current.tool;
+        if (SHAPE_TOOLS.has(tool)) {
+          // Klik tanpa tarik (atau pointer dibatalkan) tidak menaruh bentuk.
+          const place = shapeMoved.current && event.type !== "pointercancel";
+          paintStart.current = null;
+          shapeMoved.current = false;
+          hideHud();
+          if (place) engine.endStroke();
+          else engine.cancelStroke();
+        } else {
+          engine.endStroke();
+        }
       }
       if (activePointers.current.size === 0) {
         rotating.current = false;
@@ -550,6 +679,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     canvas.addEventListener("pointercancel", finish);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     canvas.addEventListener("contextmenu", onContextMenu);
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
       canvas.removeEventListener("pointerdown", onPointerDown);
@@ -558,6 +688,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       canvas.removeEventListener("pointercancel", finish);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("contextmenu", onContextMenu);
+      window.removeEventListener("keydown", onKeyDown);
+      hud.remove();
     };
   }, [camera, editor, engine, gl.domElement, panelRef, spec, viewState]);
 
