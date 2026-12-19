@@ -82,8 +82,9 @@ The app is a fully client-side Next.js 16 / React 19 / TypeScript studio:
 - `public/brand/logo-icon.png` — canonical app logo mark.
 
 Everything runs in the browser. There is no backend, database, authentication,
-telemetry, or remote persistence. User preferences are stored in
-`localStorage` under keys prefixed with `ccs.`.
+or remote persistence. User preferences are stored in `localStorage`. The only
+approved analytics is Vercel Web Analytics via `@vercel/analytics`, mounted once
+in the root layout; do not send artwork, uploads, or project data to it.
 
 ---
 
@@ -141,8 +142,9 @@ The app supports 10 locales: `en`, `id`, `zh`, `ja`, `ko`, `es`, `fr`, `de`,
 - Wrap `localStorage` access in `try/catch` and validate stored values.
 - Treat project JSON, uploaded images/data URLs, and localStorage content as
   untrusted input; fail gracefully with a translated message.
-- Do not add analytics, telemetry, remote APIs, auth, or backend services
-  without maintainer approval.
+- Do not add additional analytics, telemetry, remote APIs, auth, or backend
+  services without maintainer approval. Vercel Web Analytics
+  (`@vercel/analytics`) is the only approved analytics package.
 - Never commit secrets, tokens, credentials, `.env` files, personal data, or
   local machine paths.
 - Do not add `dangerouslySetInnerHTML` with user-controlled content.

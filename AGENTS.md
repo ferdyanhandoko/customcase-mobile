@@ -46,8 +46,9 @@ phone cases on a 3D model. Users can:
 - work across desktop, tablet, and mobile viewports.
 
 Everything runs in the browser. There is no backend, database, authentication,
-telemetry, or remote persistent storage. User preferences and color bank data
-are kept in `localStorage`.
+or remote persistent storage. User preferences and color bank data are kept in
+`localStorage`. Vercel Web Analytics (`@vercel/analytics`) is the only approved
+usage-analytics integration and is rendered once in the root layout.
 
 **License:** Apache License 2.0 (see `LICENSE`). See Section 10 before adding
 assets, fonts, dependencies, or documentation.
@@ -590,9 +591,12 @@ treat the namespaces as organizational boundaries, not as forbidden files.
   localStorage). Parse and validate before use; fail gracefully with a
   translated toast rather than throwing uncaught errors. Continue using
   try/catch around storage and clipboard/browser APIs that can be unavailable.
-- **No secrets, analytics, or network calls** should be added without explicit
-  maintainer approval. The app is offline-capable after load and must remain
-  privacy-respecting.
+- **No secrets or unapproved analytics/network calls:** Vercel Web Analytics
+  (`@vercel/analytics`, rendered once in `src/app/layout.tsx`) is the only
+  approved analytics integration. Do not add other trackers, custom analytics
+  events containing user artwork/project data, or remote network calls without
+  explicit maintainer approval. The studio otherwise works offline after load
+  and must remain privacy-respecting.
 - **Keep scope tight:** prefer small, focused changes consistent with existing
   patterns over new abstractions or dependencies.
 
@@ -776,7 +780,10 @@ Run the app (`npm run dev`) and verify affected flows:
 ## 11. Security and Privacy Expectations
 
 - The app is fully client-side; keep it that way unless a maintainer approves a
-  backend design. No tracking, fingerprinting, or third-party analytics.
+  backend design. Vercel Web Analytics via `@vercel/analytics` (mounted once in
+  `src/app/layout.tsx`) is the only approved analytics integration. Do not add
+  other tracking, fingerprinting, or third-party analytics, and never send user
+  artwork, uploaded images, project files, or personal data to analytics.
 - Treat project files, image uploads/data URLs, sticker SVGs, and
   `localStorage` values as untrusted input. Validate shape, types, sizes, and
   allowed values; fail with localized errors.
@@ -802,8 +809,8 @@ Run the app (`npm run dev`) and verify affected flows:
 - Do not use real manufacturer logos/branding or incompatible-license assets.
 - Do not remove the license field, `LICENSE`, or disclaimer while refactoring
   docs.
-- Do not add telemetry, remote APIs, auth, or a database without maintainer
-  approval.
+- Do not add other telemetry, analytics, remote APIs, auth, or a database
+  without maintainer approval.
 - Do not claim verification you did not perform.
 
 ---
@@ -855,8 +862,8 @@ A change is ready when:
    themes and responsive breakpoints for UI changes.
 5. Affected README files (English default + translations) are updated, and the
    license/disclaimer remain intact.
-6. No license-incompatible assets, trademarks/logos, telemetry, or untrusted
-   input handling gaps were introduced.
+6. No license-incompatible assets, trademarks/logos, unapproved telemetry, or
+   untrusted input handling gaps were introduced.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
