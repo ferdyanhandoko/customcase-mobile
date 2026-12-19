@@ -196,6 +196,21 @@ export const ko: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "컴팩트 폴더블",
   "scene.model.galaxy-z-fold5.description":
     "Galaxy Z Fold5 접힌 상태(154.9 × 67.1 × 13.4 mm) 기반: 왼쪽 상단에 세로형 알약 모양 카메라 모듈이 있는 두꺼운 바디.",
+  "scene.model.xiaomi-14.tagline": "컴팩트 라이카 트리플 카메라",
+  "scene.model.xiaomi-14.description":
+    "Xiaomi 14(152.8 × 71.5 × 8.2mm) 기반: 왼쪽 상단의 사각 카메라 아일랜드에 세 개의 렌즈와 플래시 배치.",
+  "scene.model.xiaomi-14-ultra.tagline": "원형 라이카 쿼드 카메라",
+  "scene.model.xiaomi-14-ultra.description":
+    "Xiaomi 14 Ultra(161.4 × 75.3 × 9.2mm) 기반: 네 개의 렌즈가 들어간 대형 원형 카메라 모듈.",
+  "scene.model.redmi-note-13-pro-5g.tagline": "200MP 가성비 인기 모델",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Redmi Note 13 Pro 5G(161.15 × 74.24 × 7.98mm) 기반: 200MP 메인 렌즈, 초광각, 매크로, 플래시가 있는 사각 카메라 아일랜드.",
+  "scene.model.galaxy-s24.tagline": "컴팩트 Galaxy 플래그십",
+  "scene.model.galaxy-s24.description":
+    "Galaxy S24(147 × 70.6 × 7.6mm) 기반: 평평한 프레임에 세로로 배열된 세 개의 카메라 링과 플래시.",
+  "scene.model.galaxy-a55.tagline": "인기 Galaxy A 시리즈",
+  "scene.model.galaxy-a55.description":
+    "Galaxy A55(161.1 × 77.4 × 8.2mm) 기반: 세 개의 분리된 세로 렌즈와 LED 플래시, 평평한 측면.",
   "scene.variant.slim.name": "슬림 매트",
   "scene.variant.slim.tagline": "가볍고 지문이 덜 남음",
   "scene.variant.slim.description":

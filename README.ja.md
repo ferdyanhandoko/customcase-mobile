@@ -116,8 +116,13 @@ npm run dev
 | Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79.0 × 162.3 × 8.6 | Samsung 公式仕様；角丸半径 ≈ 6 mm；カメラ配置は公式レンダーから測定 |
 | Pixel 8 Pro | Google Pixel 8 Pro | 76.5 × 162.6 × 8.8 | Google Store 仕様；ビゾーとレンズは公式レンダーから測定 |
 | Galaxy Z Fold5 | Samsung Galaxy Z Fold5（折りたたみ時） | 67.1 × 154.9 × 13.4 | Samsung 公式仕様；カメラ配置は公式レンダーから推定 |
+| Xiaomi 14 | Xiaomi 14 | 71.5 × 152.8 × 8.2 | Xiaomi 公式仕様；カメラ配置は公式レンダーから推定 |
+| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75.3 × 161.4 × 9.2 | Xiaomi 公式仕様；カメラ配置は公式レンダーから推定 |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74.24 × 161.15 × 7.98 | Xiaomi 公式仕様；カメラ配置は公式レンダーから推定 |
+| Galaxy S24 | Samsung Galaxy S24 | 70.6 × 147.0 × 7.6 | Samsung 公式仕様；カメラ配置は公式レンダーから推定 |
+| Galaxy A55 | Samsung Galaxy A55 | 77.4 × 161.1 × 8.2 | Samsung 公式仕様；カメラ配置は公式レンダーから推定 |
 
-注：公式の寸法図に公開されていないカメラ位置（Pixel 8 Pro、Galaxy Z Fold5、
+注：公式の寸法図に公開されていないカメラ位置（Pixel 8 Pro、Galaxy Z Fold5、Xiaomi 14、Xiaomi 14 Ultra、Redmi Note 13 Pro 5G、Galaxy S24、Galaxy A55、
 S24 Ultra の一部レイアウト）は、公式レンダーから測定した推定値であり、メーカー
 公式の数値ではありません。
 

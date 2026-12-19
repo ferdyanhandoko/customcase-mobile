@@ -30,8 +30,8 @@ phone cases on a 3D model. Users can:
   line, rectangle, ellipse, symmetry);
 - add and manipulate image/text layers directly on the 3D case or in a 2D
   print-area editor;
-- choose a phone model (6 real-device profiles) and a case material variant
-  (5 variants);
+- choose a phone model (11 real-device profiles across Apple, Samsung, Xiaomi,
+  Redmi and Google) and a case material variant (5 variants);
 - export a flattened design PNG or a 3D viewport render PNG;
 - save/load projects as JSON (versioned, `version: 1`);
 - use the interface in 10 languages, with English as the default;
@@ -156,7 +156,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── case-geometry.ts  # Builds Three.js BufferGeometries from CaseSpec
         ├── outline.ts        # Phone/case outline math, rounded corners, cutouts
         ├── case-variants.ts  # Case material/geometry variants and palettes
-        ├── phone-models.ts   # Six real-device profiles + silhouettes
+        ├── phone-models.ts   # Real-device profiles (11 models) + silhouettes
         ├── layer-transform.ts# Gizmo/layer/panel coordinate transforms
         ├── text-metrics.ts   # Text layer measurement and bounding boxes
         ├── textures.ts       # Procedural leather roughness texture
@@ -277,9 +277,11 @@ Key behaviors to preserve:
 - Geometry is computed in **millimeters**, using real phone dimensions, and
   converted to scene units with `SCENE_PER_MM = 1 / 35` (`toScene(mm)` in
   `src/lib/constants.ts`). Keep physical parameters in mm.
-- `src/lib/phone-models.ts` holds six device profiles:
+- `src/lib/phone-models.ts` holds 11 device profiles:
   `iphone-15-pro`, `iphone-15-pro-max`, `iphone-15`, `galaxy-s24-ultra`,
-  `pixel-8-pro`, `galaxy-z-fold5`. Each includes body dimensions, corner
+  `pixel-8-pro`, `galaxy-z-fold5`, `xiaomi-14`, `xiaomi-14-ultra`,
+  `redmi-note-13-pro-5g`, `galaxy-s24`, `galaxy-a55`. Each includes body
+  dimensions, corner
   type (`radius` or `profile` points), camera spec/cutouts, buttons, port,
   speakers, front glass info, colors, and a silhouette generated from the
   outline. `getPhoneModel()` falls back to the first model.

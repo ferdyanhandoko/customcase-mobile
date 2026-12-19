@@ -17,6 +17,16 @@ import { buildPhoneOutline, cutoutLoops } from "./outline";
  *   diukur dari render resmi (≈ 9.2 mm), visor & jendela kamera diukur dari render.
  * - Galaxy Z Fold5 (terlipat): Samsung specs (154.9 × 67.1 × 13.4 mm);
  *   tata letak kamera diperkirakan dari render resmi.
+ * - Xiaomi 14: Xiaomi official specs (152.8 × 71.5 × 8.2 mm); tata letak
+ *   kamera diperkirakan dari render resmi.
+ * - Xiaomi 14 Ultra: Xiaomi official specs (161.4 × 75.3 × 9.2 mm); tata letak
+ *   kamera diperkirakan dari render resmi.
+ * - Redmi Note 13 Pro 5G: Xiaomi official specs
+ *   (161.15 × 74.24 × 7.98 mm); tata letak kamera diperkirakan dari render resmi.
+ * - Galaxy S24: Samsung official specs (147.0 × 70.6 × 7.6 mm); tata letak
+ *   kamera diperkirakan dari render resmi.
+ * - Galaxy A55: Samsung official specs (161.1 × 77.4 × 8.2 mm); tata letak
+ *   kamera diperkirakan dari render resmi.
  */
 
 const IPHONE_PRO_CORNER: CornerKind = {
@@ -455,6 +465,326 @@ const galaxyZFold5: PhoneModel = {
   silhouette: "",
 };
 
+/* ------------------------------- Xiaomi 14 --------------------------------- */
+
+const WX14 = 71.5;
+const HX14 = 152.8;
+const X14_MODULE_LEFT = 4.4;
+const X14_MODULE_TOP = 4.4;
+const X14_MODULE_SIZE = 39.0;
+const X14_CENTER_LEFT = X14_MODULE_LEFT + X14_MODULE_SIZE / 2;
+const X14_CENTER_TOP = X14_MODULE_TOP + X14_MODULE_SIZE / 2;
+const x14Main = tl(WX14, HX14, X14_CENTER_LEFT - 9.0, X14_CENTER_TOP - 9.0);
+const x14Tele = tl(WX14, HX14, X14_CENTER_LEFT - 9.0, X14_CENTER_TOP + 9.0);
+const x14Ultra = tl(WX14, HX14, X14_CENTER_LEFT + 9.0, X14_CENTER_TOP + 9.0);
+const x14Flash = tl(WX14, HX14, X14_CENTER_LEFT + 9.2, X14_CENTER_TOP - 9.2);
+
+const xiaomi14: PhoneModel = {
+  id: "xiaomi-14",
+  name: "Xiaomi 14",
+  taglineKey: "scene.model.xiaomi-14.tagline",
+  descriptionKey: "scene.model.xiaomi-14.description",
+  reference: "Xiaomi official specs: 152.8 × 71.5 × 8.2 mm; camera layout estimated from official renders",
+  body: {
+    width: WX14,
+    height: HX14,
+    depth: 8.2,
+    corner: { type: "radius", radius: 9.5 },
+  },
+  camera: {
+    kind: "island",
+    base: {
+      x: tl(WX14, HX14, X14_CENTER_LEFT, X14_CENTER_TOP).x,
+      y: tl(WX14, HX14, X14_CENTER_LEFT, X14_CENTER_TOP).y,
+      width: X14_MODULE_SIZE,
+      height: X14_MODULE_SIZE,
+      radius: 10.6,
+      depth: 3.0,
+      material: "glass",
+    },
+    lenses: [
+      { x: x14Main.x, y: x14Main.y, r: 7.5, glassR: 5.7, type: "wide", height: 1.8 },
+      { x: x14Tele.x, y: x14Tele.y, r: 6.6, glassR: 4.9, type: "tele", height: 1.5 },
+      { x: x14Ultra.x, y: x14Ultra.y, r: 6.6, glassR: 4.9, type: "ultrawide", height: 1.5 },
+    ],
+    flash: { x: x14Flash.x, y: x14Flash.y, r: 3.7, height: 0.4 },
+    cutouts: [
+      {
+        x: tl(WX14, HX14, X14_CENTER_LEFT, X14_CENTER_TOP).x,
+        y: tl(WX14, HX14, X14_CENTER_LEFT, X14_CENTER_TOP).y,
+        width: X14_MODULE_SIZE + 0.9,
+        height: X14_MODULE_SIZE + 0.9,
+        radius: 11.05,
+      },
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 43.0, length: 18.0, kind: "volume" },
+    { side: "right", fromTop: 67.0, length: 10.0, kind: "power" },
+  ],
+  port: { width: 12.5, height: 6.8 },
+  speakers: [{ x: 18.0, width: 8.0, height: 2.8 }],
+  front: {
+    glassInset: 1.2,
+    cutout: "punch",
+    cutoutWidth: 4.4,
+    cutoutHeight: 4.4,
+    cutoutRadius: 2.2,
+    cutoutFromTop: 9.5,
+  },
+  colors: { frame: "#c3c6cd", back: "#e6e7ea" },
+  silhouette: "",
+};
+
+/* ---------------------------- Xiaomi 14 Ultra ------------------------------ */
+
+const WX14U = 75.3;
+const HX14U = 161.4;
+const X14U_CENTER_TOP = 44.0;
+const X14U_MODULE_R = 29.0;
+const X14U_CENTER = tl(WX14U, HX14U, WX14U / 2, X14U_CENTER_TOP);
+const x14uTL = tl(WX14U, HX14U, WX14U / 2 - 12.0, X14U_CENTER_TOP - 11.5);
+const x14uTR = tl(WX14U, HX14U, WX14U / 2 + 12.0, X14U_CENTER_TOP - 11.5);
+const x14uBL = tl(WX14U, HX14U, WX14U / 2 - 12.0, X14U_CENTER_TOP + 11.5);
+const x14uBR = tl(WX14U, HX14U, WX14U / 2 + 12.0, X14U_CENTER_TOP + 11.5);
+const x14uFlash = tl(WX14U, HX14U, WX14U / 2, X14U_CENTER_TOP - 22.0);
+
+const xiaomi14Ultra: PhoneModel = {
+  id: "xiaomi-14-ultra",
+  name: "Xiaomi 14 Ultra",
+  taglineKey: "scene.model.xiaomi-14-ultra.tagline",
+  descriptionKey: "scene.model.xiaomi-14-ultra.description",
+  reference: "Xiaomi official specs: 161.4 × 75.3 × 9.2 mm; camera layout estimated from official renders",
+  body: {
+    width: WX14U,
+    height: HX14U,
+    depth: 9.2,
+    corner: { type: "radius", radius: 10.5 },
+  },
+  camera: {
+    kind: "island",
+    base: {
+      x: X14U_CENTER.x,
+      y: X14U_CENTER.y,
+      width: X14U_MODULE_R * 2,
+      height: X14U_MODULE_R * 2,
+      radius: X14U_MODULE_R,
+      depth: 4.0,
+      material: "glass",
+    },
+    lenses: [
+      { x: x14uTL.x, y: x14uTL.y, r: 9.2, glassR: 6.6, type: "ultrawide", height: 1.8 },
+      { x: x14uTR.x, y: x14uTR.y, r: 9.2, glassR: 6.6, type: "wide", height: 1.8 },
+      { x: x14uBL.x, y: x14uBL.y, r: 9.2, glassR: 6.6, type: "tele", height: 1.8 },
+      { x: x14uBR.x, y: x14uBR.y, r: 9.2, glassR: 6.6, type: "tele", height: 1.8 },
+    ],
+    flash: { x: x14uFlash.x, y: x14uFlash.y, r: 2.2, height: 0.35 },
+    cutouts: [circleCutout(X14U_CENTER.x, X14U_CENTER.y, X14U_MODULE_R + 0.45)],
+  },
+  buttons: [
+    { side: "right", fromTop: 52.0, length: 20.0, kind: "volume" },
+    { side: "right", fromTop: 79.0, length: 11.0, kind: "power" },
+  ],
+  port: { width: 13.0, height: 7.0 },
+  speakers: [{ x: 19.0, width: 8.0, height: 2.8 }],
+  front: {
+    glassInset: 1.2,
+    cutout: "punch",
+    cutoutWidth: 4.4,
+    cutoutHeight: 4.4,
+    cutoutRadius: 2.2,
+    cutoutFromTop: 9.5,
+  },
+  colors: { frame: "#a9b0ba", back: "#3b4350" },
+  silhouette: "",
+};
+
+/* --------------------- Redmi Note 13 Pro 5G (global) ---------------------- */
+
+const WRN13P = 74.24;
+const HRN13P = 161.15;
+const RN13P_MODULE_LEFT = 4.2;
+const RN13P_MODULE_TOP = 6.0;
+const RN13P_MODULE_SIZE = 36.0;
+const RN13P_CENTER_LEFT = RN13P_MODULE_LEFT + RN13P_MODULE_SIZE / 2;
+const RN13P_CENTER_TOP = RN13P_MODULE_TOP + RN13P_MODULE_SIZE / 2;
+const rn13pCenter = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT, RN13P_CENTER_TOP);
+const rn13pMain = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT - 8.7, RN13P_CENTER_TOP - 8.6);
+const rn13pUltra = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT - 8.7, RN13P_CENTER_TOP + 8.6);
+const rn13pMacro = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT + 8.4, RN13P_CENTER_TOP - 8.6);
+const rn13pFlash = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT + 8.4, RN13P_CENTER_TOP + 8.6);
+
+const redmiNote13Pro5G: PhoneModel = {
+  id: "redmi-note-13-pro-5g",
+  name: "Redmi Note 13 Pro 5G",
+  taglineKey: "scene.model.redmi-note-13-pro-5g.tagline",
+  descriptionKey: "scene.model.redmi-note-13-pro-5g.description",
+  reference: "Xiaomi official specs: 161.15 × 74.24 × 7.98 mm; camera layout estimated from official renders",
+  body: {
+    width: WRN13P,
+    height: HRN13P,
+    depth: 7.98,
+    corner: { type: "radius", radius: 9.0 },
+  },
+  camera: {
+    kind: "island",
+    base: {
+      x: rn13pCenter.x,
+      y: rn13pCenter.y,
+      width: RN13P_MODULE_SIZE,
+      height: RN13P_MODULE_SIZE,
+      radius: 7.5,
+      depth: 2.3,
+      material: "body",
+    },
+    lenses: [
+      { x: rn13pMain.x, y: rn13pMain.y, r: 8.0, glassR: 5.9, type: "wide", height: 1.8 },
+      { x: rn13pUltra.x, y: rn13pUltra.y, r: 7.2, glassR: 5.2, type: "ultrawide", height: 1.5 },
+      { x: rn13pMacro.x, y: rn13pMacro.y, r: 4.0, glassR: 2.9, type: "tele", height: 0.9 },
+    ],
+    flash: { x: rn13pFlash.x, y: rn13pFlash.y, r: 3.2, height: 0.4 },
+    cutouts: [
+      {
+        x: rn13pCenter.x,
+        y: rn13pCenter.y,
+        width: RN13P_MODULE_SIZE + 0.9,
+        height: RN13P_MODULE_SIZE + 0.9,
+        radius: 7.95,
+      },
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 52.0, length: 20.0, kind: "volume" },
+    { side: "right", fromTop: 77.0, length: 11.0, kind: "power" },
+  ],
+  port: { width: 12.5, height: 6.8 },
+  speakers: [{ x: 18.5, width: 8.0, height: 2.6 }],
+  front: {
+    glassInset: 1.1,
+    cutout: "punch",
+    cutoutWidth: 4.0,
+    cutoutHeight: 4.0,
+    cutoutRadius: 2.0,
+    cutoutFromTop: 9.2,
+  },
+  colors: { frame: "#aaa8bb", back: "#b7add6" },
+  silhouette: "",
+};
+
+/* ---------------------------- Samsung Galaxy S24 --------------------------- */
+
+const WS24 = 70.6;
+const HS24 = 147.0;
+const S24_BASE_RING = 7.4;
+const S24_BASE_GLASS = 5.0;
+const s24SmallX = 16.6;
+const s24SmallTop = tl(WS24, HS24, s24SmallX, 16.8);
+const s24SmallMid = tl(WS24, HS24, s24SmallX, 37.8);
+const s24SmallLow = tl(WS24, HS24, s24SmallX, 58.8);
+const s24SmallFlash = tl(WS24, HS24, 28.8, 17.2);
+
+const galaxyS24: PhoneModel = {
+  id: "galaxy-s24",
+  name: "Galaxy S24",
+  taglineKey: "scene.model.galaxy-s24.tagline",
+  descriptionKey: "scene.model.galaxy-s24.description",
+  reference: "Samsung official specs: 147.0 × 70.6 × 7.6 mm; camera layout estimated from official renders",
+  body: {
+    width: WS24,
+    height: HS24,
+    depth: 7.6,
+    corner: { type: "radius", radius: 6.5 },
+  },
+  camera: {
+    kind: "rings",
+    lenses: [
+      { x: s24SmallTop.x, y: s24SmallTop.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "ultrawide", height: 1.6 },
+      { x: s24SmallMid.x, y: s24SmallMid.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "wide", height: 1.6 },
+      { x: s24SmallLow.x, y: s24SmallLow.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "tele", height: 1.6 },
+    ],
+    flash: { x: s24SmallFlash.x, y: s24SmallFlash.y, r: 1.9, height: 0.4 },
+    cutouts: [
+      circleCutout(s24SmallTop.x, s24SmallTop.y, S24_BASE_RING + 0.45),
+      circleCutout(s24SmallMid.x, s24SmallMid.y, S24_BASE_RING + 0.45),
+      circleCutout(s24SmallLow.x, s24SmallLow.y, S24_BASE_RING + 0.45),
+      circleCutout(s24SmallFlash.x, s24SmallFlash.y, 1.9 + 0.45),
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 31.0, length: 19.0, kind: "volume" },
+    { side: "right", fromTop: 55.0, length: 10.0, kind: "power" },
+  ],
+  port: { width: 12.5, height: 6.8 },
+  speakers: [{ x: 17.5, width: 8.0, height: 2.6 }],
+  front: {
+    glassInset: 1.0,
+    cutout: "punch",
+    cutoutWidth: 4.4,
+    cutoutHeight: 4.4,
+    cutoutRadius: 2.2,
+    cutoutFromTop: 8.5,
+  },
+  colors: { frame: "#bfc3cc", back: "#9d99d2" },
+  silhouette: "",
+};
+
+/* ---------------------------- Samsung Galaxy A55 --------------------------- */
+
+const WA55 = 77.4;
+const HA55 = 161.1;
+const A55_RING = 7.9;
+const A55_GLASS = 5.4;
+const a55X = 18.2;
+const a55Top = tl(WA55, HA55, a55X, 19.5);
+const a55Mid = tl(WA55, HA55, a55X, 42.5);
+const a55Low = tl(WA55, HA55, a55X, 65.5);
+const a55Flash = tl(WA55, HA55, 31.0, 20.0);
+
+const galaxyA55: PhoneModel = {
+  id: "galaxy-a55",
+  name: "Galaxy A55",
+  taglineKey: "scene.model.galaxy-a55.tagline",
+  descriptionKey: "scene.model.galaxy-a55.description",
+  reference: "Samsung official specs: 161.1 × 77.4 × 8.2 mm; camera layout estimated from official renders",
+  body: {
+    width: WA55,
+    height: HA55,
+    depth: 8.2,
+    corner: { type: "radius", radius: 8.5 },
+  },
+  camera: {
+    kind: "rings",
+    lenses: [
+      { x: a55Top.x, y: a55Top.y, r: A55_RING, glassR: A55_GLASS, type: "ultrawide", height: 1.7 },
+      { x: a55Mid.x, y: a55Mid.y, r: A55_RING, glassR: A55_GLASS, type: "wide", height: 1.7 },
+      { x: a55Low.x, y: a55Low.y, r: A55_RING, glassR: A55_GLASS, type: "tele", height: 1.7 },
+    ],
+    flash: { x: a55Flash.x, y: a55Flash.y, r: 1.9, height: 0.4 },
+    cutouts: [
+      circleCutout(a55Top.x, a55Top.y, A55_RING + 0.45),
+      circleCutout(a55Mid.x, a55Mid.y, A55_RING + 0.45),
+      circleCutout(a55Low.x, a55Low.y, A55_RING + 0.45),
+      circleCutout(a55Flash.x, a55Flash.y, 1.9 + 0.45),
+    ],
+  },
+  buttons: [
+    { side: "right", fromTop: 49.0, length: 20.0, kind: "volume" },
+    { side: "right", fromTop: 76.0, length: 10.0, kind: "power" },
+  ],
+  port: { width: 12.5, height: 6.8 },
+  speakers: [{ x: 18.5, width: 8.0, height: 2.6 }],
+  front: {
+    glassInset: 1.1,
+    cutout: "punch",
+    cutoutWidth: 4.0,
+    cutoutHeight: 4.0,
+    cutoutRadius: 2.0,
+    cutoutFromTop: 8.8,
+  },
+  colors: { frame: "#c4cad2", back: "#b3c8de" },
+  silhouette: "",
+};
+
 /* ------------------------------- Siluet SVG ------------------------------- */
 
 function fmt(n: number): string {
@@ -492,6 +822,11 @@ export const PHONE_MODELS: PhoneModel[] = [
   finish(galaxyS24Ultra),
   finish(pixel8Pro),
   finish(galaxyZFold5),
+  finish(xiaomi14),
+  finish(xiaomi14Ultra),
+  finish(redmiNote13Pro5G),
+  finish(galaxyS24),
+  finish(galaxyA55),
 ];
 
 export function getPhoneModel(id: string): PhoneModel {

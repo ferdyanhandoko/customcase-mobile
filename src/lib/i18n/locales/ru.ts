@@ -204,6 +204,21 @@ export const ru: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "Компактный складной",
   "scene.model.galaxy-z-fold5.description":
     "На основе Galaxy Z Fold5 в сложенном виде (154,9 × 67,1 × 13,4 мм): толстый корпус с вертикальным модулем камер в форме капсулы слева вверху.",
+  "scene.model.xiaomi-14.tagline": "Компактная тройная камера Leica",
+  "scene.model.xiaomi-14.description":
+    "Основан на Xiaomi 14 (152,8 × 71,5 × 8,2 мм): квадратный блок камеры сверху слева с тремя объективами и вспышкой.",
+  "scene.model.xiaomi-14-ultra.tagline": "Круглая камера Leica с четырьмя объективами",
+  "scene.model.xiaomi-14-ultra.description":
+    "Основан на Xiaomi 14 Ultra (161,4 × 75,3 × 9,2 мм): большой круглый модуль камеры с четырьмя объективами в стиле Leica.",
+  "scene.model.redmi-note-13-pro-5g.tagline": "Народный 200-Мп камерофон",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Основан на Redmi Note 13 Pro 5G (161,15 × 74,24 × 7,98 мм): квадратный блок с 200-Мп основным объективом, ультраширокоугольным, макро и вспышкой.",
+  "scene.model.galaxy-s24.tagline": "Компактный флагман Galaxy",
+  "scene.model.galaxy-s24.description":
+    "Основан на Galaxy S24 (147 × 70,6 × 7,6 мм): плоская рамка с тремя вертикальными кольцами камеры и вспышкой.",
+  "scene.model.galaxy-a55.tagline": "Популярная серия Galaxy A",
+  "scene.model.galaxy-a55.description":
+    "Основан на Galaxy A55 (161,1 × 77,4 × 8,2 мм): три отдельных вертикальных объектива со светодиодной вспышкой и плоскими гранями.",
   "scene.variant.slim.name": "Slim Matte",
   "scene.variant.slim.tagline": "Лёгкий и без отпечатков",
   "scene.variant.slim.description":

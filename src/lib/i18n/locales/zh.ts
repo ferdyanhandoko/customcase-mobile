@@ -196,6 +196,21 @@ export const zh: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "紧凑折叠",
   "scene.model.galaxy-z-fold5.description":
     "基于折叠状态的 Galaxy Z Fold5（154.9 × 67.1 × 13.4 mm）：厚实机身，左上角为垂直胶囊形相机模组。",
+  "scene.model.xiaomi-14.tagline": "紧凑徕卡三摄",
+  "scene.model.xiaomi-14.description":
+    "基于 Xiaomi 14（152.8 × 71.5 × 8.2 mm）：左上角方形相机岛，配备三枚镜头和闪光灯。",
+  "scene.model.xiaomi-14-ultra.tagline": "圆形徕卡四摄",
+  "scene.model.xiaomi-14-ultra.description":
+    "基于 Xiaomi 14 Ultra（161.4 × 75.3 × 9.2 mm）：大型圆形相机模组，内含四枚镜头，徕卡风格。",
+  "scene.model.redmi-note-13-pro-5g.tagline": "200MP 热门性价比款",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "基于 Redmi Note 13 Pro 5G（161.15 × 74.24 × 7.98 mm）：方形相机岛，包含 200MP 主摄、超广角、微距和闪光灯。",
+  "scene.model.galaxy-s24.tagline": "紧凑型 Galaxy 旗舰",
+  "scene.model.galaxy-s24.description":
+    "基于 Galaxy S24（147 × 70.6 × 7.6 mm）：平直边框，三枚竖向排列的相机环和闪光灯。",
+  "scene.model.galaxy-a55.tagline": "热门 Galaxy A 系列",
+  "scene.model.galaxy-a55.description":
+    "基于 Galaxy A55（161.1 × 77.4 × 8.2 mm）：三枚独立竖向镜头、LED 闪光灯和平直侧边。",
   "scene.variant.slim.name": "纤薄哑光",
   "scene.variant.slim.tagline": "轻盈防指纹",
   "scene.variant.slim.description":

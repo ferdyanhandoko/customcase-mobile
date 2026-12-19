@@ -202,6 +202,21 @@ export const fr: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "Pliable compact",
   "scene.model.galaxy-z-fold5.description":
     "Basé sur Galaxy Z Fold5 plié (154,9 × 67,1 × 13,4 mm) : corps épais avec module photo vertical en forme de pilule en haut à gauche.",
+  "scene.model.xiaomi-14.tagline": "Triple capteur Leica compact",
+  "scene.model.xiaomi-14.description":
+    "Basé sur Xiaomi 14 (152,8 × 71,5 × 8,2 mm) : îlot photo carré en haut à gauche avec trois objectifs et flash.",
+  "scene.model.xiaomi-14-ultra.tagline": "Quadruple photo Leica circulaire",
+  "scene.model.xiaomi-14-ultra.description":
+    "Basé sur Xiaomi 14 Ultra (161,4 × 75,3 × 9,2 mm) : grand module photo circulaire à quatre objectifs, esprit Leica.",
+  "scene.model.redmi-note-13-pro-5g.tagline": "Chouchou des 200 MP",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Basé sur Redmi Note 13 Pro 5G (161,15 × 74,24 × 7,98 mm) : îlot carré avec capteur principal 200 MP, ultra grand-angle, macro et flash.",
+  "scene.model.galaxy-s24.tagline": "Flagship Galaxy compact",
+  "scene.model.galaxy-s24.description":
+    "Basé sur Galaxy S24 (147 × 70,6 × 7,6 mm) : châssis plat avec trois anneaux photo verticaux et flash.",
+  "scene.model.galaxy-a55.tagline": "Galaxy série A populaire",
+  "scene.model.galaxy-a55.description":
+    "Basé sur Galaxy A55 (161,1 × 77,4 × 8,2 mm) : trois objectifs verticaux séparés avec flash LED et bords plats.",
   "scene.variant.slim.name": "Slim Mat",
   "scene.variant.slim.tagline": "Légère et anti-traces",
   "scene.variant.slim.description":

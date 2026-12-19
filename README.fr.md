@@ -132,9 +132,14 @@ suivantes :
 | Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79,0 × 162,3 × 8,6 | Spécifications officielles Samsung ; rayon des angles ≈ 6 mm ; disposition des caméras mesurée sur les rendus officiels |
 | Pixel 8 Pro | Google Pixel 8 Pro | 76,5 × 162,6 × 8,8 | Spécifications Google Store ; visière et objectifs mesurés sur les rendus officiels |
 | Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (plié) | 67,1 × 154,9 × 13,4 | Spécifications officielles Samsung ; disposition des caméras estimée sur les rendus officiels |
+| Xiaomi 14 | Xiaomi 14 | 71,5 × 152,8 × 8,2 | Spécifications officielles Xiaomi ; disposition des caméras estimée sur les rendus officiels |
+| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75,3 × 161,4 × 9,2 | Spécifications officielles Xiaomi ; disposition des caméras estimée sur les rendus officiels |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74,24 × 161,15 × 7,98 | Spécifications officielles Xiaomi ; disposition des caméras estimée sur les rendus officiels |
+| Galaxy S24 | Samsung Galaxy S24 | 70,6 × 147,0 × 7,6 | Spécifications officielles Samsung ; disposition des caméras estimée sur les rendus officiels |
+| Galaxy A55 | Samsung Galaxy A55 | 77,4 × 161,1 × 8,2 | Spécifications officielles Samsung ; disposition des caméras estimée sur les rendus officiels |
 
 Remarque : les positions de caméra non publiées dans les plans dimensionnels
-officiels (Pixel 8 Pro, Galaxy Z Fold5, une partie de la disposition du S24
+officiels (Pixel 8 Pro, Galaxy Z Fold5, Xiaomi 14, Xiaomi 14 Ultra, Redmi Note 13 Pro 5G, Galaxy S24, Galaxy A55, une partie de la disposition du S24
 Ultra) sont des estimations mesurées à partir des rendus officiels, et non des
 chiffres officiels du fabricant.
 

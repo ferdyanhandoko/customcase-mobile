@@ -201,6 +201,21 @@ export const ja: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "コンパクト折りたたみ",
   "scene.model.galaxy-z-fold5.description":
     "Galaxy Z Fold5 折りたたみ時（154.9 × 67.1 × 13.4 mm）準拠：左上に縦型ピル形状のカメラモジュールを備えた厚みのあるボディ。",
+  "scene.model.xiaomi-14.tagline": "コンパクトなライカ三眼カメラ",
+  "scene.model.xiaomi-14.description":
+    "Xiaomi 14（152.8 × 71.5 × 8.2 mm）準拠：左上のスクエアなカメラアイランドに3つのレンズとフラッシュを配置。",
+  "scene.model.xiaomi-14-ultra.tagline": "円形ライカ四眼カメラ",
+  "scene.model.xiaomi-14-ultra.description":
+    "Xiaomi 14 Ultra（161.4 × 75.3 × 9.2 mm）準拠：4つのレンズを備えた大型円形カメラモジュール。",
+  "scene.model.redmi-note-13-pro-5g.tagline": "200MPのコスパ人気モデル",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Redmi Note 13 Pro 5G（161.15 × 74.24 × 7.98 mm）準拠：200MPメイン、超広角、マクロ、フラッシュを備えたスクエアなカメラアイランド。",
+  "scene.model.galaxy-s24.tagline": "コンパクトなGalaxyフラッグシップ",
+  "scene.model.galaxy-s24.description":
+    "Galaxy S24（147 × 70.6 × 7.6 mm）準拠：フラットフレームに3つの縦並びカメラリングとフラッシュ。",
+  "scene.model.galaxy-a55.tagline": "人気のGalaxy Aシリーズ",
+  "scene.model.galaxy-a55.description":
+    "Galaxy A55（161.1 × 77.4 × 8.2 mm）準拠：3つの独立した縦並びレンズとLEDフラッシュ、フラットな側面。",
   "scene.variant.slim.name": "スリムマット",
   "scene.variant.slim.tagline": "軽量＆指紋が目立ちにくい",
   "scene.variant.slim.description":

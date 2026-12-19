@@ -203,6 +203,21 @@ export const de: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "Kompaktes Foldable",
   "scene.model.galaxy-z-fold5.description":
     "Basiert auf Galaxy Z Fold5 gefaltet (154,9 × 67,1 × 13,4 mm): dicker Körper mit vertikalem, pillenförmigem Kameramodul oben links.",
+  "scene.model.xiaomi-14.tagline": "Kompakte Leica-Triple-Kamera",
+  "scene.model.xiaomi-14.description":
+    "Basiert auf Xiaomi 14 (152,8 × 71,5 × 8,2 mm): quadratische Kamerainsel oben links mit drei Linsen und Blitz.",
+  "scene.model.xiaomi-14-ultra.tagline": "Runde Leica-Quad-Kamera",
+  "scene.model.xiaomi-14-ultra.description":
+    "Basiert auf Xiaomi 14 Ultra (161,4 × 75,3 × 9,2 mm): großes rundes Kameramodul mit vier Linsen im Leica-Stil.",
+  "scene.model.redmi-note-13-pro-5g.tagline": "200-MP-Preistipp",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Basiert auf Redmi Note 13 Pro 5G (161,15 × 74,24 × 7,98 mm): quadratische Kamerainsel mit 200-MP-Hauptlinse, Ultraweitwinkel, Makro und Blitz.",
+  "scene.model.galaxy-s24.tagline": "Kompaktes Galaxy-Flaggschiff",
+  "scene.model.galaxy-s24.description":
+    "Basiert auf Galaxy S24 (147 × 70,6 × 7,6 mm): flacher Rahmen mit drei vertikalen Kameraringen und Blitz.",
+  "scene.model.galaxy-a55.tagline": "Beliebte Galaxy-A-Serie",
+  "scene.model.galaxy-a55.description":
+    "Basiert auf Galaxy A55 (161,1 × 77,4 × 8,2 mm): drei einzelne vertikale Linsen mit LED-Blitz und flachen Seiten.",
   "scene.variant.slim.name": "Slim Matt",
   "scene.variant.slim.tagline": "Leicht & fingerabdruckfrei",
   "scene.variant.slim.description":

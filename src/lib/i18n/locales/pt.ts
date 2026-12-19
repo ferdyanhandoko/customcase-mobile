@@ -199,6 +199,21 @@ export const pt: Record<TranslationKey, string> = {
   "scene.model.galaxy-z-fold5.tagline": "Dobrável compacto",
   "scene.model.galaxy-z-fold5.description":
     "Baseado no Galaxy Z Fold5 dobrado (154,9 × 67,1 × 13,4 mm): corpo espesso com módulo de câmera vertical em formato de pílula no canto superior esquerdo.",
+  "scene.model.xiaomi-14.tagline": "Tripla câmera Leica compacta",
+  "scene.model.xiaomi-14.description":
+    "Baseado no Xiaomi 14 (152,8 × 71,5 × 8,2 mm): ilha de câmera quadrada no canto superior esquerdo com três lentes e flash.",
+  "scene.model.xiaomi-14-ultra.tagline": "Quádrupla câmera Leica circular",
+  "scene.model.xiaomi-14-ultra.description":
+    "Baseado no Xiaomi 14 Ultra (161,4 × 75,3 × 9,2 mm): grande módulo circular com quatro lentes e visual Leica.",
+  "scene.model.redmi-note-13-pro-5g.tagline": "Favorito de 200 MP",
+  "scene.model.redmi-note-13-pro-5g.description":
+    "Baseado no Redmi Note 13 Pro 5G (161,15 × 74,24 × 7,98 mm): ilha quadrada com lente principal de 200 MP, ultra wide, macro e flash.",
+  "scene.model.galaxy-s24.tagline": "Galaxy flagship compacto",
+  "scene.model.galaxy-s24.description":
+    "Baseado no Galaxy S24 (147 × 70,6 × 7,6 mm): estrutura plana com três anéis de câmera verticais e flash.",
+  "scene.model.galaxy-a55.tagline": "Galaxy série A popular",
+  "scene.model.galaxy-a55.description":
+    "Baseado no Galaxy A55 (161,1 × 77,4 × 8,2 mm): três lentes verticais separadas com flash LED e laterais planas.",
   "scene.variant.slim.name": "Slim Fosco",
   "scene.variant.slim.tagline": "Leve e sem marcas de dedo",
   "scene.variant.slim.description":

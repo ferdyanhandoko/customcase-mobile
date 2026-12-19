@@ -31,6 +31,21 @@ export const sceneDict: NamespaceDict = {
     "scene.model.galaxy-z-fold5.tagline": "Lipatan ringkas",
     "scene.model.galaxy-z-fold5.description":
       "Referensi Galaxy Z Fold5 terlipat (154,9 × 67,1 × 13,4 mm): bodi tebal dengan modul kamera pil vertikal di kiri atas.",
+    "scene.model.xiaomi-14.tagline": "Triple kamera Leica ringkas",
+    "scene.model.xiaomi-14.description":
+      "Referensi Xiaomi 14 (152,8 × 71,5 × 8,2 mm): pulau kamera persegi di kiri atas dengan tiga lensa dan flash.",
+    "scene.model.xiaomi-14-ultra.tagline": "Quad kamera Leica melingkar",
+    "scene.model.xiaomi-14-ultra.description":
+      "Referensi Xiaomi 14 Ultra (161,4 × 75,3 × 9,2 mm): modul kamera bundar besar dengan empat lensa bernuansa Leica.",
+    "scene.model.redmi-note-13-pro-5g.tagline": "Favorit 200 MP",
+    "scene.model.redmi-note-13-pro-5g.description":
+      "Referensi Redmi Note 13 Pro 5G (161,15 × 74,24 × 7,98 mm): pulau kamera persegi dengan lensa utama 200 MP, ultra-wide, makro, dan flash.",
+    "scene.model.galaxy-s24.tagline": "Flagship Galaxy ringkas",
+    "scene.model.galaxy-s24.description":
+      "Referensi Galaxy S24 (147 × 70,6 × 7,6 mm): rangka datar dengan tiga cincin kamera vertikal dan flash.",
+    "scene.model.galaxy-a55.tagline": "Galaxy A-series populer",
+    "scene.model.galaxy-a55.description":
+      "Referensi Galaxy A55 (161,1 × 77,4 × 8,2 mm): tiga lensa vertikal terpisah dengan lampu kilat LED dan sisi datar.",
 
     /* Bahan casing */
     "scene.variant.slim.name": "Slim Matte",
@@ -90,6 +105,21 @@ export const sceneDict: NamespaceDict = {
     "scene.model.galaxy-z-fold5.tagline": "Compact foldable",
     "scene.model.galaxy-z-fold5.description":
       "Based on Galaxy Z Fold5 folded (154.9 × 67.1 × 13.4 mm): a thick body with a vertical pill camera module at the top left.",
+    "scene.model.xiaomi-14.tagline": "Compact Leica triple camera",
+    "scene.model.xiaomi-14.description":
+      "Based on Xiaomi 14 (152.8 × 71.5 × 8.2 mm): squared camera island on the top-left with three lenses and flash.",
+    "scene.model.xiaomi-14-ultra.tagline": "Circular Leica quad camera",
+    "scene.model.xiaomi-14-ultra.description":
+      "Based on Xiaomi 14 Ultra (161.4 × 75.3 × 9.2 mm): large circular camera module with four lenses and Leica styling.",
+    "scene.model.redmi-note-13-pro-5g.tagline": "200 MP budget favorite",
+    "scene.model.redmi-note-13-pro-5g.description":
+      "Based on Redmi Note 13 Pro 5G (161.15 × 74.24 × 7.98 mm): square camera island with a 200 MP main lens, ultra-wide, macro and flash.",
+    "scene.model.galaxy-s24.tagline": "Compact Galaxy flagship",
+    "scene.model.galaxy-s24.description":
+      "Based on Galaxy S24 (147 × 70.6 × 7.6 mm): flat frame with three vertical camera rings and flash.",
+    "scene.model.galaxy-a55.tagline": "Popular Galaxy A-series",
+    "scene.model.galaxy-a55.description":
+      "Based on Galaxy A55 (161.1 × 77.4 × 8.2 mm): three separate vertical lenses with LED flash and flat sides.",
 
     /* Case variants */
     "scene.variant.slim.name": "Slim Matte",

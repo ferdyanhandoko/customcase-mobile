@@ -125,9 +125,14 @@ dimensões dos celulares seguem as seguintes referências públicas:
 | Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79,0 × 162,3 × 8,6 | Especificações oficiais Samsung; raio do canto ≈ 6 mm; layout da câmera medido em renders oficiais |
 | Pixel 8 Pro | Google Pixel 8 Pro | 76,5 × 162,6 × 8,8 | Especificações da Google Store; visor e lentes medidos em renders oficiais |
 | Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (dobrado) | 67,1 × 154,9 × 13,4 | Especificações oficiais Samsung; layout da câmera estimado em renders oficiais |
+| Xiaomi 14 | Xiaomi 14 | 71,5 × 152,8 × 8,2 | Especificações oficiais Xiaomi; layout da câmera estimado em renders oficiais |
+| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75,3 × 161,4 × 9,2 | Especificações oficiais Xiaomi; layout da câmera estimado em renders oficiais |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74,24 × 161,15 × 7,98 | Especificações oficiais Xiaomi; layout da câmera estimado em renders oficiais |
+| Galaxy S24 | Samsung Galaxy S24 | 70,6 × 147,0 × 7,6 | Especificações oficiais Samsung; layout da câmera estimado em renders oficiais |
+| Galaxy A55 | Samsung Galaxy A55 | 77,4 × 161,1 × 8,2 | Especificações oficiais Samsung; layout da câmera estimado em renders oficiais |
 
 Observação: posições de câmera não publicadas em desenhos dimensionais oficiais
-(Pixel 8 Pro, Galaxy Z Fold5, parte do layout do S24 Ultra) são estimativas
+(Pixel 8 Pro, Galaxy Z Fold5, Xiaomi 14, Xiaomi 14 Ultra, Redmi Note 13 Pro 5G, Galaxy S24, Galaxy A55, parte do layout do S24 Ultra) são estimativas
 medidas a partir de renders oficiais, não números oficiais do fabricante.
 
 ## Scripts

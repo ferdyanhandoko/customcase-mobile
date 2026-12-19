@@ -113,8 +113,13 @@ npm run dev
 | Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79.0 × 162.3 × 8.6 | Samsung 공식 사양; 모서리 반경 ≈ 6 mm; 카메라 레이아웃은 공식 렌더에서 측정 |
 | Pixel 8 Pro | Google Pixel 8 Pro | 76.5 × 162.6 × 8.8 | Google Store 사양; 바이저 & 렌즈는 공식 렌더에서 측정 |
 | Galaxy Z Fold5 | Samsung Galaxy Z Fold5(접힌 상태) | 67.1 × 154.9 × 13.4 | Samsung 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
+| Xiaomi 14 | Xiaomi 14 | 71.5 × 152.8 × 8.2 | Xiaomi 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
+| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75.3 × 161.4 × 9.2 | Xiaomi 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74.24 × 161.15 × 7.98 | Xiaomi 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
+| Galaxy S24 | Samsung Galaxy S24 | 70.6 × 147.0 × 7.6 | Samsung 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
+| Galaxy A55 | Samsung Galaxy A55 | 77.4 × 161.1 × 8.2 | Samsung 공식 사양; 카메라 레이아웃은 공식 렌더에서 추정 |
 
-참고: 공식 치수 도면에 공개되지 않은 카메라 위치(Pixel 8 Pro, Galaxy Z Fold5,
+참고: 공식 치수 도면에 공개되지 않은 카메라 위치(Pixel 8 Pro, Galaxy Z Fold5, Xiaomi 14, Xiaomi 14 Ultra, Redmi Note 13 Pro 5G, Galaxy S24, Galaxy A55,
 S24 Ultra 레이아웃 일부)는 공식 렌더에서 측정한 추정치이며 제조사 공식 수치가
 아닙니다.
 
