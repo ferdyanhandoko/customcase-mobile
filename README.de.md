@@ -146,6 +146,7 @@ npm run dev    # Entwicklungsserver
 npm run build  # Produktions-Build
 npm run start  # Build-Ergebnis ausführen
 npm run lint   # eslint
+npm run typecheck # Typprüfung (generiert zuerst die Next.js-Routentypen)
 ```
 
 ## Mitwirken

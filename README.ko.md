@@ -132,6 +132,7 @@ npm run dev    # 개발 서버
 npm run build  # 프로덕션 빌드
 npm run start  # 빌드 결과 실행
 npm run lint   # eslint
+npm run typecheck # 타입 검사 (Next.js 라우트 타입 먼저 생성)
 ```
 
 ## 기여하기

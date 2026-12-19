@@ -139,6 +139,7 @@ npm run dev    # server pengembangan
 npm run build  # build produksi
 npm run start  # jalankan hasil build
 npm run lint   # eslint
+npm run typecheck # cek tipe (membuat tipe rute Next.js lebih dulu)
 ```
 
 ## Kontribusi

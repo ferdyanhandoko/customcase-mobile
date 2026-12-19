@@ -135,6 +135,7 @@ npm run dev    # 開発サーバー
 npm run build  # 本番ビルド
 npm run start  # ビルド結果を実行
 npm run lint   # eslint
+npm run typecheck # 型チェック（先に Next.js のルート型を生成）
 ```
 
 ## コントリビュート

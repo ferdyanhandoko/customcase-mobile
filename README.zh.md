@@ -93,6 +93,7 @@ npm run dev    # 开发服务器
 npm run build  # 生产构建
 npm run start  # 运行构建产物
 npm run lint   # eslint
+npm run typecheck # 类型检查（首先生成 Next.js 路由类型）
 ```
 
 ## 贡献

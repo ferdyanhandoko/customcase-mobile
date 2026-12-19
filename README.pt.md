@@ -144,6 +144,7 @@ npm run dev    # servidor de desenvolvimento
 npm run build  # build de produção
 npm run start  # executar o resultado do build
 npm run lint   # eslint
+npm run typecheck # verificação de tipos (gera antes os tipos de rotas do Next.js)
 ```
 
 ## Contribuindo

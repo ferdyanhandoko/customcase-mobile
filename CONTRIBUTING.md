@@ -47,15 +47,15 @@ Open <http://localhost:3000>.
 
 ### Useful Commands
 
-| Command                | Purpose                                       |
-| ---------------------- | --------------------------------------------- |
-| `npm run dev`          | Start the development server                  |
-| `npm run build`        | Create a production build                     |
-| `npm run start`        | Serve the production build                    |
-| `npm run lint`         | Run ESLint                                    |
-| `npm run format`       | Format with Prettier + Tailwind class sorting |
-| `npm run format:check` | Check formatting without writing files        |
-| `npx tsc --noEmit`     | Type-check the project                        |
+| Command                | Purpose                                               |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Start the development server                          |
+| `npm run build`        | Create a production build                             |
+| `npm run start`        | Serve the production build                            |
+| `npm run lint`         | Run ESLint                                            |
+| `npm run format`       | Format with Prettier + Tailwind class sorting         |
+| `npm run format:check` | Check formatting without writing files                |
+| `npm run typecheck`    | Generate Next.js route types, then run `tsc --noEmit` |
 
 Use npm only; `package-lock.json` is the committed lockfile. Do not commit
 generated artifacts such as `node_modules/`, `.next/`, `out/`, `build/`,
@@ -203,9 +203,12 @@ request, run:
 ```bash
 npm run format:check
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npm run build
 ```
+
+`npm run typecheck` runs `next typegen` before `tsc --noEmit` so generated
+route helpers (`LayoutProps`, `PageProps`) exist on a fresh checkout.
 
 If `format:check` reports issues, run `npm run format` and re-check.
 

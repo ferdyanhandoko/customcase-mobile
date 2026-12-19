@@ -146,6 +146,7 @@ npm run dev    # сервер разработки
 npm run build  # производственная сборка
 npm run start  # запуск результата сборки
 npm run lint   # eslint
+npm run typecheck # проверка типов (сначала генерирует типы маршрутов Next.js)
 ```
 
 ## Участие в проекте

@@ -139,6 +139,7 @@ npm run dev    # development server
 npm run build  # production build
 npm run start  # run the build output
 npm run lint   # eslint
+npm run typecheck # type-check (generates Next.js route types first)
 ```
 
 ## Contributing

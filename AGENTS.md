@@ -97,15 +97,15 @@ Open <http://localhost:3000>.
 
 ### Commands
 
-| Command                | Purpose                                                                           |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `npm run dev`          | Start the Next.js development server                                              |
-| `npm run build`        | Create a production build                                                         |
-| `npm run start`        | Serve the production build                                                        |
-| `npm run lint`         | Run ESLint                                                                        |
-| `npm run format`       | Format the repository with Prettier + Tailwind class sorting                      |
-| `npm run format:check` | Verify Prettier formatting without writing changes                                |
-| `npx tsc --noEmit`     | Type-check without emitting files (do this even though there is no script for it) |
+| Command                | Purpose                                                               |
+| ---------------------- | --------------------------------------------------------------------- |
+| `npm run dev`          | Start the Next.js development server                                  |
+| `npm run build`        | Create a production build                                             |
+| `npm run start`        | Serve the production build                                            |
+| `npm run lint`         | Run ESLint                                                            |
+| `npm run format`       | Format the repository with Prettier + Tailwind class sorting          |
+| `npm run format:check` | Verify Prettier formatting without writing changes                    |
+| `npm run typecheck`    | Generate Next.js route types (`next typegen`) then run `tsc --noEmit` |
 
 Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 `*.tsbuildinfo`, or `next-env.d.ts`; they are ignored by git.
@@ -421,7 +421,7 @@ rendering, viewport setup, or gizmo visibility.
 2. Add the same key to all eight files in `src/lib/i18n/locales/*.ts`.
 3. Update the component to call `t("namespace.key")`; avoid dynamic key
    construction that hides missing keys from TypeScript.
-4. Run `npx tsc --noEmit` to confirm key completeness.
+4. Run `npm run typecheck` to confirm key completeness.
 
 **Adding a new locale:** update `Locale` in `src/lib/types.ts`, add the entry
 to `LANGUAGES` (with native label, English name, and HTML lang), create the
@@ -607,9 +607,14 @@ run:
 ```bash
 npm run format:check
 npm run lint
-npx tsc --noEmit
+npm run typecheck
 npm run build
 ```
+
+`npm run typecheck` runs `next typegen` first so generated route helpers such as
+`LayoutProps<"/">` and `PageProps` exist on a fresh checkout. If you run
+`tsc --noEmit` directly without `.next/types` generated, TypeScript will fail
+with errors like `Cannot find name 'LayoutProps'`.
 
 If `format:check` fails, run `npm run format` and re-check before finishing.
 
@@ -767,6 +772,10 @@ ssr: false })` boundary in `page.tsx`.
 - **Missing translation key:** `TranslationKey` is derived from English base
   dictionaries; add keys to `dict-*.ts` first, then all locale files. Check the
   dev console warning from `t()`.
+- **`Cannot find name 'LayoutProps'` or `'PageProps'` on a fresh checkout:**
+  Next.js generates these global route types during `next dev`, `next build`,
+  or `next typegen`. Run `npm run typecheck` (which runs `next typegen` first)
+  instead of calling `tsc --noEmit` directly.
 - **`next dev` re-adds the rules block to `AGENTS.md`:** expected. Commit the
   block with your changes rather than deleting it.
 - **Tailwind class not generated:** confirm it uses tokens defined in
