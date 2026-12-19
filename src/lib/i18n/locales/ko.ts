@@ -133,6 +133,7 @@ export const ko: Record<TranslationKey, string> = {
   "tools.project.badFormat": "올바르지 않은 프로젝트 형식입니다.",
 
   "panels.layers.title": "레이어",
+  "panels.layers.paint": "페인트",
   "panels.layers.empty": "아직 이미지나 텍스트가 없습니다.",
   "panels.layers.emptyHint": "상단 툴바의 이미지/텍스트 버튼 또는 스티커 패널에서 추가하세요.",
   "panels.layers.rename": "레이어 이름 변경",

@@ -40,7 +40,7 @@ phone cases on a 3D model. Users can:
 - choose a phone model (11 real-device profiles across Apple, Samsung, Xiaomi,
   Redmi and Google) and a case material variant (5 variants);
 - export a flattened design PNG or a 3D viewport render PNG;
-- save/load projects as JSON (versioned, `version: 1`);
+- save/load projects as JSON (current file format `version: 2`, with backwards-compatible loading of legacy `version: 1`);
 - use the interface in 10 languages, with English as the default;
 - switch between light, dark, and system themes;
 - work across desktop, tablet, and mobile viewports.
@@ -167,6 +167,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── types.ts          # Shared domain types (Locale, Layer, PhoneModel, ...)
         ├── constants.ts      # SCENE_PER_MM, CANVAS, VIEW, BRUSH, toScene()
         ├── editor-context.tsx# EditorProvider + useEditor(): editor state and actions
+        ├── paint-layer.ts   # PAINT_LAYER_ID + createPaintLayer() for the reorderable paint layer
         ├── paint-engine.ts   # Canvas paint pipeline, layers, history, fill, picker, export
         ├── view-state.ts     # Orbit camera state kept outside React
         ├── case-spec.ts      # Computes CaseSpec in mm from phone model + variant
@@ -264,12 +265,19 @@ Rules:
 
 `PaintEngine` (`src/lib/paint-engine.ts`) manages four offscreen canvases:
 
-- `base`: raster brush/eraser strokes, source for fill and color picker.
-- `flat`: cached composite of `base` + all image/text layers.
-- `output`: `flat` + the in-progress stroke; backs the `THREE.CanvasTexture`
-  applied to the 3D case panel.
+- `base`: raster brush/eraser/fill/shape content owned by the always-present
+  paint layer (`kind: "paint"`, `PAINT_LAYER_ID` from `src/lib/paint-layer.ts`).
+  It is drawn at the paint layer's position in the `layers` stack, so strokes
+  can be reordered above or below image/text layers.
+- `flat`: cached static composite of all layers in order (including `base` at
+  its paint-layer position), used for color picking.
+- `output`: composite of layers with the in-progress stroke inserted at the
+  paint layer's position; backs the `THREE.CanvasTexture` applied to the 3D case
+  panel.
 - internal stroke canvas: holds the current stroke so opacity is applied once
   per stroke instead of per segment.
+- `belowPaint` / `abovePaint`: cached rendering of layers below and above the
+  paint layer so live stroke previews stay correctly interleaved.
 
 Key behaviors to preserve:
 
@@ -288,9 +296,12 @@ Key behaviors to preserve:
   history does not fill with intermediate frames.
 - `clearPaint`, `serializeProject`, `loadFromProject`, `exportDataUrl`,
   `getPreviewCanvas`, and `dispose` are the public lifecycle/export API.
-  Project data format is `{ version: 1, base: string, layers: Layer[] }`;
-  validate structure and version before loading. If you change the format,
-  bump the version and keep backward-compatible loading or reject cleanly.
+  Project data format is `{ version: 2, base: string, layers: Layer[] }`
+  (ordered layers including the paint layer); loading must remain
+  backward-compatible with `version: 1` files (insert a paint layer at the
+  bottom). Validate structure and version before loading. If you change the
+  format, bump the version and keep backward-compatible loading or reject
+  cleanly.
 - Texture color space and filtering are configured in the constructor
   (`SRGBColorSpace`, mipmaps, linear mag filter). Do not change casually; it
   affects color fidelity between 2D and 3D.
@@ -344,17 +355,29 @@ When adding a case variant:
 
 ### 5.5 Layers, 2D Print Area, and Transform Gizmo
 
-- Layer types: `image` and `text` (`Layer` in `src/lib/types.ts`). Image layers
-  store `src` and native `aspect`; text layers store text, font size, family,
-  weight, color, and alignment.
+- Layer types: `image`, `text`, and `paint` (`Layer` in `src/lib/types.ts`).
+  Image layers store `src` and native `aspect`; text layers store text, font
+  size, family, weight, color, and alignment. The single paint layer represents
+  all raster strokes and must always exist in the layer stack.
+- Layer order runs bottom (`index 0`) to top (`length - 1`) and controls
+  compositing for **all** layers, including paint. `LayerPanel` renders the list
+  top-first and exposes move up/down for every layer. Paint layer is reorderable
+  and visibility-toggleable, but is not selectable for transform,
+  rename/duplicate/delete, or lock. New image/text layers append above paint by
+  default (preserving the historical look); moving paint above an image makes
+  strokes paint over it. Keep paint-layer operations guarded by
+  `layer.kind === "paint"`.
 - `TransformGizmo` renders handles for moving, resizing (aspect-locked), and
-  rotating the selected layer directly on the 3D case. `PainterOverlay`
-  converts pointer events on the panel surface into painting, shape dragging,
-  or layer interaction depending on the active tool. `PrintAreaEditor` provides
-  the 2D preview and editing surface.
+  rotating the selected non-paint layer directly on the 3D case.
+  `PainterOverlay` converts pointer events on the panel surface into painting,
+  shape dragging, or layer interaction depending on the active tool.
+  `PrintAreaEditor` provides the 2D preview/editing surface and skips the paint
+  layer in its selection overlays.
 - `src/lib/layer-transform.ts` is the single source of truth for mapping
   between panel-local scene coordinates, layer-local coordinates, and gizmo
-  handle hit areas. Reuse it instead of duplicating trigonometric math.
+  handle hit areas, plus resize-cursor direction helpers
+  (`resizeCursorForVector`, `resizeCursorForCornerRotation`). Reuse it instead
+  of duplicating trigonometric math.
 - `src/lib/text-metrics.ts` measures text layers and bounding boxes; use it for
   hit testing and gizmo sizing so text handles stay aligned with rendering.
 - Shape tools (`line`, `rect`, `ellipse`) are **drag-to-place only**. Never
@@ -367,14 +390,14 @@ When adding a case variant:
 
 ### 5.6 Persistence, Projects, and Exports
 
-| Key / format                | Location                                | Notes                                                                      |
-| --------------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
-| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                          |
-| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                               |
-| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                       |
-| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                   |
-| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine`          | `{ version: 1, base, layers }`                                             |
-| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load |
+| Key / format                | Location                                | Notes                                                                                                 |
+| --------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                                                     |
+| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                                                          |
+| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                                                  |
+| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                                              |
+| Project JSON (`version: 2`) | `ProjectPanel` / `PaintEngine`          | `{ version: 2, base, layers }`; legacy `version: 1` is loaded with paint layer inserted at the bottom |
+| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load                            |
 
 Exports:
 
@@ -494,8 +517,12 @@ treat the namespaces as organizational boundaries, not as forbidden files.
   translated accessible names.
 - The active tool changes the viewport cursor via `src/lib/tool-cursors.ts`
   (tool icon cursors with a working-tip hotspot; crosshair for shape tools;
-  `grabbing` while orbiting with right-click / Shift+drag). Keep cursor and
-  tool state in sync for toolbar, shortcuts, and touch.
+  `grabbing` while orbiting with right-click / Shift+drag). In the Move tool,
+  hovering a selected layer's corner handles must show a resize cursor that
+  follows the layer's rotation, and hovering the top handle shows `grab`
+  (dragging uses `grabbing`). `PrintAreaEditor` 2D handles use the same
+  rotation-aware cursor math. Keep hover and drag cursors in sync for 3D and
+  2D and clear inline overrides when leaving the Move tool.
 - Pointer interaction must work for mouse, pen, and touch. Right-click or
   Shift+drag orbits the camera; primary drag paints or manipulates the
   selected layer depending on the tool.

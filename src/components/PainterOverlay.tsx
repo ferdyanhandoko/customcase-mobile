@@ -14,6 +14,7 @@ import {
   gizmoHandles,
   isPointInLayer,
   layerGizmoGeometry,
+  resizeCursorForVector,
   type GizmoHandleKey,
 } from "@/lib/layer-transform";
 import type { Layer, ToolId } from "@/lib/types";
@@ -147,6 +148,16 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
   useEffect(() => {
     engine.setSymmetry(editor.symmetry);
   }, [engine, editor.symmetry]);
+
+  // Hapus override kursor inline saat berpindah dari alat "move" ke alat lain.
+  useEffect(() => {
+    if (editor.tool === "move") return;
+    const canvas = gl.domElement;
+    const frame = requestAnimationFrame(() => {
+      canvas.style.cursor = "";
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [editor.tool, gl]);
 
   // Area cetak & eksklusi kamera mengikuti model HP + varian casing aktif.
   useEffect(() => {
@@ -359,13 +370,45 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         last: {},
       };
       if (event.pointerType === "mouse") {
-        if (mode === "scale") {
-          canvas.style.cursor =
-            handleKey === "tl" || handleKey === "br" ? "nwse-resize" : "nesw-resize";
+        if (mode === "scale" && handleKey && handleKey !== "rotate") {
+          const g = layerGizmoGeometry(layer, panelW, panelH);
+          const points = gizmoHandles(g);
+          const corner = projectToScreen(points[handleKey].x, points[handleKey].y);
+          const center = projectToScreen(g.cx, g.cy);
+          canvas.style.cursor = resizeCursorForVector(corner.x - center.x, corner.y - center.y);
         } else {
           canvas.style.cursor = "grabbing";
         }
       }
+    };
+
+    /** Kursor hover pada handle layer terpilih (resize / rotate) saat alat move. */
+    const updateHoverCursor = (clientX: number, clientY: number) => {
+      const current = settings.current;
+      if (current.tool !== "move") {
+        canvas.style.cursor = "";
+        return;
+      }
+      const selected =
+        current.layers.find(
+          (item) => item.id === current.selectedLayerId && item.kind !== "paint",
+        ) ?? null;
+      if (selected && selected.visible && !selected.locked) {
+        const handle = hitHandle(selected, clientX, clientY);
+        if (handle) {
+          if (handle === "rotate") {
+            canvas.style.cursor = "grab";
+            return;
+          }
+          const g = layerGizmoGeometry(selected, panelW, panelH);
+          const points = gizmoHandles(g);
+          const corner = projectToScreen(points[handle].x, points[handle].y);
+          const center = projectToScreen(g.cx, g.cy);
+          canvas.style.cursor = resizeCursorForVector(corner.x - center.x, corner.y - center.y);
+          return;
+        }
+      }
+      canvas.style.cursor = "";
     };
 
     /** Alat "move": pilih layer, mulai geser, atau tarik handle gizmo. */
@@ -374,7 +417,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (!pane) return;
       const current = settings.current;
       const layers = current.layers;
-      const selected = layers.find((item) => item.id === current.selectedLayerId) ?? null;
+      const selected =
+        layers.find((item) => item.id === current.selectedLayerId && item.kind !== "paint") ?? null;
 
       // 1) Handle layer terpilih diprioritaskan (sedang tampil di atas).
       if (selected && selected.visible && !selected.locked) {
@@ -389,7 +433,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       let target: Layer | null = null;
       for (let i = layers.length - 1; i >= 0; i -= 1) {
         const layer = layers[i];
-        if (!layer.visible) continue;
+        if (!layer.visible || layer.kind === "paint") continue;
         const g = layerGizmoGeometry(layer, panelW, panelH);
         if (isPointInLayer(g, pane.lx, pane.ly)) {
           target = layer;
@@ -411,6 +455,10 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       const multi = activePointers.current.size > 1;
       const activeTool = settings.current.tool;
+      if (event.pointerType === "mouse" && activeTool !== "move") {
+        // Bersihkan kursor handle dari alat move saat mulai memakai alat lain.
+        canvas.style.cursor = "";
+      }
       const wantsRotate =
         event.button === 2 ||
         event.button === 1 ||
@@ -476,6 +524,17 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     const onPointerMove = (event: PointerEvent) => {
       if (activePointers.current.has(event.pointerId)) {
         activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+
+      // Hover mouse tanpa tombol ditekan: tampilkan kursor resize/rotate di handle.
+      if (
+        event.pointerType === "mouse" &&
+        !activePointers.current.has(event.pointerId) &&
+        !painting.current &&
+        !rotating.current &&
+        !transformDrag.current
+      ) {
+        updateHoverCursor(event.clientX, event.clientY);
       }
 
       // Dua jari: geser centroid = putar, ubah jarak = zoom.
@@ -641,7 +700,10 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         pinchDistance.current = 0;
         // Kosongkan override inline agar kursor kembali mewarisi ikon alat
         // aktif dari container Canvas (yang ikut berubah saat ganti alat).
-        if (event.pointerType === "mouse") canvas.style.cursor = "";
+        if (event.pointerType === "mouse") {
+          canvas.style.cursor = "";
+          updateHoverCursor(event.clientX, event.clientY);
+        }
       }
     };
 

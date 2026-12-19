@@ -8,6 +8,7 @@ export const panelsDict: NamespaceDict = {
   id: {
     /* LayerPanel */
     "panels.layers.title": "Layer",
+    "panels.layers.paint": "Coretan",
     "panels.layers.empty": "Belum ada gambar atau teks.",
     "panels.layers.emptyHint":
       "Tambahkan lewat tombol Gambar/Teks di toolbar atas atau panel Stiker.",
@@ -55,6 +56,7 @@ export const panelsDict: NamespaceDict = {
   en: {
     /* LayerPanel */
     "panels.layers.title": "Layers",
+    "panels.layers.paint": "Painting",
     "panels.layers.empty": "No images or text yet.",
     "panels.layers.emptyHint":
       "Add them from the Image/Text buttons on the top toolbar or the Stickers panel.",

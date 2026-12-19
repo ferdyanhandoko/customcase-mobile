@@ -135,6 +135,7 @@ export const es: Record<TranslationKey, string> = {
   "tools.project.badFormat": "Formato de proyecto no válido.",
 
   "panels.layers.title": "Capas",
+  "panels.layers.paint": "Pintura",
   "panels.layers.empty": "Aún no hay imágenes ni texto.",
   "panels.layers.emptyHint":
     "Añádelos desde los botones Imagen/Texto de la barra superior o desde el panel Pegatinas.",

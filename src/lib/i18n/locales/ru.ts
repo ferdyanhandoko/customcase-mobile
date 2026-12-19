@@ -134,6 +134,7 @@ export const ru: Record<TranslationKey, string> = {
   "tools.project.badFormat": "Неверный формат проекта.",
 
   "panels.layers.title": "Слои",
+  "panels.layers.paint": "Рисование",
   "panels.layers.empty": "Пока нет изображений или текста.",
   "panels.layers.emptyHint":
     "Добавьте их кнопками «Изображение»/«Текст» на верхней панели или через панель «Стикеры».",

@@ -4,8 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import { CANVAS } from "@/lib/constants";
+import { resizeCursorForCornerRotation } from "@/lib/layer-transform";
 import { layerBoxPx } from "@/lib/text-metrics";
 import type { Layer } from "@/lib/types";
+
+type Corner = "tl" | "tr" | "bl" | "br";
+
+const CORNER_CLASS: Record<Corner, string> = {
+  tl: "-top-1.5 -left-1.5",
+  tr: "-top-1.5 -right-1.5",
+  bl: "-bottom-1.5 -left-1.5",
+  br: "-right-1.5 -bottom-1.5",
+};
 
 type DragState = {
   mode: "move" | "scale" | "rotate";
@@ -120,12 +130,23 @@ export function PrintAreaEditor() {
    * Meneruskan pointer capture ke elemen frame agar gesture tetap jalan.
    * Layer terkunci tetap bisa dipilih lewat klik, tapi drag tidak dimulai.
    */
-  const beginDrag = (event: React.PointerEvent, layer: Layer, mode: DragState["mode"]) => {
+  const beginDrag = (
+    event: React.PointerEvent,
+    layer: Layer,
+    mode: DragState["mode"],
+    corner?: Corner,
+  ) => {
     event.stopPropagation();
     selectLayer(layer.id);
     if (layer.locked) return;
 
     event.preventDefault();
+    if (frameRef.current) {
+      frameRef.current.style.cursor =
+        mode === "scale" && corner
+          ? resizeCursorForCornerRotation(layer.rotation, corner)
+          : "grabbing";
+    }
     const point = pointerToNorm(event);
     dragRef.current = {
       mode,
@@ -185,6 +206,7 @@ export function PrintAreaEditor() {
     } catch {
       // Pointer sudah dilepas; aman diabaikan.
     }
+    if (frameRef.current) frameRef.current.style.cursor = "";
 
     // Commit dari nilai live terakhir di dragRef — bukan dari state yang
     // mungkin belum ter-flush saat event diskrit pointerup diproses.
@@ -254,6 +276,7 @@ export function PrintAreaEditor() {
 
           {/* Kotak layer */}
           {layers.map((layer) => {
+            if (layer.kind === "paint") return null;
             const pixels = layerBoxPx(layer, CANVAS.width);
             const w = (pixels.width / CANVAS.width) * 100;
             const h = (pixels.height / CANVAS.height) * 100;
@@ -293,19 +316,15 @@ export function PrintAreaEditor() {
                 {/* Handle skala & rotasi (disembunyikan saat layer terkunci) */}
                 {active && !layer.locked && (
                   <>
-                    {[
-                      { key: "tl", style: "-top-1.5 -left-1.5 cursor-nwse-resize" },
-                      { key: "tr", style: "-top-1.5 -right-1.5 cursor-nesw-resize" },
-                      { key: "bl", style: "-bottom-1.5 -left-1.5 cursor-nesw-resize" },
-                      { key: "br", style: "-bottom-1.5 -right-1.5 cursor-nwse-resize" },
-                    ].map((handle) => (
+                    {(["tl", "tr", "bl", "br"] as const).map((corner) => (
                       <span
-                        key={handle.key}
+                        key={corner}
                         role="button"
                         tabIndex={-1}
                         aria-label={t("panels.print.scale")}
-                        onPointerDown={(event) => beginDrag(event, layer, "scale")}
-                        className={`absolute h-3 w-3 rounded-full border-2 border-bg bg-accent ${handle.style}`}
+                        onPointerDown={(event) => beginDrag(event, layer, "scale", corner)}
+                        className={`absolute h-3 w-3 rounded-full border-2 border-bg bg-accent ${CORNER_CLASS[corner]}`}
+                        style={{ cursor: resizeCursorForCornerRotation(layer.rotation, corner) }}
                       />
                     ))}
 

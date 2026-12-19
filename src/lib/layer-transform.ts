@@ -95,3 +95,34 @@ export function isPointInLayer(g: LayerGizmoGeometry, px: number, py: number): b
   const local = panelToLayerLocal(g, px, py);
   return Math.abs(local.x) <= g.halfW && Math.abs(local.y) <= g.halfH;
 }
+
+export type ResizeCursor = "ew-resize" | "ns-resize" | "nwse-resize" | "nesw-resize";
+
+/** Pilih kursor resize berdasarkan arah vektor sudut di layar (y ke bawah). */
+export function resizeCursorForVector(dx: number, dy: number): ResizeCursor {
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return "nwse-resize";
+  const degrees = ((((Math.atan2(dy, dx) * 180) / Math.PI) % 180) + 180) % 180;
+  if (degrees < 22.5 || degrees >= 157.5) return "ew-resize";
+  if (degrees < 67.5) return "nwse-resize";
+  if (degrees < 112.5) return "ns-resize";
+  return "nesw-resize";
+}
+
+/** Kursor sudut layer 2D dengan memperhitungkan rotasi layer (derajat). */
+export function resizeCursorForCornerRotation(
+  rotationDeg: number,
+  corner: "tl" | "tr" | "bl" | "br",
+): ResizeCursor {
+  const rad = (rotationDeg * Math.PI) / 180;
+  const vectors: Record<"tl" | "tr" | "bl" | "br", [number, number]> = {
+    tl: [-1, -1],
+    tr: [1, -1],
+    bl: [-1, 1],
+    br: [1, 1],
+  };
+  const [x, y] = vectors[corner];
+  return resizeCursorForVector(
+    x * Math.cos(rad) - y * Math.sin(rad),
+    x * Math.sin(rad) + y * Math.cos(rad),
+  );
+}

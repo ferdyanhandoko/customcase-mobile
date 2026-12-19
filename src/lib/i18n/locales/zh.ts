@@ -132,6 +132,7 @@ export const zh: Record<TranslationKey, string> = {
   "tools.project.badFormat": "无效的项目格式。",
 
   "panels.layers.title": "图层",
+  "panels.layers.paint": "涂鸦",
   "panels.layers.empty": "还没有图片或文字。",
   "panels.layers.emptyHint": "可通过顶部工具栏的图片/文字按钮或贴纸面板添加。",
   "panels.layers.rename": "重命名图层",

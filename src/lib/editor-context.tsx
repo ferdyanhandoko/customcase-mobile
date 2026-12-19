@@ -23,6 +23,7 @@ import type {
   ToolId,
 } from "./types";
 import type { PaintEngine } from "./paint-engine";
+import { createPaintLayer } from "./paint-layer";
 import type { ViewState } from "./view-state";
 
 type EditorContextValue = {
@@ -119,7 +120,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const [variant, setVariant] = useState<CaseVariantId>("slim");
   const [caseColor, setCaseColor] = useState(INITIAL_CASE_COLOR);
   const [phoneModelId, setPhoneModelId] = useState<string>("iphone-15-pro");
-  const [layers, setLayers] = useState<Layer[]>([]);
+  const [layers, setLayers] = useState<Layer[]>(() => [createPaintLayer()]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
 
   const [tool, setTool] = useState<ToolId>("brush");
@@ -317,6 +318,8 @@ export function EditorProvider({ engine, viewState, children }: Props) {
 
   const removeLayer = useCallback(
     (id: string) => {
+      const target = layersRef.current.find((layer) => layer.id === id);
+      if (!target || target.kind === "paint") return;
       const next = layersRef.current.filter((layer) => layer.id !== id);
       applyCommittedLayers(next);
       setSelectedLayerId((current) => (current === id ? null : current));
@@ -327,7 +330,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const duplicateLayer = useCallback(
     (id: string) => {
       const source = layersRef.current.find((layer) => layer.id === id);
-      if (!source) return;
+      if (!source || source.kind === "paint") return;
       const copy: Layer = {
         ...source,
         id: nextId(source.kind),
@@ -366,6 +369,19 @@ export function EditorProvider({ engine, viewState, children }: Props) {
     [applyCommittedLayers],
   );
 
+  const selectLayer = useCallback((id: string | null) => {
+    if (!id) {
+      setSelectedLayerId(null);
+      return;
+    }
+    const layer = layersRef.current.find((item) => item.id === id);
+    if (!layer || layer.kind === "paint") {
+      setSelectedLayerId(null);
+      return;
+    }
+    setSelectedLayerId(id);
+  }, []);
+
   const undo = useCallback(() => {
     void engine.undo();
   }, [engine]);
@@ -395,7 +411,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const exportSnapshot = useCallback(() => snapshotFnRef.current?.() ?? null, []);
 
   const selectedLayer = useMemo(
-    () => layers.find((layer) => layer.id === selectedLayerId) ?? null,
+    () => layers.find((layer) => layer.id === selectedLayerId && layer.kind !== "paint") ?? null,
     [layers, selectedLayerId],
   );
 
@@ -446,7 +462,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       commitLayerChange,
       removeLayer,
       duplicateLayer,
-      selectLayer: setSelectedLayerId,
+      selectLayer,
       moveLayer,
       bringToFront,
       clearPaint,
@@ -491,6 +507,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       commitLayerChange,
       removeLayer,
       duplicateLayer,
+      selectLayer,
       moveLayer,
       bringToFront,
       clearPaint,

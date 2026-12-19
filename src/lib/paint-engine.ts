@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { hexToRgb, isHexColor } from "./color";
+import { createPaintLayer, PAINT_LAYER_ID } from "./paint-layer";
 import type { Layer, ShapeMode, SymmetryMode } from "./types";
 
 /** Bentuk geometris untuk alat line/rect/ellipse. */
@@ -59,13 +60,18 @@ export class PaintEngine {
 
   private readonly flat: HTMLCanvasElement;
   private readonly strokeCanvas: HTMLCanvasElement;
+  /** Cache layer di bawah & di atas layer cat agar urutan compositing akurat. */
+  private readonly belowPaint: HTMLCanvasElement;
+  private readonly abovePaint: HTMLCanvasElement;
 
   private readonly baseCtx: CanvasRenderingContext2D;
   private readonly flatCtx: CanvasRenderingContext2D;
   private readonly strokeCtx: CanvasRenderingContext2D;
   private readonly outCtx: CanvasRenderingContext2D;
+  private readonly belowCtx: CanvasRenderingContext2D;
+  private readonly aboveCtx: CanvasRenderingContext2D;
 
-  private layers: Layer[] = [];
+  private layers: Layer[] = [createPaintLayer()];
   private readonly images = new Map<string, HTMLImageElement>();
 
   private history: HistoryEntry[] = [];
@@ -117,8 +123,17 @@ export class PaintEngine {
     this.flat = document.createElement("canvas");
     this.output = document.createElement("canvas");
     this.strokeCanvas = document.createElement("canvas");
+    this.belowPaint = document.createElement("canvas");
+    this.abovePaint = document.createElement("canvas");
 
-    for (const canvas of [this.base, this.flat, this.output, this.strokeCanvas]) {
+    for (const canvas of [
+      this.base,
+      this.flat,
+      this.output,
+      this.strokeCanvas,
+      this.belowPaint,
+      this.abovePaint,
+    ]) {
       canvas.width = width;
       canvas.height = height;
     }
@@ -127,6 +142,8 @@ export class PaintEngine {
     this.flatCtx = this.getCtx(this.flat);
     this.outCtx = this.getCtx(this.output);
     this.strokeCtx = this.getCtx(this.strokeCanvas);
+    this.belowCtx = this.getCtx(this.belowPaint);
+    this.aboveCtx = this.getCtx(this.abovePaint);
 
     this.texture = new THREE.CanvasTexture(this.output);
     this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -277,10 +294,7 @@ export class PaintEngine {
   }
 
   setLayers(layers: Layer[]) {
-    this.layers = layers;
-    for (const layer of layers) {
-      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
-    }
+    this.assignLayers(layers);
     this.rebuildFlat();
     this.scheduleComposite();
   }
@@ -304,7 +318,7 @@ export class PaintEngine {
   }
 
   private drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
-    if (!layer.visible) return;
+    if (!layer.visible || layer.kind === "paint") return;
 
     const boxWidth = layer.width * this.width;
     const cx = layer.x * this.width;
@@ -348,11 +362,44 @@ export class PaintEngine {
     ctx.restore();
   }
 
+  /** Pastikan layer cat selalu ada; layer eksternal tanpa layer cat diberi satu di dasar. */
+  private normalizeLayers(layers: Layer[]): Layer[] {
+    return layers.some((layer) => layer.kind === "paint")
+      ? layers
+      : [createPaintLayer(), ...layers];
+  }
+
+  private assignLayers(layers: Layer[]) {
+    this.layers = this.normalizeLayers(layers);
+    for (const layer of this.layers) {
+      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+    }
+  }
+
   private rebuildFlat() {
-    const ctx = this.flatCtx;
-    ctx.clearRect(0, 0, this.width, this.height);
-    ctx.drawImage(this.base, 0, 0);
-    for (const layer of this.layers) this.drawLayer(ctx, layer);
+    const { width, height } = this;
+    this.belowCtx.clearRect(0, 0, width, height);
+    this.aboveCtx.clearRect(0, 0, width, height);
+    this.flatCtx.clearRect(0, 0, width, height);
+
+    const paintIndex = this.layers.findIndex((layer) => layer.kind === "paint");
+    if (paintIndex === -1) {
+      // Pengaman untuk data lama: cat selalu berada di lapisan paling dasar.
+      this.flatCtx.drawImage(this.base, 0, 0);
+      for (const layer of this.layers) this.drawLayer(this.flatCtx, layer);
+      return;
+    }
+
+    for (let i = 0; i < paintIndex; i += 1) {
+      this.drawLayer(this.belowCtx, this.layers[i]);
+    }
+    for (let i = paintIndex + 1; i < this.layers.length; i += 1) {
+      this.drawLayer(this.aboveCtx, this.layers[i]);
+    }
+
+    this.flatCtx.drawImage(this.belowPaint, 0, 0);
+    if (this.layers[paintIndex].visible) this.flatCtx.drawImage(this.base, 0, 0);
+    this.flatCtx.drawImage(this.abovePaint, 0, 0);
   }
 
   // ------------------------------------------------------------- compositing
@@ -368,12 +415,26 @@ export class PaintEngine {
   private composite() {
     const ctx = this.outCtx;
     ctx.clearRect(0, 0, this.width, this.height);
-    ctx.drawImage(this.flat, 0, 0);
 
-    if (this.strokeActive && !this.strokeErasing) {
-      ctx.globalAlpha = this.strokeOpacity;
-      ctx.drawImage(this.strokeCanvas, 0, 0);
-      ctx.globalAlpha = 1;
+    const paintLayer = this.layers.find((layer) => layer.kind === "paint");
+    if (paintLayer) {
+      ctx.drawImage(this.belowPaint, 0, 0);
+      if (paintLayer.visible) {
+        ctx.drawImage(this.base, 0, 0);
+        if (this.strokeActive && !this.strokeErasing) {
+          ctx.globalAlpha = this.strokeOpacity;
+          ctx.drawImage(this.strokeCanvas, 0, 0);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.drawImage(this.abovePaint, 0, 0);
+    } else {
+      ctx.drawImage(this.flat, 0, 0);
+      if (this.strokeActive && !this.strokeErasing) {
+        ctx.globalAlpha = this.strokeOpacity;
+        ctx.drawImage(this.strokeCanvas, 0, 0);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // Potong area kamera secara transparan dari panel cetak.
@@ -443,10 +504,7 @@ export class PaintEngine {
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
-    this.layers = structuredClone(entry.layers);
-    for (const layer of this.layers) {
-      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
-    }
+    this.assignLayers(structuredClone(entry.layers));
     this.rebuildFlat();
     this.scheduleComposite();
     this.callbacks.onHistory?.();
@@ -783,10 +841,7 @@ export class PaintEngine {
    * pratinjau langsung terlihat tetapi riwayat tidak banjir.
    */
   syncLayers(layers: Layer[]) {
-    this.layers = layers;
-    for (const layer of layers) {
-      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
-    }
+    this.assignLayers(layers);
     this.rebuildFlat();
     this.scheduleComposite();
   }
@@ -807,10 +862,10 @@ export class PaintEngine {
 
   // -------------------------------------------------------------- project IO
 
-  /** Bentuk file proyek (versi 1) untuk simpan/muat. */
-  serializeProject(): { version: 1; base: string; layers: Layer[] } {
+  /** Bentuk file proyek (versi 2): urutan layer termasuk layer cat. */
+  serializeProject(): { version: 2; base: string; layers: Layer[] } {
     return {
-      version: 1,
+      version: 2,
       base: this.base.toDataURL("image/png"),
       layers: structuredClone(this.layers),
     };
@@ -823,16 +878,18 @@ export class PaintEngine {
   async loadFromProject(data: unknown): Promise<boolean> {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
     const obj = data as Record<string, unknown>;
-    if (obj.version !== 1) return false;
+    const version = obj.version;
+    if (version !== 1 && version !== 2) return false;
     if (typeof obj.base !== "string" || !obj.base.startsWith("data:image/png;base64,")) {
       return false;
     }
     if (!Array.isArray(obj.layers)) return false;
 
-    const layers = sanitizeLayers(obj.layers);
+    // Versi 1 belum punya layer cat; sisipkan di dasar agar kompatibel.
+    const layers = sanitizeLayers(obj.layers, version === 2);
     const loaded = await loadImageElement(obj.base);
     if (!loaded) return false;
-    // Versi 1 selalu memakai dimensi kanvas yang sama; tolak ukuran lain agar
+    // Semua versi memakai dimensi kanvas yang sama; tolak ukuran lain agar
     // mapping UV tetap benar.
     if (loaded.naturalWidth !== this.width || loaded.naturalHeight !== this.height) return false;
 
@@ -840,10 +897,7 @@ export class PaintEngine {
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(loaded, 0, 0);
-    this.layers = layers;
-    for (const layer of layers) {
-      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
-    }
+    this.assignLayers(layers);
     this.rebuildFlat();
     this.composite();
     this.commit();
@@ -926,18 +980,42 @@ function safeBoolean(value: unknown, fallback: boolean): boolean {
  * di-clamp ke rentang wajar, `src` hanya boleh data URL gambar; layer yang
  * bentuknya tidak valid dikembalikan null (dibuang).
  */
-function sanitizeLayer(raw: unknown, index: number, seenIds: Set<string>): Layer | null {
+function sanitizeLayer(
+  raw: unknown,
+  index: number,
+  seenIds: Set<string>,
+  allowPaint: boolean,
+): Layer | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
 
-  const kind = r.kind === "image" || r.kind === "text" ? r.kind : null;
+  const kind =
+    r.kind === "image" || r.kind === "text" || (allowPaint && r.kind === "paint") ? r.kind : null;
   if (!kind) return null;
 
   const rawId = typeof r.id === "string" ? r.id.trim().slice(0, 80) : "";
-  if (!rawId) return null;
+  const fallbackId = kind === "paint" ? PAINT_LAYER_ID : "";
+  const baseId = rawId || fallbackId;
+  if (!baseId) return null;
   // Cegah id duplikat agar key React tetap unik.
-  const id = seenIds.has(rawId) ? `${rawId.slice(0, 72)}-${index}` : rawId;
+  const id = seenIds.has(baseId) ? `${baseId.slice(0, 72)}-${index}` : baseId;
   seenIds.add(id);
+
+  if (kind === "paint") {
+    return {
+      id,
+      kind: "paint",
+      name: typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : "Paint",
+      visible: safeBoolean(r.visible, true),
+      locked: false,
+      x: 0.5,
+      y: 0.5,
+      width: 1,
+      rotation: 0,
+      opacity: 1,
+      flipX: false,
+    };
+  }
 
   const defaultName = kind === "text" ? "Teks" : "Gambar";
   const name = typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : defaultName;
@@ -978,12 +1056,19 @@ function sanitizeLayer(raw: unknown, index: number, seenIds: Set<string>): Layer
 }
 
 /** Sanitasi seluruh daftar layer proyek (batasi jumlah, buang yang invalid). */
-function sanitizeLayers(raw: unknown[]): Layer[] {
+function sanitizeLayers(raw: unknown[], allowPaint: boolean): Layer[] {
   const seenIds = new Set<string>();
   const layers: Layer[] = [];
+  let hasPaint = false;
   for (const item of raw.slice(0, MAX_PROJECT_LAYERS)) {
-    const layer = sanitizeLayer(item, layers.length, seenIds);
-    if (layer) layers.push(layer);
+    const layer = sanitizeLayer(item, layers.length, seenIds, allowPaint);
+    if (!layer) continue;
+    if (layer.kind === "paint") {
+      if (hasPaint) continue;
+      hasPaint = true;
+    }
+    layers.push(layer);
   }
+  if (!hasPaint) layers.unshift(createPaintLayer());
   return layers;
 }

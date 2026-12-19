@@ -7,8 +7,8 @@ import { useToast } from "@/lib/toast";
 import { Panel } from "./ui";
 
 /**
- * Panel proyek: simpan seluruh lukisan (base + layer) ke file JSON,
- * muat kembali, atau bersihkan coretan.
+ * Panel proyek: simpan seluruh lukisan (cat + layer gambar/teks beserta
+ * urutannya) ke file JSON, muat kembali, atau bersihkan coretan.
  */
 export function ProjectPanel() {
   const { t } = useI18n();
@@ -50,11 +50,8 @@ export function ProjectPanel() {
       }
 
       // Pesan error spesifik sebelum validasi penuh di engine.
-      if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        (parsed as { version?: unknown }).version !== 1
-      ) {
+      const version = (parsed as { version?: unknown } | null)?.version;
+      if (typeof parsed !== "object" || parsed === null || (version !== 1 && version !== 2)) {
         showToast(t("tools.project.badVersion"), "error");
         return;
       }

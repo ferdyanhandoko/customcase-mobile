@@ -134,6 +134,7 @@ export const fr: Record<TranslationKey, string> = {
   "tools.project.badFormat": "Format de projet invalide.",
 
   "panels.layers.title": "Calques",
+  "panels.layers.paint": "Peinture",
   "panels.layers.empty": "Aucune image ni texte pour l’instant.",
   "panels.layers.emptyHint":
     "Ajoutez-les via les boutons Image/Texte de la barre supérieure ou le panneau Autocollants.",

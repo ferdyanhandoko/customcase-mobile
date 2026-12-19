@@ -134,6 +134,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.project.badFormat": "無効なプロジェクト形式です。",
 
   "panels.layers.title": "レイヤー",
+  "panels.layers.paint": "ペイント",
   "panels.layers.empty": "画像やテキストはまだありません。",
   "panels.layers.emptyHint":
     "上部ツールバーの画像/テキストボタンまたはステッカーパネルから追加できます。",

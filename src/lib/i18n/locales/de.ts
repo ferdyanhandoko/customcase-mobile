@@ -135,6 +135,7 @@ export const de: Record<TranslationKey, string> = {
   "tools.project.badFormat": "Ungültiges Projektformat.",
 
   "panels.layers.title": "Ebenen",
+  "panels.layers.paint": "Malerei",
   "panels.layers.empty": "Noch keine Bilder oder Texte.",
   "panels.layers.emptyHint":
     "Füge sie über die Bild-/Text-Schaltflächen in der oberen Leiste oder das Sticker-Panel hinzu.",

@@ -17,7 +17,7 @@ export type ToolId = "move" | "brush" | "eraser" | "fill" | "picker" | "line" | 
 /** Cara alat bentuk (line/rect/ellipse) menggambar. */
 export type ShapeMode = "stroke" | "fill";
 
-export type LayerKind = "image" | "text";
+export type LayerKind = "image" | "text" | "paint";
 
 export type CaseVariantId = "slim" | "armor" | "gloss" | "leather" | "holo";
 
