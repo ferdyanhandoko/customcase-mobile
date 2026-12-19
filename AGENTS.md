@@ -125,6 +125,9 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 ├── README.<locale>.md        # Translated docs (id, zh, ja, ko, es, fr, de, pt, ru)
 ├── package.json              # Scripts, dependencies, SPDX license field
 ├── package-lock.json         # npm lockfile (keep in sync with package.json)
+├── .github/
+│   ├── dependabot.yml        # Weekly npm + GitHub Actions dependency updates
+│   └── workflows/ci.yml      # CI: format, lint, typecheck, build, npm audit
 ├── .prettierrc.json          # Prettier config + prettier-plugin-tailwindcss
 ├── .prettierignore           # Generated/binary paths excluded from formatting
 ├── eslint.config.mjs         # ESLint flat config (Next.js presets)
@@ -609,6 +612,13 @@ npm run build
 ```
 
 If `format:check` fails, run `npm run format` and re-check before finishing.
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs these checks on every push
+and pull request to `main` across Node 22 and 24, plus a security audit job
+(`npm audit --audit-level=high`). Dependabot (`.github/dependabot.yml`) opens
+grouped weekly pull requests for npm dependencies and GitHub Actions updates.
+Keep CI green; if you add or rename scripts/tests, update the workflow
+accordingly.
 
 Report any command you could not run and why. Do not claim a check passed if
 you did not run it. For logic-heavy changes (geometry, transforms, history,

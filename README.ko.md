@@ -4,6 +4,8 @@
 
 # Custom Case Studio — 3D 휴대폰 케이스 디자이너
 
+[![CI](https://github.com/ferdyanhandoko/customcase-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/ferdyanhandoko/customcase-mobile/actions/workflows/ci.yml)
+
 [English](README.md) · [Bahasa Indonesia](README.id.md) · [中文（简体）](README.zh.md) · [日本語](README.ja.md) · **한국어** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt.md) · [Русский](README.ru.md)
 
 3D 모델 위에서 커스텀 휴대폰 케이스를 디자인하는 웹 앱: 케이스 뒷면에 패턴을

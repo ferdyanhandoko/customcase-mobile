@@ -59,7 +59,8 @@ Open <http://localhost:3000>.
 
 Use npm only; `package-lock.json` is the committed lockfile. Do not commit
 generated artifacts such as `node_modules/`, `.next/`, `out/`, `build/`,
-`*.tsbuildinfo`, or `next-env.d.ts`.
+`*.tsbuildinfo`, or `next-env.d.ts`. Dependency updates for npm and GitHub
+Actions are automated through Dependabot (`.github/dependabot.yml`).
 
 ---
 
@@ -207,6 +208,11 @@ npm run build
 ```
 
 If `format:check` reports issues, run `npm run format` and re-check.
+
+The same checks run automatically in GitHub Actions CI
+(`.github/workflows/ci.yml`) on pushes and pull requests to `main`, across Node
+22 and 24, alongside a high-severity `npm audit` job. Keep CI green before
+requesting review.
 
 Then exercise the affected flows manually in the browser. At minimum check:
 
