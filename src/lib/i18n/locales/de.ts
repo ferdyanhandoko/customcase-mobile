@@ -41,8 +41,7 @@ export const de: Record<TranslationKey, string> = {
   "shell.settings.autoRotate": "Automatisch drehen",
   "shell.settings.environment": "Studio-Umgebung",
   "shell.settings.clearDesign": "Design löschen",
-  "shell.settings.clearDesignConfirm":
-    "Sicher? Erneut klicken zum Löschen",
+  "shell.settings.clearDesignConfirm": "Sicher? Erneut klicken zum Löschen",
   "shell.settings.clearDone": "Design erfolgreich gelöscht",
   "shell.settings.reset": "Einstellungen zurücksetzen",
   "shell.settings.resetDone": "Einstellungen auf Standard zurückgesetzt",
@@ -53,10 +52,8 @@ export const de: Record<TranslationKey, string> = {
   "shell.help.section.gestures": "Gesten",
   "shell.help.section.shortcuts": "Tastenkürzel",
   "shell.help.gesture.paint": "Ein Finger — auf der Hüllenoberfläche malen",
-  "shell.help.gesture.orbit":
-    "Zwei Finger — Kamera drehen und zum Zoomen aufziehen",
-  "shell.help.gesture.mouse":
-    "Rechtsklick oder Umschalt+Ziehen — Kamera drehen",
+  "shell.help.gesture.orbit": "Zwei Finger — Kamera drehen und zum Zoomen aufziehen",
+  "shell.help.gesture.mouse": "Rechtsklick oder Umschalt+Ziehen — Kamera drehen",
   "shell.help.gesture.wheel": "Mausrad — hinein- / herauszoomen",
   "shell.help.desc.move": "Ebene verschieben / skalieren",
   "shell.help.desc.brush": "Pinselwerkzeug",
@@ -113,8 +110,7 @@ export const de: Record<TranslationKey, string> = {
   "tools.colorPanel.rgb": "RGB",
   "tools.colorPanel.palette": "Schnellpalette",
   "tools.colorPanel.bank": "Farbbank",
-  "tools.colorPanel.bankEmpty":
-    "Speichere jede Farbe mit der +-Schaltfläche daneben.",
+  "tools.colorPanel.bankEmpty": "Speichere jede Farbe mit der +-Schaltfläche daneben.",
   "tools.colorPanel.save": "Farbe in der Bank speichern",
   "tools.colorPanel.remove": "Aus der Bank entfernen",
   "tools.colorPanel.tip":
@@ -153,11 +149,9 @@ export const de: Record<TranslationKey, string> = {
   "panels.layers.hide": "Ebene ausblenden",
   "panels.layers.center": "Ausgewählte Ebene zentrieren",
   "panels.stickers.title": "Sticker",
-  "panels.stickers.desc":
-    "Tippe auf einen Sticker, um ihn deinem Design hinzuzufügen.",
+  "panels.stickers.desc": "Tippe auf einen Sticker, um ihn deinem Design hinzuzufügen.",
   "panels.stickers.added": "Sticker zum Design hinzugefügt",
-  "panels.stickers.fail":
-    "Sticker konnte nicht geladen werden, versuche es erneut",
+  "panels.stickers.fail": "Sticker konnte nicht geladen werden, versuche es erneut",
   "panels.stickers.star": "Stern",
   "panels.stickers.heart": "Herz",
   "panels.stickers.bolt": "Blitz",

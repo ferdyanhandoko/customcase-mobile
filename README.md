@@ -112,19 +112,19 @@ The camera module, screen glass, and phone body inside the case are used as
 references for shape and dimensions (not just an empty case). Phone dimensions
 reference the following public specifications:
 
-| App model | Reference | Dimensions (mm) | Source |
-| --- | --- | --- | --- |
-| iPhone 15 Pro | Apple iPhone 15 Pro | 70.6 × 146.61 × 8.25 | Apple Accessory Design Guidelines (dimensional drawing, cited via Xem Studio) |
-| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76.73 × 159.86 × 8.25 | idem |
-| iPhone 15 | Apple iPhone 15 | 71.63 × 147.64 × 7.81 | idem |
-| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79.0 × 162.3 × 8.6 | Samsung official specs; corner radius ≈ 6 mm; camera layout measured from official renders |
-| Pixel 8 Pro | Google Pixel 8 Pro | 76.5 × 162.6 × 8.8 | Google Store specs; visor & lenses measured from official renders |
-| Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (folded) | 67.1 × 154.9 × 13.4 | Samsung official specs; camera layout estimated from official renders |
-| Xiaomi 14 | Xiaomi 14 | 71.5 × 152.8 × 8.2 | Xiaomi official specs; camera layout estimated from official renders |
-| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75.3 × 161.4 × 9.2 | Xiaomi official specs; camera layout estimated from official renders |
-| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74.24 × 161.15 × 7.98 | Xiaomi official specs; camera layout estimated from official renders |
-| Galaxy S24 | Samsung Galaxy S24 | 70.6 × 147.0 × 7.6 | Samsung official specs; camera layout estimated from official renders |
-| Galaxy A55 | Samsung Galaxy A55 | 77.4 × 161.1 × 8.2 | Samsung official specs; camera layout estimated from official renders |
+| App model            | Reference                       | Dimensions (mm)       | Source                                                                                     |
+| -------------------- | ------------------------------- | --------------------- | ------------------------------------------------------------------------------------------ |
+| iPhone 15 Pro        | Apple iPhone 15 Pro             | 70.6 × 146.61 × 8.25  | Apple Accessory Design Guidelines (dimensional drawing, cited via Xem Studio)              |
+| iPhone 15 Pro Max    | Apple iPhone 15 Pro Max         | 76.73 × 159.86 × 8.25 | idem                                                                                       |
+| iPhone 15            | Apple iPhone 15                 | 71.63 × 147.64 × 7.81 | idem                                                                                       |
+| Galaxy S24 Ultra     | Samsung Galaxy S24 Ultra        | 79.0 × 162.3 × 8.6    | Samsung official specs; corner radius ≈ 6 mm; camera layout measured from official renders |
+| Pixel 8 Pro          | Google Pixel 8 Pro              | 76.5 × 162.6 × 8.8    | Google Store specs; visor & lenses measured from official renders                          |
+| Galaxy Z Fold5       | Samsung Galaxy Z Fold5 (folded) | 67.1 × 154.9 × 13.4   | Samsung official specs; camera layout estimated from official renders                      |
+| Xiaomi 14            | Xiaomi 14                       | 71.5 × 152.8 × 8.2    | Xiaomi official specs; camera layout estimated from official renders                       |
+| Xiaomi 14 Ultra      | Xiaomi 14 Ultra                 | 75.3 × 161.4 × 9.2    | Xiaomi official specs; camera layout estimated from official renders                       |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G            | 74.24 × 161.15 × 7.98 | Xiaomi official specs; camera layout estimated from official renders                       |
+| Galaxy S24           | Samsung Galaxy S24              | 70.6 × 147.0 × 7.6    | Samsung official specs; camera layout estimated from official renders                      |
+| Galaxy A55           | Samsung Galaxy A55              | 77.4 × 161.1 × 8.2    | Samsung official specs; camera layout estimated from official renders                      |
 
 Note: camera positions not published in official dimensional drawings
 (Pixel 8 Pro, Galaxy Z Fold5, Xiaomi 14, Xiaomi 14 Ultra, Redmi Note 13 Pro 5G, Galaxy S24, Galaxy A55, and part of the S24 Ultra layout) are measured

@@ -102,8 +102,7 @@ export const CASE_VARIANTS: CaseVariant[] = [
     id: "holo",
     name: "Holo Sparkle",
     tagline: "Kilau warna spektrum",
-    description:
-      "Permukaan iridescent yang menggeser warna pelangi mengikuti arah cahaya.",
+    description: "Permukaan iridescent yang menggeser warna pelangi mengikuti arah cahaya.",
     wall: 1.5,
     back: 1.1,
     lip: 0.9,

@@ -205,9 +205,7 @@ const iphone15: PhoneModel = {
       { x: i15c2.x, y: i15c2.y, r: 7.535, glassR: 6.2, type: "ultrawide", height: 1.2 },
     ],
     flash: { x: i15fl.x, y: i15fl.y, r: 3.14, height: 0.35 },
-    cutouts: [
-      { x: p15.x, y: p15.y, width: 35.93 + 0.9, height: 35.93 + 0.9, radius: 9.45 },
-    ],
+    cutouts: [{ x: p15.x, y: p15.y, width: 35.93 + 0.9, height: 35.93 + 0.9, radius: 9.45 }],
   },
   buttons: [
     { side: "left", fromTop: 32.83, length: 5.5, kind: "mute" },
@@ -262,7 +260,8 @@ const galaxyS24Ultra: PhoneModel = {
   name: "Galaxy S24 Ultra",
   taglineKey: "scene.model.galaxy-s24-ultra.tagline",
   descriptionKey: "scene.model.galaxy-s24-ultra.description",
-  reference: "Samsung official specs: 162.3 × 79.0 × 8.6 mm; sudut ≈ 6 mm; kamera diukur dari render resmi",
+  reference:
+    "Samsung official specs: 162.3 × 79.0 × 8.6 mm; sudut ≈ 6 mm; kamera diukur dari render resmi",
   body: {
     width: W24U,
     height: H24U,
@@ -272,10 +271,38 @@ const galaxyS24Ultra: PhoneModel = {
   camera: {
     kind: "rings",
     lenses: [
-      { x: s24LTop.x, y: s24LTop.y, r: S24_RING, glassR: S24_RING_GLASS, type: "ultrawide", height: 2.0 },
-      { x: s24LMid.x, y: s24LMid.y, r: S24_RING, glassR: S24_RING_GLASS, type: "wide", height: 2.0 },
-      { x: s24LLow.x, y: s24LLow.y, r: S24_RING, glassR: S24_RING_GLASS, type: "tele", height: 2.0 },
-      { x: s24RTele.x, y: s24RTele.y, r: S24_SMALL_RING, glassR: S24_SMALL_GLASS, type: "tele", height: 2.0 },
+      {
+        x: s24LTop.x,
+        y: s24LTop.y,
+        r: S24_RING,
+        glassR: S24_RING_GLASS,
+        type: "ultrawide",
+        height: 2.0,
+      },
+      {
+        x: s24LMid.x,
+        y: s24LMid.y,
+        r: S24_RING,
+        glassR: S24_RING_GLASS,
+        type: "wide",
+        height: 2.0,
+      },
+      {
+        x: s24LLow.x,
+        y: s24LLow.y,
+        r: S24_RING,
+        glassR: S24_RING_GLASS,
+        type: "tele",
+        height: 2.0,
+      },
+      {
+        x: s24RTele.x,
+        y: s24RTele.y,
+        r: S24_SMALL_RING,
+        glassR: S24_SMALL_GLASS,
+        type: "tele",
+        height: 2.0,
+      },
     ],
     laser: { x: s24RTop.x, y: s24RTop.y, r: S24_SMALL_RING, height: 2.0 },
     flash: { x: s24Flash.x, y: s24Flash.y, r: 2.0, height: 0.5 },
@@ -329,7 +356,8 @@ const pixel8Pro: PhoneModel = {
   name: "Pixel 8 Pro",
   taglineKey: "scene.model.pixel-8-pro.tagline",
   descriptionKey: "scene.model.pixel-8-pro.description",
-  reference: "Google Store specs: 162.6 × 76.5 × 8.8 mm; visor 21.5 mm (≈ 20 mm, tinggi 3 mm) diukur dari render resmi",
+  reference:
+    "Google Store specs: 162.6 × 76.5 × 8.8 mm; visor 21.5 mm (≈ 20 mm, tinggi 3 mm) diukur dari render resmi",
   body: {
     width: W8P,
     height: H8P,
@@ -409,7 +437,8 @@ const galaxyZFold5: PhoneModel = {
   name: "Galaxy Z Fold5",
   taglineKey: "scene.model.galaxy-z-fold5.tagline",
   descriptionKey: "scene.model.galaxy-z-fold5.description",
-  reference: "Samsung official specs (terlipat): 154.9 × 67.1 × 13.4 mm; tata letak kamera diperkirakan dari render resmi",
+  reference:
+    "Samsung official specs (terlipat): 154.9 × 67.1 × 13.4 mm; tata letak kamera diperkirakan dari render resmi",
   body: {
     width: WFD,
     height: HFD,
@@ -484,7 +513,8 @@ const xiaomi14: PhoneModel = {
   name: "Xiaomi 14",
   taglineKey: "scene.model.xiaomi-14.tagline",
   descriptionKey: "scene.model.xiaomi-14.description",
-  reference: "Xiaomi official specs: 152.8 × 71.5 × 8.2 mm; camera layout estimated from official renders",
+  reference:
+    "Xiaomi official specs: 152.8 × 71.5 × 8.2 mm; camera layout estimated from official renders",
   body: {
     width: WX14,
     height: HX14,
@@ -554,7 +584,8 @@ const xiaomi14Ultra: PhoneModel = {
   name: "Xiaomi 14 Ultra",
   taglineKey: "scene.model.xiaomi-14-ultra.tagline",
   descriptionKey: "scene.model.xiaomi-14-ultra.description",
-  reference: "Xiaomi official specs: 161.4 × 75.3 × 9.2 mm; camera layout estimated from official renders",
+  reference:
+    "Xiaomi official specs: 161.4 × 75.3 × 9.2 mm; camera layout estimated from official renders",
   body: {
     width: WX14U,
     height: HX14U,
@@ -619,7 +650,8 @@ const redmiNote13Pro5G: PhoneModel = {
   name: "Redmi Note 13 Pro 5G",
   taglineKey: "scene.model.redmi-note-13-pro-5g.tagline",
   descriptionKey: "scene.model.redmi-note-13-pro-5g.description",
-  reference: "Xiaomi official specs: 161.15 × 74.24 × 7.98 mm; camera layout estimated from official renders",
+  reference:
+    "Xiaomi official specs: 161.15 × 74.24 × 7.98 mm; camera layout estimated from official renders",
   body: {
     width: WRN13P,
     height: HRN13P,
@@ -688,7 +720,8 @@ const galaxyS24: PhoneModel = {
   name: "Galaxy S24",
   taglineKey: "scene.model.galaxy-s24.tagline",
   descriptionKey: "scene.model.galaxy-s24.description",
-  reference: "Samsung official specs: 147.0 × 70.6 × 7.6 mm; camera layout estimated from official renders",
+  reference:
+    "Samsung official specs: 147.0 × 70.6 × 7.6 mm; camera layout estimated from official renders",
   body: {
     width: WS24,
     height: HS24,
@@ -698,9 +731,30 @@ const galaxyS24: PhoneModel = {
   camera: {
     kind: "rings",
     lenses: [
-      { x: s24SmallTop.x, y: s24SmallTop.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "ultrawide", height: 1.6 },
-      { x: s24SmallMid.x, y: s24SmallMid.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "wide", height: 1.6 },
-      { x: s24SmallLow.x, y: s24SmallLow.y, r: S24_BASE_RING, glassR: S24_BASE_GLASS, type: "tele", height: 1.6 },
+      {
+        x: s24SmallTop.x,
+        y: s24SmallTop.y,
+        r: S24_BASE_RING,
+        glassR: S24_BASE_GLASS,
+        type: "ultrawide",
+        height: 1.6,
+      },
+      {
+        x: s24SmallMid.x,
+        y: s24SmallMid.y,
+        r: S24_BASE_RING,
+        glassR: S24_BASE_GLASS,
+        type: "wide",
+        height: 1.6,
+      },
+      {
+        x: s24SmallLow.x,
+        y: s24SmallLow.y,
+        r: S24_BASE_RING,
+        glassR: S24_BASE_GLASS,
+        type: "tele",
+        height: 1.6,
+      },
     ],
     flash: { x: s24SmallFlash.x, y: s24SmallFlash.y, r: 1.9, height: 0.4 },
     cutouts: [
@@ -745,7 +799,8 @@ const galaxyA55: PhoneModel = {
   name: "Galaxy A55",
   taglineKey: "scene.model.galaxy-a55.tagline",
   descriptionKey: "scene.model.galaxy-a55.description",
-  reference: "Samsung official specs: 161.1 × 77.4 × 8.2 mm; camera layout estimated from official renders",
+  reference:
+    "Samsung official specs: 161.1 × 77.4 × 8.2 mm; camera layout estimated from official renders",
   body: {
     width: WA55,
     height: HA55,
@@ -801,9 +856,7 @@ function buildSilhouette(model: Omit<PhoneModel, "silhouette">): string {
   const loops = [outline.points, ...cutoutLoops(model.camera.cutouts, 1)];
   return loops
     .map((loop) => {
-      const parts = loop.map(
-        (p, i) => `${i === 0 ? "M" : "L"}${fmt(toX(p.x))} ${fmt(toY(p.y))}`,
-      );
+      const parts = loop.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(toX(p.x))} ${fmt(toY(p.y))}`);
       return `${parts.join(" ")} Z`;
     })
     .join(" ");

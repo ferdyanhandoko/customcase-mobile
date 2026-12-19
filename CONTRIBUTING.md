@@ -47,13 +47,15 @@ Open <http://localhost:3000>.
 
 ### Useful Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Run ESLint |
-| `npx tsc --noEmit` | Type-check the project |
+| Command                | Purpose                                       |
+| ---------------------- | --------------------------------------------- |
+| `npm run dev`          | Start the development server                  |
+| `npm run build`        | Create a production build                     |
+| `npm run start`        | Serve the production build                    |
+| `npm run lint`         | Run ESLint                                    |
+| `npm run format`       | Format with Prettier + Tailwind class sorting |
+| `npm run format:check` | Check formatting without writing files        |
+| `npx tsc --noEmit`     | Type-check the project                        |
 
 Use npm only; `package-lock.json` is the committed lockfile. Do not commit
 generated artifacts such as `node_modules/`, `.next/`, `out/`, `build/`,
@@ -91,9 +93,14 @@ telemetry, or remote persistence. User preferences are stored in
 - Keep `tsconfig.json` strict; avoid `any` unless justified.
 - Add `"use client"` to files using hooks, DOM APIs, canvas, or Three.js.
 - Use the `@/` path alias for cross-directory imports.
-- Follow the existing naming and formatting style: PascalCase components,
-  kebab-case utility modules, double quotes, semicolons, 2-space indentation,
-  trailing commas in multiline literals.
+- Follow the existing naming style: PascalCase components, kebab-case utility
+  modules, double quotes, semicolons, 2-space indentation, and trailing commas.
+- **Format with Prettier:** the repository uses Prettier 3 with
+  `prettier-plugin-tailwindcss` (configured in `.prettierrc.json`, Tailwind
+  stylesheet `src/app/globals.css`). Run `npm run format` (or
+  `npx prettier --write <files>`) before committing and verify with
+  `npm run format:check`. Let the plugin sort Tailwind classes; do not reorder
+  them manually.
 - Keep high-frequency state (camera, pointer, paint strokes) out of broad
   React state; follow the existing `PaintEngine`, `ViewState`, and external
   store patterns.
@@ -193,10 +200,13 @@ There is no automated test suite configured yet. Before opening a pull
 request, run:
 
 ```bash
+npm run format:check
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
+
+If `format:check` reports issues, run `npm run format` and re-check.
 
 Then exercise the affected flows manually in the browser. At minimum check:
 

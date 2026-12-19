@@ -1,17 +1,7 @@
 /** Tipe bersama untuk editor casing. */
 
 /** Bahasa antarmuka. Default English. */
-export type Locale =
-  | "en"
-  | "id"
-  | "zh"
-  | "ja"
-  | "ko"
-  | "es"
-  | "fr"
-  | "de"
-  | "pt"
-  | "ru";
+export type Locale = "en" | "id" | "zh" | "ja" | "ko" | "es" | "fr" | "de" | "pt" | "ru";
 
 /** Mode tema: terang, gelap, atau mengikuti sistem. */
 export type ThemeMode = "light" | "dark" | "system";
@@ -22,15 +12,7 @@ export type QualityLevel = "low" | "medium" | "high";
 /** Mode simetri lukisan. */
 export type SymmetryMode = "none" | "mirror-x";
 
-export type ToolId =
-  | "move"
-  | "brush"
-  | "eraser"
-  | "fill"
-  | "picker"
-  | "line"
-  | "rect"
-  | "ellipse";
+export type ToolId = "move" | "brush" | "eraser" | "fill" | "picker" | "line" | "rect" | "ellipse";
 
 /** Cara alat bentuk (line/rect/ellipse) menggambar. */
 export type ShapeMode = "stroke" | "fill";
@@ -120,8 +102,7 @@ export type LensType = "wide" | "ultrawide" | "tele";
  *   dimensi resmi Apple.
  */
 export type CornerKind =
-  | { type: "radius"; radius: number }
-  | { type: "profile"; points: [number, number][] };
+  { type: "radius"; radius: number } | { type: "profile"; points: [number, number][] };
 
 /** Satu lubang/bukaan kamera di punggung casing (koordinat mm berpusat di HP). */
 export type CamCutout = {

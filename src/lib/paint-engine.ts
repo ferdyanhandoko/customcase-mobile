@@ -102,7 +102,8 @@ export class PaintEngine {
    * Bentuk lubang kamera (panel-lokal, unit scene) yang dipotong transparan
    * dari kanvas output sehingga panel cetak 3D berlubang tepat di kamera.
    */
-  private maskShapes: { x: number; y: number; width: number; height: number; radius: number }[] = [];
+  private maskShapes: { x: number; y: number; width: number; height: number; radius: number }[] =
+    [];
 
   private frame = 0;
   private callbacks: EngineCallbacks = {};
@@ -163,9 +164,7 @@ export class PaintEngine {
   }
 
   /** Atur bentuk lubang kamera yang dipotong transparan dari hasil output. */
-  setPanelMask(
-    shapes: { x: number; y: number; width: number; height: number; radius: number }[],
-  ) {
+  setPanelMask(shapes: { x: number; y: number; width: number; height: number; radius: number }[]) {
     this.maskShapes = shapes;
     this.scheduleComposite();
   }
@@ -967,15 +966,14 @@ function sanitizeLayer(raw: unknown, index: number, seenIds: Set<string>): Layer
 
   // Layer teks: fontFamily disaring ketat karena disisipkan ke ctx.font.
   const family =
-    typeof r.fontFamily === "string"
-      ? r.fontFamily.replace(/[^A-Za-z0-9 ,_-]/g, "").trim()
-      : "";
+    typeof r.fontFamily === "string" ? r.fontFamily.replace(/[^A-Za-z0-9 ,_-]/g, "").trim() : "";
   layer.text = typeof r.text === "string" ? r.text.slice(0, 500) : "";
   layer.fontSize = Math.round(safeNumber(r.fontSize, 8, 512, 64));
   layer.fontFamily = family || "system-ui, sans-serif";
   layer.fontWeight = Math.round(safeNumber(r.fontWeight, 100, 900, 800));
   layer.color = typeof r.color === "string" && isHexColor(r.color) ? r.color : "#ffffff";
-  layer.align = r.align === "left" || r.align === "right" || r.align === "center" ? r.align : "center";
+  layer.align =
+    r.align === "left" || r.align === "right" || r.align === "center" ? r.align : "center";
   return layer;
 }
 

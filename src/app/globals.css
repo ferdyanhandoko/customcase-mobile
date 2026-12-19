@@ -80,7 +80,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 ::selection {
@@ -140,7 +142,10 @@ body {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-soft);
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 .icon-btn:hover {
   background: var(--accent-soft);
@@ -166,7 +171,10 @@ body {
   color: var(--ink-soft);
   font-size: 11px;
   font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 .btn-soft:hover {
   background: var(--accent-soft);
@@ -187,7 +195,9 @@ body {
   color: var(--on-accent);
   font-size: 12px;
   font-weight: 600;
-  transition: filter 0.15s ease, transform 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
 }
 .btn-accent:hover {
   filter: brightness(1.08);
@@ -217,7 +227,9 @@ body {
   font-weight: 500;
   white-space: nowrap;
   color: var(--ink-faint);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 .segmented-item:hover {
   color: var(--ink);

@@ -198,8 +198,7 @@ export const commonDict: NamespaceDict = {
     /* Viewport gesture hints */
     "shell.hint.touch": "One finger: paint · Two fingers: orbit & zoom",
     "shell.hint.mouse": "Drag: orbit · Wheel: zoom · Right-click: orbit",
-    "shell.hint.move":
-      "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
+    "shell.hint.move": "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
     "shell.hint.shape":
       "Drag on the case to place & size the shape · Hold Shift for square / circle / 45° · Esc to cancel",
   },

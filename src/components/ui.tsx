@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  AnimatePresence,
-  motion,
-} from "framer-motion";
-import {
-  useEffect,
-  useRef,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "./icons";
 
@@ -167,7 +159,7 @@ export function Swatch({
       title={color}
       aria-label={color}
       style={{ backgroundColor: color }}
-      className={`${size} shrink-0 rounded-full ring-1 ring-inset ring-line-strong transition hover:scale-110 ${
+      className={`${size} shrink-0 rounded-full ring-1 ring-line-strong transition ring-inset hover:scale-110 ${
         active ? "outline outline-2 outline-offset-2 outline-accent" : ""
       }`}
     />
@@ -234,8 +226,7 @@ function useDialogBehavior(
     if (!open) return;
 
     const panel = panelRef.current;
-    const previous =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
     const first = focusables && focusables.length > 0 ? focusables[0] : null;
@@ -248,9 +239,7 @@ function useDialogBehavior(
         return;
       }
       if (event.key !== "Tab" || !panel) return;
-      const items = Array.from(
-        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      );
+      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
       if (items.length === 0) {
         event.preventDefault();
         return;
@@ -410,7 +399,7 @@ export function Drawer({
               className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line-strong"
               aria-hidden="true"
             />
-            <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-2.5">
+            <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-2.5 pb-2">
               <h2 className="text-sm font-semibold text-ink">{title}</h2>
               <IconButton label={closeLabel ?? title} onClick={onClose}>
                 <XIcon className="h-4 w-4" />

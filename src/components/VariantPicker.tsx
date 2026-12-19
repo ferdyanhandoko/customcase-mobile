@@ -126,9 +126,7 @@ export function VariantPicker() {
               onChange={(event) => setCaseColor(event.target.value)}
               aria-label={t("scene.custom")}
               title={t("scene.custom")}
-              className="h-8 w-8 cursor-pointer rounded-full border border-line-strong bg-surface transition hover:border-accent
-                [&::-webkit-color-swatch-wrapper]:p-0.5
-                [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-none"
+              className="h-8 w-8 cursor-pointer rounded-full border border-line-strong bg-surface transition hover:border-accent [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0.5"
             />
           </div>
         </section>

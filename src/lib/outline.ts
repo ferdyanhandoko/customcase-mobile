@@ -41,7 +41,9 @@ export function cornerProfile(corner: CornerKind, targetPoints = 28): THREE.Vect
     const out: THREE.Vector2[] = [];
     for (let i = 0; i <= n; i += 1) {
       const a = Math.PI + (Math.PI / 2) * (i / n);
-      out.push(new THREE.Vector2(Math.max(0, R + R * Math.cos(a)), Math.max(0, R + R * Math.sin(a))));
+      out.push(
+        new THREE.Vector2(Math.max(0, R + R * Math.cos(a)), Math.max(0, R + R * Math.sin(a))),
+      );
     }
     out[0].set(0, R);
     out[out.length - 1].set(R, 0);
@@ -64,10 +66,7 @@ export function cornerProfile(corner: CornerKind, targetPoints = 28): THREE.Vect
   const clean: THREE.Vector2[] = [];
   for (const p of raw) {
     if (p.x < -tol || p.y < -tol || p.x > uMax + tol || p.y > vMax + tol) continue;
-    const q = new THREE.Vector2(
-      Math.min(uMax, Math.max(0, p.x)),
-      Math.min(vMax, Math.max(0, p.y)),
-    );
+    const q = new THREE.Vector2(Math.min(uMax, Math.max(0, p.x)), Math.min(vMax, Math.max(0, p.y)));
     if (!clean.length || clean[clean.length - 1].distanceTo(q) > 1e-4) clean.push(q);
   }
   clean[0].set(0, vMax);
@@ -75,7 +74,8 @@ export function cornerProfile(corner: CornerKind, targetPoints = 28): THREE.Vect
 
   // Sampling merata berdasarkan panjang busur.
   const cum: number[] = [0];
-  for (let i = 1; i < clean.length; i += 1) cum.push(cum[i - 1] + clean[i].distanceTo(clean[i - 1]));
+  for (let i = 1; i < clean.length; i += 1)
+    cum.push(cum[i - 1] + clean[i].distanceTo(clean[i - 1]));
   const total = cum[cum.length - 1];
   const out: THREE.Vector2[] = [];
   let j = 0;
@@ -277,6 +277,13 @@ export function cutoutLoops(
   scale = 1,
 ): THREE.Vector2[][] {
   return cutouts.map((c) =>
-    roundedRectLoop(c.x * scale, c.y * scale, c.width * scale, c.height * scale, c.radius * scale, 8),
+    roundedRectLoop(
+      c.x * scale,
+      c.y * scale,
+      c.width * scale,
+      c.height * scale,
+      c.radius * scale,
+      8,
+    ),
   );
 }

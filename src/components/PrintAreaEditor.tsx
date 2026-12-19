@@ -165,10 +165,7 @@ export function PrintAreaEditor() {
     }
 
     // scale: bandingkan jarak pointer ke pusat saat ini vs saat mulai.
-    const startDistance = Math.hypot(
-      drag.startX - drag.centerX,
-      drag.startY - drag.centerY,
-    );
+    const startDistance = Math.hypot(drag.startX - drag.centerX, drag.startY - drag.centerY);
     const currentDistance = Math.hypot(point.x - drag.centerX, point.y - drag.centerY);
     if (startDistance < 0.0001) return;
 
@@ -214,7 +211,7 @@ export function PrintAreaEditor() {
           title={guidesLabel}
           aria-label={guidesLabel}
           aria-pressed={showGuides}
-          className="icon-btn absolute right-2 top-2 z-30"
+          className="icon-btn absolute top-2 right-2 z-30"
         >
           <GuidesIcon className="h-4 w-4" />
         </button>

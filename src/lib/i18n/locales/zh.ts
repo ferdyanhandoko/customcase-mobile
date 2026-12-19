@@ -80,8 +80,7 @@ export const zh: Record<TranslationKey, string> = {
   "shell.panel.right.close": "关闭图层面板与颜色面板",
   "shell.hint.touch": "单指：绘制 · 双指：旋转与缩放",
   "shell.hint.mouse": "拖动：旋转 · 滚轮：缩放 · 右键：旋转",
-  "shell.hint.move":
-    "在手机壳上拖动图片以移动 · 拖动角点调整大小 · 拖动顶点旋转",
+  "shell.hint.move": "在手机壳上拖动图片以移动 · 拖动角点调整大小 · 拖动顶点旋转",
   "shell.hint.shape":
     "在手机壳上拖动以放置并调整形状大小 · 按住 Shift 绘制正方形 / 圆形 / 45° · Esc 取消",
 
@@ -112,8 +111,7 @@ export const zh: Record<TranslationKey, string> = {
   "tools.colorPanel.bankEmpty": "点击旁边的 + 按钮保存任意颜色。",
   "tools.colorPanel.save": "保存颜色到颜色库",
   "tools.colorPanel.remove": "从颜色库移除",
-  "tools.colorPanel.tip":
-    "拖动颜色区域和色相滑块可获得任意颜色，也可在手机壳上使用吸管工具 (I)。",
+  "tools.colorPanel.tip": "拖动颜色区域和色相滑块可获得任意颜色，也可在手机壳上使用吸管工具 (I)。",
   "tools.size": "大小",
   "tools.opacity": "不透明度",
   "tools.addImage": "图片",
@@ -135,8 +133,7 @@ export const zh: Record<TranslationKey, string> = {
 
   "panels.layers.title": "图层",
   "panels.layers.empty": "还没有图片或文字。",
-  "panels.layers.emptyHint":
-    "可通过顶部工具栏的图片/文字按钮或贴纸面板添加。",
+  "panels.layers.emptyHint": "可通过顶部工具栏的图片/文字按钮或贴纸面板添加。",
   "panels.layers.rename": "重命名图层",
   "panels.layers.lock": "锁定图层",
   "panels.layers.unlock": "解锁图层",
@@ -164,8 +161,7 @@ export const zh: Record<TranslationKey, string> = {
   "panels.stickers.flame": "火焰",
   "panels.stickers.gem": "宝石",
   "panels.print.title": "打印区域",
-  "panels.print.hint":
-    "拖动以移动 · 拉动角点调整大小 · 拉动顶部圆点旋转",
+  "panels.print.hint": "拖动以移动 · 拉动角点调整大小 · 拉动顶部圆点旋转",
   "panels.print.select": "选择图层",
   "panels.print.move": "拖动以移动",
   "panels.print.scale": "拖动以调整大小",
@@ -213,24 +209,19 @@ export const zh: Record<TranslationKey, string> = {
     "基于 Galaxy A55（161.1 × 77.4 × 8.2 mm）：三枚独立竖向镜头、LED 闪光灯和平直侧边。",
   "scene.variant.slim.name": "纤薄哑光",
   "scene.variant.slim.tagline": "轻盈防指纹",
-  "scene.variant.slim.description":
-    "薄型外壳，柔和哑光表面。日常使用的最轻选择。",
+  "scene.variant.slim.description": "薄型外壳，柔和哑光表面。日常使用的最轻选择。",
   "scene.variant.armor.name": "军工防摔",
   "scene.variant.armor.tagline": "双重护角",
-  "scene.variant.armor.description":
-    "加厚机身与额外护角缓冲。专为户外活动和意外跌落打造。",
+  "scene.variant.armor.description": "加厚机身与额外护角缓冲。专为户外活动和意外跌落打造。",
   "scene.variant.gloss.name": "亮面玻璃",
   "scene.variant.gloss.tagline": "玻璃般光泽",
-  "scene.variant.gloss.description":
-    "高光表面搭配厚实清漆层，色彩更深邃鲜活。",
+  "scene.variant.gloss.description": "高光表面搭配厚实清漆层，色彩更深邃鲜活。",
   "scene.variant.leather.name": "皮革纹理",
   "scene.variant.leather.tagline": "高级皮革质感",
-  "scene.variant.leather.description":
-    "皮革纹理表面，握持更防滑，手感温润不滑腻。",
+  "scene.variant.leather.description": "皮革纹理表面，握持更防滑，手感温润不滑腻。",
   "scene.variant.holo.name": "幻彩闪耀",
   "scene.variant.holo.tagline": "光谱微光",
-  "scene.variant.holo.description":
-    "随光线变化呈现彩虹色泽的虹彩表面。",
+  "scene.variant.holo.description": "随光线变化呈现彩虹色泽的虹彩表面。",
   "scene.controls.zoom": "缩放",
   "scene.controls.zoomIn": "放大",
   "scene.controls.zoomOut": "缩小",

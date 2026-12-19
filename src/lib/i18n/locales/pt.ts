@@ -41,8 +41,7 @@ export const pt: Record<TranslationKey, string> = {
   "shell.settings.autoRotate": "Rotação automática",
   "shell.settings.environment": "Ambiente do estúdio",
   "shell.settings.clearDesign": "Limpar design",
-  "shell.settings.clearDesignConfirm":
-    "Tem certeza? Clique novamente para apagar",
+  "shell.settings.clearDesignConfirm": "Tem certeza? Clique novamente para apagar",
   "shell.settings.clearDone": "Design limpo com sucesso",
   "shell.settings.reset": "Redefinir configurações",
   "shell.settings.resetDone": "Configurações restauradas ao padrão",
@@ -53,8 +52,7 @@ export const pt: Record<TranslationKey, string> = {
   "shell.help.section.gestures": "Gestos",
   "shell.help.section.shortcuts": "Atalhos de teclado",
   "shell.help.gesture.paint": "Um dedo — pintar na superfície da capinha",
-  "shell.help.gesture.orbit":
-    "Dois dedos — girar a câmera e usar pinça para zoom",
+  "shell.help.gesture.orbit": "Dois dedos — girar a câmera e usar pinça para zoom",
   "shell.help.gesture.mouse": "Clique direito ou Shift+arrastar — girar a câmera",
   "shell.help.gesture.wheel": "Roda do mouse — ampliar / reduzir",
   "shell.help.desc.move": "Mover / redimensionar camada",

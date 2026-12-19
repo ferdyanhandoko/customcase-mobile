@@ -172,9 +172,7 @@ export function StickerPanel() {
 
   return (
     <Panel title={t("panels.stickers.title")} className="space-y-3">
-      <p className="text-[11px] leading-relaxed text-ink-soft">
-        {t("panels.stickers.desc")}
-      </p>
+      <p className="text-[11px] leading-relaxed text-ink-soft">{t("panels.stickers.desc")}</p>
       <div className="grid grid-cols-4 gap-2">
         {STICKERS.map((sticker) => (
           <button

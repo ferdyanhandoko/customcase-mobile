@@ -133,9 +133,7 @@ export function TopBar({
             <MenuIcon className="h-4 w-4" />
           </IconButton>
           <IconButton
-            label={
-              rightDrawerOpen ? t("shell.panel.right.close") : t("shell.panel.right.open")
-            }
+            label={rightDrawerOpen ? t("shell.panel.right.close") : t("shell.panel.right.open")}
             onClick={onToggleRightDrawer}
           >
             <LayersIcon className="h-4 w-4" />
@@ -179,9 +177,7 @@ export function TopBar({
             title={t("shell.language")}
             className="btn-soft h-8 gap-1 px-2"
           >
-            <span className="text-[11px] font-semibold tracking-wide">
-              {locale.toUpperCase()}
-            </span>
+            <span className="text-[11px] font-semibold tracking-wide">{locale.toUpperCase()}</span>
             <ChevronDownIcon
               className={`h-3 w-3 transition-transform ${langOpen ? "rotate-180" : ""}`}
             />
@@ -191,7 +187,7 @@ export function TopBar({
               <motion.div
                 role="menu"
                 aria-label={t("shell.language")}
-                className="panel-card fixed inset-x-2 top-16 z-50 max-h-[min(70dvh,22rem)] overflow-y-auto p-1 sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-56"
+                className="panel-card fixed inset-x-2 top-16 z-50 max-h-[min(70dvh,22rem)] overflow-y-auto p-1 sm:absolute sm:inset-x-auto sm:top-[calc(100%+8px)] sm:right-0 sm:w-56"
                 initial={{ opacity: 0, y: -6, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
@@ -218,7 +214,7 @@ export function TopBar({
                     >
                       <span className="min-w-0 truncate">{lang.label}</span>
                       <span className="flex shrink-0 items-center gap-1.5">
-                        <span className="font-mono text-[10px] uppercase text-ink-faint">
+                        <span className="font-mono text-[10px] text-ink-faint uppercase">
                           {lang.code}
                         </span>
                         {active && (
@@ -244,10 +240,7 @@ export function TopBar({
           </AnimatePresence>
         </div>
 
-        <IconButton
-          label={t(`shell.theme.next.${nextTheme}`)}
-          onClick={() => setMode(nextTheme)}
-        >
+        <IconButton label={t(`shell.theme.next.${nextTheme}`)} onClick={() => setMode(nextTheme)}>
           <ThemeGlyph className="h-4 w-4" />
         </IconButton>
         <IconButton label={t("shell.help.open")} onClick={onOpenHelp}>
@@ -273,7 +266,7 @@ export function TopBar({
             {exportOpen && (
               <motion.div
                 role="menu"
-                className="panel-card absolute right-0 top-[calc(100%+8px)] z-50 w-52 overflow-hidden p-1"
+                className="panel-card absolute top-[calc(100%+8px)] right-0 z-50 w-52 overflow-hidden p-1"
                 initial={{ opacity: 0, y: -6, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}

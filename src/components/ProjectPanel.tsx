@@ -112,7 +112,7 @@ export function ProjectPanel() {
         className={`inline-flex h-8 w-full items-center justify-center rounded-lg border px-3 text-[11px] font-medium transition ${
           confirmingClear
             ? "border-rose-500/40 bg-rose-500/15 text-ink"
-            : "border-line bg-surface text-ink-soft hover:bg-accent-soft hover:border-line-strong hover:text-ink"
+            : "border-line bg-surface text-ink-soft hover:border-line-strong hover:bg-accent-soft hover:text-ink"
         }`}
       >
         {confirmingClear ? t("tools.project.confirmClear") : t("tools.project.clear")}

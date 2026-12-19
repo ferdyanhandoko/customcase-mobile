@@ -122,19 +122,19 @@ la funda se usan como referencia de forma y dimensiones (no es solo una funda
 vacía). Las dimensiones del teléfono se basan en las siguientes referencias
 públicas:
 
-| Modelo en la app | Referencia | Dimensiones (mm) | Fuente |
-| --- | --- | --- | --- |
-| iPhone 15 Pro | Apple iPhone 15 Pro | 70,6 × 146,61 × 8,25 | Apple Accessory Design Guidelines (plano dimensional, citado vía Xem Studio) |
-| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76,73 × 159,86 × 8,25 | ídem |
-| iPhone 15 | Apple iPhone 15 | 71,63 × 147,64 × 7,81 | ídem |
-| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79,0 × 162,3 × 8,6 | Especificaciones oficiales de Samsung; radio de esquina ≈ 6 mm; disposición de cámaras medida de renders oficiales |
-| Pixel 8 Pro | Google Pixel 8 Pro | 76,5 × 162,6 × 8,8 | Especificaciones de Google Store; visor y lentes medidos de renders oficiales |
-| Galaxy Z Fold5 | Samsung Galaxy Z Fold5 (plegado) | 67,1 × 154,9 × 13,4 | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales |
-| Xiaomi 14 | Xiaomi 14 | 71,5 × 152,8 × 8,2 | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales |
-| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75,3 × 161,4 × 9,2 | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales |
-| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74,24 × 161,15 × 7,98 | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales |
-| Galaxy S24 | Samsung Galaxy S24 | 70,6 × 147,0 × 7,6 | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales |
-| Galaxy A55 | Samsung Galaxy A55 | 77,4 × 161,1 × 8,2 | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales |
+| Modelo en la app     | Referencia                       | Dimensiones (mm)      | Fuente                                                                                                             |
+| -------------------- | -------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| iPhone 15 Pro        | Apple iPhone 15 Pro              | 70,6 × 146,61 × 8,25  | Apple Accessory Design Guidelines (plano dimensional, citado vía Xem Studio)                                       |
+| iPhone 15 Pro Max    | Apple iPhone 15 Pro Max          | 76,73 × 159,86 × 8,25 | ídem                                                                                                               |
+| iPhone 15            | Apple iPhone 15                  | 71,63 × 147,64 × 7,81 | ídem                                                                                                               |
+| Galaxy S24 Ultra     | Samsung Galaxy S24 Ultra         | 79,0 × 162,3 × 8,6    | Especificaciones oficiales de Samsung; radio de esquina ≈ 6 mm; disposición de cámaras medida de renders oficiales |
+| Pixel 8 Pro          | Google Pixel 8 Pro               | 76,5 × 162,6 × 8,8    | Especificaciones de Google Store; visor y lentes medidos de renders oficiales                                      |
+| Galaxy Z Fold5       | Samsung Galaxy Z Fold5 (plegado) | 67,1 × 154,9 × 13,4   | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales                        |
+| Xiaomi 14            | Xiaomi 14                        | 71,5 × 152,8 × 8,2    | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales                         |
+| Xiaomi 14 Ultra      | Xiaomi 14 Ultra                  | 75,3 × 161,4 × 9,2    | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales                         |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G             | 74,24 × 161,15 × 7,98 | Especificaciones oficiales de Xiaomi; disposición de cámaras estimada de renders oficiales                         |
+| Galaxy S24           | Samsung Galaxy S24               | 70,6 × 147,0 × 7,6    | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales                        |
+| Galaxy A55           | Samsung Galaxy A55               | 77,4 × 161,1 × 8,2    | Especificaciones oficiales de Samsung; disposición de cámaras estimada de renders oficiales                        |
 
 Nota: las posiciones de cámara no publicadas en planos dimensionales oficiales
 (Pixel 8 Pro, Galaxy Z Fold5, Xiaomi 14, Xiaomi 14 Ultra, Redmi Note 13 Pro 5G, Galaxy S24, Galaxy A55, parte de la disposición del S24 Ultra) son

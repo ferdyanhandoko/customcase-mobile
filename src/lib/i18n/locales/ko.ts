@@ -80,8 +80,7 @@ export const ko: Record<TranslationKey, string> = {
   "shell.panel.right.close": "레이어 및 색상 패널 닫기",
   "shell.hint.touch": "한 손가락: 그리기 · 두 손가락: 회전 및 확대/축소",
   "shell.hint.mouse": "드래그: 회전 · 휠: 확대/축소 · 오른쪽 클릭: 회전",
-  "shell.hint.move":
-    "케이스 위 이미지를 드래그해 이동 · 모서리 점으로 크기 조절 · 위 점으로 회전",
+  "shell.hint.move": "케이스 위 이미지를 드래그해 이동 · 모서리 점으로 크기 조절 · 위 점으로 회전",
   "shell.hint.shape":
     "케이스 위를 드래그해 도형 배치 및 크기 조절 · Shift로 정사각형 / 원 / 45° · Esc로 취소",
 
@@ -135,8 +134,7 @@ export const ko: Record<TranslationKey, string> = {
 
   "panels.layers.title": "레이어",
   "panels.layers.empty": "아직 이미지나 텍스트가 없습니다.",
-  "panels.layers.emptyHint":
-    "상단 툴바의 이미지/텍스트 버튼 또는 스티커 패널에서 추가하세요.",
+  "panels.layers.emptyHint": "상단 툴바의 이미지/텍스트 버튼 또는 스티커 패널에서 추가하세요.",
   "panels.layers.rename": "레이어 이름 변경",
   "panels.layers.lock": "레이어 잠금",
   "panels.layers.unlock": "레이어 잠금 해제",
@@ -164,8 +162,7 @@ export const ko: Record<TranslationKey, string> = {
   "panels.stickers.flame": "불꽃",
   "panels.stickers.gem": "보석",
   "panels.print.title": "인쇄 영역",
-  "panels.print.hint":
-    "드래그하여 이동 · 모서리를 당겨 크기 조절 · 상단 점을 당겨 회전",
+  "panels.print.hint": "드래그하여 이동 · 모서리를 당겨 크기 조절 · 상단 점을 당겨 회전",
   "panels.print.select": "레이어 선택",
   "panels.print.move": "드래그하여 이동",
   "panels.print.scale": "드래그하여 크기 조절",
@@ -229,8 +226,7 @@ export const ko: Record<TranslationKey, string> = {
     "가죽 무늬 표면으로 그립감이 뛰어납니다. 따뜻하고 미끄럽지 않은 촉감.",
   "scene.variant.holo.name": "홀로 스파클",
   "scene.variant.holo.tagline": "스펙트럼 반짝임",
-  "scene.variant.holo.description":
-    "빛의 움직임에 따라 무지갯빛으로 변하는 이리데센트 표면.",
+  "scene.variant.holo.description": "빛의 움직임에 따라 무지갯빛으로 변하는 이리데센트 표면.",
   "scene.controls.zoom": "확대/축소",
   "scene.controls.zoomIn": "확대",
   "scene.controls.zoomOut": "축소",

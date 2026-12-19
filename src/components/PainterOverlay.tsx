@@ -236,11 +236,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     };
 
     /** Handle gizmo terpilih yang berada dalam radius tangkap pointer. */
-    const hitHandle = (
-      layer: Layer,
-      clientX: number,
-      clientY: number,
-    ): GizmoHandleKey | null => {
+    const hitHandle = (layer: Layer, clientX: number, clientY: number): GizmoHandleKey | null => {
       const g = layerGizmoGeometry(layer, panelW, panelH);
       const points = gizmoHandles(g);
       const order: GizmoHandleKey[] = ["rotate", "tl", "tr", "bl", "br"];
@@ -330,11 +326,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         opacity: current.brushOpacity,
         erase: current.tool === "eraser",
       };
-      if (
-        current.tool === "line" ||
-        current.tool === "rect" ||
-        current.tool === "ellipse"
-      ) {
+      if (current.tool === "line" || current.tool === "rect" || current.tool === "ellipse") {
         options.shape = { kind: current.tool, mode: getShapeMode() };
       }
       return options;
@@ -382,20 +374,13 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (!pane) return;
       const current = settings.current;
       const layers = current.layers;
-      const selected =
-        layers.find((item) => item.id === current.selectedLayerId) ?? null;
+      const selected = layers.find((item) => item.id === current.selectedLayerId) ?? null;
 
       // 1) Handle layer terpilih diprioritaskan (sedang tampil di atas).
       if (selected && selected.visible && !selected.locked) {
         const handle = hitHandle(selected, event.clientX, event.clientY);
         if (handle) {
-          startTransform(
-            event,
-            selected,
-            handle === "rotate" ? "rotate" : "scale",
-            pane,
-            handle,
-          );
+          startTransform(event, selected, handle === "rotate" ? "rotate" : "scale", pane, handle);
           return;
         }
       }
@@ -550,13 +535,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         if (drag.mode === "scale") {
           if (drag.startDist < 1e-5) return;
           const factor =
-            Math.hypot(pane.lx - drag.center.lx, pane.ly - drag.center.ly) /
-            drag.startDist;
-          const width = clampValue(
-            drag.origin.width * factor,
-            MIN_LAYER_WIDTH,
-            MAX_LAYER_WIDTH,
-          );
+            Math.hypot(pane.lx - drag.center.lx, pane.ly - drag.center.ly) / drag.startDist;
+          const width = clampValue(drag.origin.width * factor, MIN_LAYER_WIDTH, MAX_LAYER_WIDTH);
           const layer = current.layers.find((item) => item.id === drag.id);
           const patch: Partial<Layer> = { width };
           if (layer?.kind === "text") {

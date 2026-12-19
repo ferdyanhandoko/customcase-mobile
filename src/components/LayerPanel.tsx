@@ -69,7 +69,7 @@ function LayerThumb({ layer }: { layer: Layer }) {
         />
       ) : (
         <span
-          className="max-w-full truncate px-0.5 text-[12px] font-bold leading-none"
+          className="max-w-full truncate px-0.5 text-[12px] leading-none font-bold"
           style={{ color: layer.color ?? "var(--ink)" }}
         >
           {(layer.text ?? "").slice(0, 4) || "Aa"}
@@ -227,7 +227,10 @@ export function LayerPanel() {
                       <span className="min-w-0 flex-1 truncate text-[11px] text-ink">
                         {layer.name}
                         {layer.locked && (
-                          <LockIcon locked className="ml-1 inline-block h-3 w-3 align-[-2px] text-ink-faint" />
+                          <LockIcon
+                            locked
+                            className="ml-1 inline-block h-3 w-3 align-[-2px] text-ink-faint"
+                          />
                         )}
                       </span>
                     </button>

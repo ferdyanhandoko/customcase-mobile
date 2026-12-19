@@ -253,9 +253,7 @@ export function Viewport3D() {
       <PainterOverlay engine={engine} panelRef={panelRef} viewState={viewState} />
       <SnapshotBridge />
       <CameraRig />
-      {settings.showEnvironment && (
-        <StudioFloor dark={dark} showGrid={showGrid} floorY={floorY} />
-      )}
+      {settings.showEnvironment && <StudioFloor dark={dark} showGrid={showGrid} floorY={floorY} />}
     </Canvas>
   );
 }

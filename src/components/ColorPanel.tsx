@@ -11,14 +11,7 @@ import {
 } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
-import {
-  hexToHsv,
-  hexToRgb,
-  hsvToHex,
-  isHexColor,
-  normalizeHex,
-  rgbToHex,
-} from "@/lib/color";
+import { hexToHsv, hexToRgb, hsvToHex, isHexColor, normalizeHex, rgbToHex } from "@/lib/color";
 import { Panel, Swatch } from "./ui";
 
 const BANK_KEY = "ccs.colorBank";
@@ -287,12 +280,9 @@ export function ColorPanel() {
     persistBank(bank.filter((c) => c !== color));
   };
 
-  const presets =
-    target === "brush" ? brushColors : caseColors.map((item) => item.value);
+  const presets = target === "brush" ? brushColors : caseColors.map((item) => item.value);
   const recent = target === "brush" ? recentColors : caseRecent;
-  const targetLabel = t(
-    target === "brush" ? "tools.colorPanel.brush" : "tools.colorPanel.case",
-  );
+  const targetLabel = t(target === "brush" ? "tools.colorPanel.brush" : "tools.colorPanel.case");
   const hexValue = hexDraft ?? activeHex;
 
   return (
@@ -300,11 +290,7 @@ export function ColorPanel() {
       {/* Target warna: kuas atau bodi casing */}
       <div>
         <div className="text-label mb-1.5">{t("tools.colorPanel.target")}</div>
-        <div
-          className="segmented w-full"
-          role="group"
-          aria-label={t("tools.colorPanel.target")}
-        >
+        <div className="segmented w-full" role="group" aria-label={t("tools.colorPanel.target")}>
           {(["brush", "case"] as const).map((item) => (
             <button
               key={item}
@@ -335,7 +321,7 @@ export function ColorPanel() {
         onPointerUp={endSvDrag}
         onPointerCancel={endSvDrag}
         onKeyDown={onSvKeyDown}
-        className="relative h-32 w-full cursor-crosshair touch-none select-none overflow-hidden rounded-xl border border-line-strong shadow-inner"
+        className="relative h-32 w-full cursor-crosshair touch-none overflow-hidden rounded-xl border border-line-strong shadow-inner select-none"
         style={{ backgroundColor: `hsl(${effectiveHsv.h} 100% 50%)` }}
       >
         <div
@@ -369,7 +355,7 @@ export function ColorPanel() {
         onPointerUp={endHueDrag}
         onPointerCancel={endHueDrag}
         onKeyDown={onHueKeyDown}
-        className="relative h-4 w-full cursor-pointer touch-none select-none rounded-full border border-line-strong"
+        className="relative h-4 w-full cursor-pointer touch-none rounded-full border border-line-strong select-none"
         style={{
           background:
             "linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)",
@@ -417,7 +403,7 @@ export function ColorPanel() {
             aria-label={t("tools.colorPanel.hex")}
             aria-invalid={hexError}
             placeholder="#ff4d8d"
-            className="min-w-0 flex-1 bg-transparent font-mono text-[11px] uppercase text-ink outline-none placeholder:normal-case placeholder:text-ink-faint"
+            className="min-w-0 flex-1 bg-transparent font-mono text-[11px] text-ink uppercase outline-none placeholder:text-ink-faint placeholder:normal-case"
           />
         </label>
       </div>
@@ -429,9 +415,7 @@ export function ColorPanel() {
             key={channel}
             className="flex items-center gap-1 rounded-lg border border-line bg-surface px-1.5 py-1 focus-within:border-accent"
           >
-            <span className="text-[10px] font-semibold uppercase text-ink-faint">
-              {channel}
-            </span>
+            <span className="text-[10px] font-semibold text-ink-faint uppercase">{channel}</span>
             <input
               type="number"
               min={0}
@@ -439,7 +423,7 @@ export function ColorPanel() {
               value={rgb[channel]}
               onChange={(event) => onRgbChange(channel, event.target.value)}
               aria-label={`${t("tools.colorPanel.rgb")} ${channel.toUpperCase()}`}
-              className="w-full min-w-0 bg-transparent text-right font-mono text-[11px] text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-full min-w-0 [appearance:textfield] bg-transparent text-right font-mono text-[11px] text-ink outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
           </label>
         ))}
@@ -481,7 +465,7 @@ export function ColorPanel() {
             {t("tools.colorPanel.bankEmpty")}
           </p>
         ) : (
-          <div className="flex flex-wrap gap-2 pb-1 pt-1">
+          <div className="flex flex-wrap gap-2 pt-1 pb-1">
             {bank.map((color) => (
               <span key={color} className="relative inline-flex">
                 <Swatch
@@ -495,7 +479,7 @@ export function ColorPanel() {
                   onClick={() => removeFromBank(color)}
                   title={t("tools.colorPanel.remove")}
                   aria-label={`${t("tools.colorPanel.remove")} ${color}`}
-                  className="absolute -right-1.5 -top-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-panel-strong text-[9px] leading-none text-ink-soft shadow-sm transition hover:bg-rose-500 hover:text-white"
+                  className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-panel-strong text-[9px] leading-none text-ink-soft shadow-sm transition hover:bg-rose-500 hover:text-white"
                 >
                   ×
                 </button>
@@ -523,9 +507,7 @@ export function ColorPanel() {
         </div>
       )}
 
-      <p className="text-[10px] leading-relaxed text-ink-faint">
-        {t("tools.colorPanel.tip")}
-      </p>
+      <p className="text-[10px] leading-relaxed text-ink-faint">{t("tools.colorPanel.tip")}</p>
     </Panel>
   );
 }

@@ -1,12 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n";
-import {
-  BrushIcon,
-  MouseIcon,
-  RotateCcwIcon,
-  ZoomInIcon,
-} from "./icons";
+import { BrushIcon, MouseIcon, RotateCcwIcon, ZoomInIcon } from "./icons";
 import { Modal } from "./ui";
 
 /** Daftar gestur sentuh/mouse di overlay bantuan. */

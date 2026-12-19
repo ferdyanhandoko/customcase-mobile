@@ -41,8 +41,7 @@ export const ja: Record<TranslationKey, string> = {
   "shell.settings.autoRotate": "自動回転",
   "shell.settings.environment": "スタジオ環境",
   "shell.settings.clearDesign": "デザインをクリア",
-  "shell.settings.clearDesignConfirm":
-    "本当によろしいですか？もう一度クリックで消去",
+  "shell.settings.clearDesignConfirm": "本当によろしいですか？もう一度クリックで消去",
   "shell.settings.clearDone": "デザインをクリアしました",
   "shell.settings.reset": "設定をリセット",
   "shell.settings.resetDone": "設定を初期値に戻しました",
@@ -82,8 +81,7 @@ export const ja: Record<TranslationKey, string> = {
   "shell.panel.right.close": "レイヤーとカラーパネルを閉じる",
   "shell.hint.touch": "1 本指：ペイント · 2 本指：回転とズーム",
   "shell.hint.mouse": "ドラッグ：回転 · ホイール：ズーム · 右クリック：回転",
-  "shell.hint.move":
-    "ケース上の画像をドラッグして移動 · 角の点でサイズ変更 · 上の点で回転",
+  "shell.hint.move": "ケース上の画像をドラッグして移動 · 角の点でサイズ変更 · 上の点で回転",
   "shell.hint.shape":
     "ケース上をドラッグして図形の位置とサイズを調整 · Shift で正方形 / 円 / 45° · Esc でキャンセル",
 
@@ -111,8 +109,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.colorPanel.rgb": "RGB",
   "tools.colorPanel.palette": "クイックパレット",
   "tools.colorPanel.bank": "カラーバンク",
-  "tools.colorPanel.bankEmpty":
-    "隣の + ボタンでお好みの色を保存できます。",
+  "tools.colorPanel.bankEmpty": "隣の + ボタンでお好みの色を保存できます。",
   "tools.colorPanel.save": "カラーをバンクに保存",
   "tools.colorPanel.remove": "バンクから削除",
   "tools.colorPanel.tip":
@@ -133,8 +130,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.project.loaded": "プロジェクトを読み込みました。",
   "tools.project.cleared": "ペイントをクリアしました。",
   "tools.project.loadFail": "プロジェクトファイルを読み込めませんでした。",
-  "tools.project.badVersion":
-    "サポートされていないプロジェクトバージョンです。",
+  "tools.project.badVersion": "サポートされていないプロジェクトバージョンです。",
   "tools.project.badFormat": "無効なプロジェクト形式です。",
 
   "panels.layers.title": "レイヤー",
@@ -154,8 +150,7 @@ export const ja: Record<TranslationKey, string> = {
   "panels.stickers.title": "ステッカー",
   "panels.stickers.desc": "ステッカーをタップしてデザインに追加します。",
   "panels.stickers.added": "ステッカーをデザインに追加しました",
-  "panels.stickers.fail":
-    "ステッカーの読み込みに失敗しました。もう一度お試しください",
+  "panels.stickers.fail": "ステッカーの読み込みに失敗しました。もう一度お試しください",
   "panels.stickers.star": "スター",
   "panels.stickers.heart": "ハート",
   "panels.stickers.bolt": "稲妻",
@@ -169,8 +164,7 @@ export const ja: Record<TranslationKey, string> = {
   "panels.stickers.flame": "炎",
   "panels.stickers.gem": "宝石",
   "panels.print.title": "印刷エリア",
-  "panels.print.hint":
-    "ドラッグで移動 · 角を引いてサイズ変更 · 上部のドットを引いて回転",
+  "panels.print.hint": "ドラッグで移動 · 角を引いてサイズ変更 · 上部のドットを引いて回転",
   "panels.print.select": "レイヤーを選択",
   "panels.print.move": "ドラッグで移動",
   "panels.print.scale": "ドラッグでサイズ変更",
@@ -226,16 +220,14 @@ export const ja: Record<TranslationKey, string> = {
     "角に追加クッションを備えた厚型ボディ。アウトドアや不意の落下に強い設計。",
   "scene.variant.gloss.name": "グロス グラス",
   "scene.variant.gloss.tagline": "ガラスのような輝き",
-  "scene.variant.gloss.description":
-    "厚いクリアコートの光沢表面。色がより深く鮮やかに見えます。",
+  "scene.variant.gloss.description": "厚いクリアコートの光沢表面。色がより深く鮮やかに見えます。",
   "scene.variant.leather.name": "レザー ラップ",
   "scene.variant.leather.tagline": "上質なレザーテクスチャ",
   "scene.variant.leather.description":
     "レザー調の表面でグリップ力アップ。温かみがあり滑りにくい質感。",
   "scene.variant.holo.name": "ホロ スパークル",
   "scene.variant.holo.tagline": "スペクトルのきらめき",
-  "scene.variant.holo.description":
-    "光の動きに合わせて虹色に変化するイルミネーション仕上げ。",
+  "scene.variant.holo.description": "光の動きに合わせて虹色に変化するイルミネーション仕上げ。",
   "scene.controls.zoom": "ズーム",
   "scene.controls.zoomIn": "拡大",
   "scene.controls.zoomOut": "縮小",

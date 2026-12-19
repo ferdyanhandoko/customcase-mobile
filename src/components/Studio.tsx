@@ -131,13 +131,7 @@ function MobileSheetContent({ tab }: { tab: MobileTabId }) {
   return <ViewSheetContent />;
 }
 
-function MobileSheet({
-  tab,
-  onClose,
-}: {
-  tab: MobileTabId | null;
-  onClose: () => void;
-}) {
+function MobileSheet({ tab, onClose }: { tab: MobileTabId | null; onClose: () => void }) {
   const { t } = useI18n();
   return (
     <Drawer

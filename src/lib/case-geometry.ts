@@ -18,13 +18,7 @@ function smooth01(v: number): number {
 }
 
 /** Masker halus 0..1 di area sudut untuk bumper varian Armor. */
-function cornerBumpMask(
-  x: number,
-  y: number,
-  W: number,
-  H: number,
-  Rc: number,
-): number {
+function cornerBumpMask(x: number, y: number, W: number, H: number, Rc: number): number {
   const bx = W / 2 - Rc * 1.12;
   const by = H / 2 - Rc * 1.12;
   const dx = Math.abs(x) - bx;
@@ -72,7 +66,9 @@ export function buildShellGeometry(spec: CaseSpec): THREE.BufferGeometry {
   const zOutTop = zBack - Rb;
   const zOutBot = zFront + Rf;
   pushP(rOut, zOutTop);
-  for (const z of zBreaks.filter((v) => v < zOutTop - 1e-5 && v > zOutBot + 1e-5).sort((a, b) => b - a)) {
+  for (const z of zBreaks
+    .filter((v) => v < zOutTop - 1e-5 && v > zOutBot + 1e-5)
+    .sort((a, b) => b - a)) {
     pushP(rOut, z);
   }
   // Lengkung tepi depan luar (Rf).
@@ -85,7 +81,9 @@ export function buildShellGeometry(spec: CaseSpec): THREE.BufferGeometry {
   // Dinding dalam (z naik) dengan titik batas bukaan.
   const zInBot = zFront + Ri;
   pushP(rIn, zInBot);
-  for (const z of zBreaks.filter((v) => v > zInBot + 1e-5 && v < zBack - 1e-5).sort((a, b) => a - b)) {
+  for (const z of zBreaks
+    .filter((v) => v > zInBot + 1e-5 && v < zBack - 1e-5)
+    .sort((a, b) => a - b)) {
     pushP(rIn, z);
   }
   // Titik akhir adalah titik awal (edge penutup loop profil).
@@ -132,16 +130,11 @@ export function buildShellGeometry(spec: CaseSpec): THREE.BufferGeometry {
   const corners = cornerExtent(model.body.corner);
   for (let i = 0; i < M; i += 1) {
     const { point, normal } = evalOutline(outline, tList[i]);
-    const mask =
-      bumperExtra > 0 ? cornerBumpMask(point.x, point.y, W, H, corners.uMax) : 0;
+    const mask = bumperExtra > 0 ? cornerBumpMask(point.x, point.y, W, H, corners.uMax) : 0;
     const extra = bumperExtra * mask;
     for (let j = 0; j < K; j += 1) {
       const r = prof[j].r + extra;
-      pos.push(
-        (point.x + normal.x * r) * S,
-        (point.y + normal.y * r) * S,
-        prof[j].z * S,
-      );
+      pos.push((point.x + normal.x * r) * S, (point.y + normal.y * r) * S, prof[j].z * S);
     }
   }
   const indices: number[] = [];
@@ -182,11 +175,7 @@ export function buildShellGeometry(spec: CaseSpec): THREE.BufferGeometry {
       e: { point: THREE.Vector2; normal: THREE.Vector2 },
       r: number,
       z: number,
-    ): [number, number, number] => [
-      e.point.x + e.normal.x * r,
-      e.point.y + e.normal.y * r,
-      z,
-    ];
+    ): [number, number, number] => [e.point.x + e.normal.x * r, e.point.y + e.normal.y * r, z];
     // Sisi atas/bawah bukaan (bidang z = z0 & z = z1) dan ujung kiri/kanan.
     addFace([V(e0, rIn, c.z0), V(e1, rIn, c.z0), V(e1, rOut, c.z0), V(e0, rOut, c.z0)]);
     addFace([V(e0, rIn, c.z1), V(e1, rIn, c.z1), V(e1, rOut, c.z1), V(e0, rOut, c.z1)]);
@@ -263,14 +252,7 @@ export function buildBezelGeometries(spec: CaseSpec): THREE.BufferGeometry[] {
       (c.radius + bw) * S,
       8,
     );
-    const hole = roundedRectLoop(
-      c.x * S,
-      c.y * S,
-      c.width * S,
-      c.height * S,
-      c.radius * S,
-      8,
-    );
+    const hole = roundedRectLoop(c.x * S, c.y * S, c.width * S, c.height * S, c.radius * S, 8);
     const shape = loopToShape(outer, [hole]);
     const depth = Math.max(0.002, (bh + embed - 2 * bev) * S);
     const geo = new THREE.ExtrudeGeometry(shape, {

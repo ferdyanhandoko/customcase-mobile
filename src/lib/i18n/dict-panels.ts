@@ -89,8 +89,7 @@ export const panelsDict: NamespaceDict = {
 
     /* PrintAreaEditor */
     "panels.print.title": "Print Area",
-    "panels.print.hint":
-      "Drag to move · Pull a corner to resize · Pull the top dot to rotate",
+    "panels.print.hint": "Drag to move · Pull a corner to resize · Pull the top dot to rotate",
     "panels.print.select": "Select layer",
     "panels.print.move": "Drag to move",
     "panels.print.scale": "Drag to resize",

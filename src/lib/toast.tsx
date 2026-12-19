@@ -72,7 +72,7 @@ export function ToastProvider({ children }: Props) {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto rounded-xl border px-4 py-2 text-xs font-medium shadow-lg backdrop-blur-xl animate-[toast-in_0.18s_ease-out] ${TONE_STYLES[toast.tone]}`}
+            className={`pointer-events-auto animate-[toast-in_0.18s_ease-out] rounded-xl border px-4 py-2 text-xs font-medium shadow-lg backdrop-blur-xl ${TONE_STYLES[toast.tone]}`}
           >
             {toast.message}
           </div>

@@ -40,10 +40,7 @@ const HANDLE_R_KNOB = 0.032;
  */
 export function TransformGizmo() {
   const { tool, selectedLayer, phoneModel, variantData } = useEditor();
-  const spec = useMemo(
-    () => computeCaseSpec(phoneModel, variantData),
-    [phoneModel, variantData],
-  );
+  const spec = useMemo(() => computeCaseSpec(phoneModel, variantData), [phoneModel, variantData]);
 
   const materials = useMemo(
     () => ({
@@ -161,7 +158,11 @@ export function TransformGizmo() {
             />
             {handles.map(([hx, hy], i) => (
               <group key={`handle-${i}`} position={[hx, hy, 0]}>
-                <group ref={(el) => { handleRefs.current[i] = el; }}>
+                <group
+                  ref={(el) => {
+                    handleRefs.current[i] = el;
+                  }}
+                >
                   <mesh
                     geometry={geometries.sphere}
                     material={materials.dark}

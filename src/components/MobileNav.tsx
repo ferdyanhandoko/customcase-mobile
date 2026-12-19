@@ -1,13 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n";
-import {
-  EyeIcon,
-  LayersIcon,
-  PaletteIcon,
-  SmartphoneIcon,
-  StarIcon,
-} from "./icons";
+import { EyeIcon, LayersIcon, PaletteIcon, SmartphoneIcon, StarIcon } from "./icons";
 
 /** Tab yang tersedia di navigasi bawah mobile. */
 export type MobileTabId = "casing" | "color" | "layers" | "sticker" | "view";

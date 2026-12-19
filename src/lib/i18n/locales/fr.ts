@@ -15,8 +15,7 @@ export const fr: Record<TranslationKey, string> = {
   "shell.export.design": "PNG du design",
   "shell.export.render": "PNG du rendu 3D",
   "shell.export.saved": "PNG téléchargé avec succès",
-  "shell.export.renderUnavailable":
-    "Le rendu 3D n’est pas encore prêt. Réessayez dans un instant.",
+  "shell.export.renderUnavailable": "Le rendu 3D n’est pas encore prêt. Réessayez dans un instant.",
   "shell.menu.open": "Ouvrir les panneaux de design",
   "shell.menu.close": "Fermer les panneaux de design",
   "shell.help.open": "Aide",
@@ -52,10 +51,8 @@ export const fr: Record<TranslationKey, string> = {
   "shell.help.section.gestures": "Gestes",
   "shell.help.section.shortcuts": "Raccourcis clavier",
   "shell.help.gesture.paint": "Un doigt — peindre sur la surface de la coque",
-  "shell.help.gesture.orbit":
-    "Deux doigts — faire pivoter la caméra et pincer pour zoomer",
-  "shell.help.gesture.mouse":
-    "Clic droit ou Maj+glisser — faire pivoter la caméra",
+  "shell.help.gesture.orbit": "Deux doigts — faire pivoter la caméra et pincer pour zoomer",
+  "shell.help.gesture.mouse": "Clic droit ou Maj+glisser — faire pivoter la caméra",
   "shell.help.gesture.wheel": "Molette de la souris — zoom avant / arrière",
   "shell.help.desc.move": "Déplacer / redimensionner le calque",
   "shell.help.desc.brush": "Outil pinceau",
@@ -112,8 +109,7 @@ export const fr: Record<TranslationKey, string> = {
   "tools.colorPanel.rgb": "RGB",
   "tools.colorPanel.palette": "Palette rapide",
   "tools.colorPanel.bank": "Banque de couleurs",
-  "tools.colorPanel.bankEmpty":
-    "Enregistrez n’importe quelle couleur avec le bouton + à côté.",
+  "tools.colorPanel.bankEmpty": "Enregistrez n’importe quelle couleur avec le bouton + à côté.",
   "tools.colorPanel.save": "Enregistrer la couleur dans la banque",
   "tools.colorPanel.remove": "Retirer de la banque",
   "tools.colorPanel.tip":
@@ -152,11 +148,9 @@ export const fr: Record<TranslationKey, string> = {
   "panels.layers.hide": "Masquer le calque",
   "panels.layers.center": "Centrer le calque sélectionné",
   "panels.stickers.title": "Autocollants",
-  "panels.stickers.desc":
-    "Touchez un autocollant pour l’ajouter à votre design.",
+  "panels.stickers.desc": "Touchez un autocollant pour l’ajouter à votre design.",
   "panels.stickers.added": "Autocollant ajouté à votre design",
-  "panels.stickers.fail":
-    "Échec du chargement de l’autocollant, réessayez",
+  "panels.stickers.fail": "Échec du chargement de l’autocollant, réessayez",
   "panels.stickers.star": "Étoile",
   "panels.stickers.heart": "Cœur",
   "panels.stickers.bolt": "Éclair",

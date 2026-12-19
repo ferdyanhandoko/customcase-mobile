@@ -365,8 +365,7 @@ export function CasingModel({ engine, variant, caseColor, panelRef }: Props) {
   const windowHeight = camera.window?.depth ?? 0;
   const sensorBaseZ = spec.zPhoneBackScene + baseHeight * U;
   const lensBaseZ =
-    spec.zPhoneBackScene +
-    (camera.kind === "visor" ? baseHeight + windowHeight : baseHeight) * U;
+    spec.zPhoneBackScene + (camera.kind === "visor" ? baseHeight + windowHeight : baseHeight) * U;
 
   const f = phoneModel.front;
   const cutoutY = (phoneModel.body.height / 2 - (f.cutoutFromTop ?? 0)) * U;
@@ -481,9 +480,7 @@ export function CasingModel({ engine, variant, caseColor, panelRef }: Props) {
             <primitive object={camMats.flash} attach="material" />
           </mesh>
           <mesh position={[0, 0, (camera.flash.height ?? 0.3) * U + 0.0001]}>
-            <ringGeometry
-              args={[camera.flash.r * U * 0.9, camera.flash.r * U * 1.02, 28]}
-            />
+            <ringGeometry args={[camera.flash.r * U * 0.9, camera.flash.r * U * 1.02, 28]} />
             <primitive object={camMats.ring} attach="material" />
           </mesh>
         </group>

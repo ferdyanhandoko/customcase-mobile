@@ -68,19 +68,19 @@ npm run dev
 
 手机壳内的摄像头模组、屏幕玻璃和手机机身被用作形状和尺寸的参考（而不仅仅是空壳）。手机尺寸参考以下公开资料：
 
-| 应用中的型号 | 参考 | 尺寸 (mm) | 来源 |
-| --- | --- | --- | --- |
-| iPhone 15 Pro | Apple iPhone 15 Pro | 70.6 × 146.61 × 8.25 | Apple Accessory Design Guidelines（尺寸图，经 Xem Studio 引用） |
-| iPhone 15 Pro Max | Apple iPhone 15 Pro Max | 76.73 × 159.86 × 8.25 | 同上 |
-| iPhone 15 | Apple iPhone 15 | 71.63 × 147.64 × 7.81 | 同上 |
-| Galaxy S24 Ultra | Samsung Galaxy S24 Ultra | 79.0 × 162.3 × 8.6 | Samsung 官方规格；圆角半径 ≈ 6 mm；摄像头布局根据官方渲染图测量 |
-| Pixel 8 Pro | Google Pixel 8 Pro | 76.5 × 162.6 × 8.8 | Google Store 规格；护目镜与镜头根据官方渲染图测量 |
-| Galaxy Z Fold5 | Samsung Galaxy Z Fold5（折叠状态） | 67.1 × 154.9 × 13.4 | Samsung 官方规格；摄像头布局根据官方渲染图估算 |
-| Xiaomi 14 | Xiaomi 14 | 71.5 × 152.8 × 8.2 | Xiaomi 官方规格；摄像头布局根据官方渲染图估算 |
-| Xiaomi 14 Ultra | Xiaomi 14 Ultra | 75.3 × 161.4 × 9.2 | Xiaomi 官方规格；摄像头布局根据官方渲染图估算 |
-| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G | 74.24 × 161.15 × 7.98 | Xiaomi 官方规格；摄像头布局根据官方渲染图估算 |
-| Galaxy S24 | Samsung Galaxy S24 | 70.6 × 147.0 × 7.6 | Samsung 官方规格；摄像头布局根据官方渲染图估算 |
-| Galaxy A55 | Samsung Galaxy A55 | 77.4 × 161.1 × 8.2 | Samsung 官方规格；摄像头布局根据官方渲染图估算 |
+| 应用中的型号         | 参考                               | 尺寸 (mm)             | 来源                                                            |
+| -------------------- | ---------------------------------- | --------------------- | --------------------------------------------------------------- |
+| iPhone 15 Pro        | Apple iPhone 15 Pro                | 70.6 × 146.61 × 8.25  | Apple Accessory Design Guidelines（尺寸图，经 Xem Studio 引用） |
+| iPhone 15 Pro Max    | Apple iPhone 15 Pro Max            | 76.73 × 159.86 × 8.25 | 同上                                                            |
+| iPhone 15            | Apple iPhone 15                    | 71.63 × 147.64 × 7.81 | 同上                                                            |
+| Galaxy S24 Ultra     | Samsung Galaxy S24 Ultra           | 79.0 × 162.3 × 8.6    | Samsung 官方规格；圆角半径 ≈ 6 mm；摄像头布局根据官方渲染图测量 |
+| Pixel 8 Pro          | Google Pixel 8 Pro                 | 76.5 × 162.6 × 8.8    | Google Store 规格；护目镜与镜头根据官方渲染图测量               |
+| Galaxy Z Fold5       | Samsung Galaxy Z Fold5（折叠状态） | 67.1 × 154.9 × 13.4   | Samsung 官方规格；摄像头布局根据官方渲染图估算                  |
+| Xiaomi 14            | Xiaomi 14                          | 71.5 × 152.8 × 8.2    | Xiaomi 官方规格；摄像头布局根据官方渲染图估算                   |
+| Xiaomi 14 Ultra      | Xiaomi 14 Ultra                    | 75.3 × 161.4 × 9.2    | Xiaomi 官方规格；摄像头布局根据官方渲染图估算                   |
+| Redmi Note 13 Pro 5G | Redmi Note 13 Pro 5G               | 74.24 × 161.15 × 7.98 | Xiaomi 官方规格；摄像头布局根据官方渲染图估算                   |
+| Galaxy S24           | Samsung Galaxy S24                 | 70.6 × 147.0 × 7.6    | Samsung 官方规格；摄像头布局根据官方渲染图估算                  |
+| Galaxy A55           | Samsung Galaxy A55                 | 77.4 × 161.1 × 8.2    | Samsung 官方规格；摄像头布局根据官方渲染图估算                  |
 
 注：未在官方尺寸图中公布的摄像头位置（Pixel 8 Pro、Galaxy Z Fold5、Xiaomi 14、Xiaomi 14 Ultra、Redmi Note 13 Pro 5G、Galaxy S24、Galaxy A55，以及 S24 Ultra 的部分布局）是根据官方渲染图测量的估算值，并非厂商官方数据。
 

@@ -15,8 +15,7 @@ export const ru: Record<TranslationKey, string> = {
   "shell.export.design": "PNG макета",
   "shell.export.render": "PNG 3D-рендера",
   "shell.export.saved": "PNG успешно скачан",
-  "shell.export.renderUnavailable":
-    "3D-рендер ещё не готов. Попробуйте чуть позже.",
+  "shell.export.renderUnavailable": "3D-рендер ещё не готов. Попробуйте чуть позже.",
   "shell.menu.open": "Открыть панели дизайна",
   "shell.menu.close": "Закрыть панели дизайна",
   "shell.help.open": "Справка",
@@ -41,8 +40,7 @@ export const ru: Record<TranslationKey, string> = {
   "shell.settings.autoRotate": "Автоповорот",
   "shell.settings.environment": "Студийное окружение",
   "shell.settings.clearDesign": "Очистить дизайн",
-  "shell.settings.clearDesignConfirm":
-    "Уверены? Нажмите ещё раз, чтобы стереть",
+  "shell.settings.clearDesignConfirm": "Уверены? Нажмите ещё раз, чтобы стереть",
   "shell.settings.clearDone": "Дизайн успешно очищен",
   "shell.settings.reset": "Сбросить настройки",
   "shell.settings.resetDone": "Настройки сброшены по умолчанию",
@@ -53,10 +51,8 @@ export const ru: Record<TranslationKey, string> = {
   "shell.help.section.gestures": "Жесты",
   "shell.help.section.shortcuts": "Горячие клавиши",
   "shell.help.gesture.paint": "Один палец — рисование на поверхности чехла",
-  "shell.help.gesture.orbit":
-    "Два пальца — вращение камеры и масштабирование щипком",
-  "shell.help.gesture.mouse":
-    "Правая кнопка или Shift+перетаскивание — вращение камеры",
+  "shell.help.gesture.orbit": "Два пальца — вращение камеры и масштабирование щипком",
+  "shell.help.gesture.mouse": "Правая кнопка или Shift+перетаскивание — вращение камеры",
   "shell.help.gesture.wheel": "Колесо мыши — приближение / отдаление",
   "shell.help.desc.move": "Перемещение / масштабирование слоя",
   "shell.help.desc.brush": "Инструмент «Кисть»",
@@ -83,8 +79,7 @@ export const ru: Record<TranslationKey, string> = {
   "shell.panel.right.open": "Открыть панель слоёв и цвета",
   "shell.panel.right.close": "Закрыть панель слоёв и цвета",
   "shell.hint.touch": "Один палец: рисование · Два пальца: вращение и масштаб",
-  "shell.hint.mouse":
-    "Перетаскивание: вращение · Колесо: масштаб · Правая кнопка: вращение",
+  "shell.hint.mouse": "Перетаскивание: вращение · Колесо: масштаб · Правая кнопка: вращение",
   "shell.hint.move":
     "Перетаскивайте изображение на чехле для перемещения · Угловые точки: размер · Верхняя точка: поворот",
   "shell.hint.shape":
@@ -114,8 +109,7 @@ export const ru: Record<TranslationKey, string> = {
   "tools.colorPanel.rgb": "RGB",
   "tools.colorPanel.palette": "Быстрая палитра",
   "tools.colorPanel.bank": "Банк цветов",
-  "tools.colorPanel.bankEmpty":
-    "Сохраните любой цвет кнопкой + рядом с ним.",
+  "tools.colorPanel.bankEmpty": "Сохраните любой цвет кнопкой + рядом с ним.",
   "tools.colorPanel.save": "Сохранить цвет в банк",
   "tools.colorPanel.remove": "Удалить из банка",
   "tools.colorPanel.tip":
@@ -154,11 +148,9 @@ export const ru: Record<TranslationKey, string> = {
   "panels.layers.hide": "Скрыть слой",
   "panels.layers.center": "Центрировать выбранный слой",
   "panels.stickers.title": "Стикеры",
-  "panels.stickers.desc":
-    "Нажмите на стикер, чтобы добавить его в дизайн.",
+  "panels.stickers.desc": "Нажмите на стикер, чтобы добавить его в дизайн.",
   "panels.stickers.added": "Стикер добавлен в дизайн",
-  "panels.stickers.fail":
-    "Не удалось загрузить стикер, попробуйте ещё раз",
+  "panels.stickers.fail": "Не удалось загрузить стикер, попробуйте ещё раз",
   "panels.stickers.star": "Звезда",
   "panels.stickers.heart": "Сердце",
   "panels.stickers.bolt": "Молния",

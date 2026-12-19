@@ -60,8 +60,7 @@ export function ThemeProvider({ children }: Props) {
   const [mode, setModeState] = useState<ThemeMode>(detectMode);
   const [systemLight, setSystemLight] = useState<boolean>(detectSystemLight);
 
-  const resolved: "light" | "dark" =
-    mode === "system" ? (systemLight ? "light" : "dark") : mode;
+  const resolved: "light" | "dark" = mode === "system" ? (systemLight ? "light" : "dark") : mode;
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: light)");

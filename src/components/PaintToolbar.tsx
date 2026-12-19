@@ -248,7 +248,7 @@ export function PaintToolbar() {
 
       {/* Ukuran kuas */}
       <label
-        className="flex shrink-0 select-none items-center gap-2 text-[11px] font-medium text-ink-soft"
+        className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-ink-soft select-none"
         title={t("tools.size")}
       >
         <span className="whitespace-nowrap">{t("tools.size")}</span>
@@ -271,7 +271,7 @@ export function PaintToolbar() {
 
       {/* Opasitas */}
       <label
-        className="flex shrink-0 select-none items-center gap-2 text-[11px] font-medium text-ink-soft"
+        className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-ink-soft select-none"
         title={t("tools.opacity")}
       >
         <span className="whitespace-nowrap">{t("tools.opacity")}</span>

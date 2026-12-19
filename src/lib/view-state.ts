@@ -67,4 +67,3 @@ export class ViewState {
     this.radius += (this.targetRadius - this.radius) * t;
   }
 }
-

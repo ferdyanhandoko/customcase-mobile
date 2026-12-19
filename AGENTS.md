@@ -19,6 +19,13 @@ If anything here conflicts with explicit instructions from a maintainer, ask
 first. When you discover a convention that is not documented yet, document it
 here in the same pull request.
 
+> **Formatting requirement (remember Prettier in every session):** this
+> repository uses **Prettier 3** with **`prettier-plugin-tailwindcss`**. Every
+> agent and contributor should format changed files with Prettier before
+> finishing (`npm run format`, or `npx prettier --write <files>`) and verify
+> with `npm run format:check`. Never manually reorder Tailwind classes; the
+> plugin sorts them automatically.
+
 ---
 
 ## 1. Project Overview
@@ -49,19 +56,20 @@ assets, fonts, dependencies, or documentation.
 
 ## 2. Tech Stack
 
-| Area | Technology |
-| --- | --- |
-| Framework | Next.js 16 (App Router, client-only studio loaded via `next/dynamic`) |
-| UI runtime | React 19 |
-| Language | TypeScript 5 (`strict: true`) |
-| Styling | Tailwind CSS 4 (via `@tailwindcss/turbopack`), CSS custom properties in `src/app/globals.css` |
-| 3D | Three.js, `@react-three/fiber`, `@react-three/drei` |
-| Animation | Framer Motion (`MotionConfig` with reduced-motion support) |
-| Motion utilities | GSAP (present in dependencies; use sparingly and intentionally) |
-| Icons | Local SVG components in `src/components/icons.tsx` |
-| Fonts | `Geist` / `Geist_Mono` via `next/font/google` |
-| Lint | ESLint 9 + `eslint-config-next` (`core-web-vitals` and TypeScript configs) |
-| Package manager | npm (lockfile v3 is committed) |
+| Area             | Technology                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| Framework        | Next.js 16 (App Router, client-only studio loaded via `next/dynamic`)                         |
+| UI runtime       | React 19                                                                                      |
+| Language         | TypeScript 5 (`strict: true`)                                                                 |
+| Styling          | Tailwind CSS 4 (via `@tailwindcss/turbopack`), CSS custom properties in `src/app/globals.css` |
+| 3D               | Three.js, `@react-three/fiber`, `@react-three/drei`                                           |
+| Animation        | Framer Motion (`MotionConfig` with reduced-motion support)                                    |
+| Motion utilities | GSAP (present in dependencies; use sparingly and intentionally)                               |
+| Icons            | Local SVG components in `src/components/icons.tsx`                                            |
+| Fonts            | `Geist` / `Geist_Mono` via `next/font/google`                                                 |
+| Lint             | ESLint 9 + `eslint-config-next` (`core-web-vitals` and TypeScript configs)                    |
+| Formatting       | Prettier 3 + `prettier-plugin-tailwindcss` (`.prettierrc.json`, `.prettierignore`)            |
+| Package manager  | npm (lockfile v3 is committed)                                                                |
 
 **Important:** `next.config.ts` enables `cacheComponents` and
 `partialPrefetching`, and configures a Turbopack rule for `*.css` with
@@ -89,13 +97,15 @@ Open <http://localhost:3000>.
 
 ### Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Next.js development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Run ESLint |
-| `npx tsc --noEmit` | Type-check without emitting files (do this even though there is no script for it) |
+| Command                | Purpose                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `npm run dev`          | Start the Next.js development server                                              |
+| `npm run build`        | Create a production build                                                         |
+| `npm run start`        | Serve the production build                                                        |
+| `npm run lint`         | Run ESLint                                                                        |
+| `npm run format`       | Format the repository with Prettier + Tailwind class sorting                      |
+| `npm run format:check` | Verify Prettier formatting without writing changes                                |
+| `npx tsc --noEmit`     | Type-check without emitting files (do this even though there is no script for it) |
 
 Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 `*.tsbuildinfo`, or `next-env.d.ts`; they are ignored by git.
@@ -115,6 +125,8 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 ├── README.<locale>.md        # Translated docs (id, zh, ja, ko, es, fr, de, pt, ru)
 ├── package.json              # Scripts, dependencies, SPDX license field
 ├── package-lock.json         # npm lockfile (keep in sync with package.json)
+├── .prettierrc.json          # Prettier config + prettier-plugin-tailwindcss
+├── .prettierignore           # Generated/binary paths excluded from formatting
 ├── eslint.config.mjs         # ESLint flat config (Next.js presets)
 ├── next.config.ts            # Next.js / Turbopack / cache configuration
 ├── tsconfig.json             # Strict TS config, path alias "@/*" -> "./src/*"
@@ -216,17 +228,17 @@ try/catch-protected, and never interpolate user input into it.
 
 ### 5.2 State Boundaries
 
-| State | Owner | Notes |
-| --- | --- | --- |
-| Current variant, phone model, case/brush color, active tool, symmetry, brush size/opacity, layers, selection, rotation lock, grid/guides, zoom, undo/redo availability | `EditorProvider` (`src/lib/editor-context.tsx`) | Consumed via `useEditor()`. Treat the exported context shape as a contract; update all consumers if you change it. |
-| Raster paint, flattened composite, active stroke, layer rendering, history stack | `PaintEngine` (`src/lib/paint-engine.ts`) | Lives outside React; notifies React through callbacks (`setCallbacks`) and render listeners. |
-| Orbit camera (`theta`, `phi`, `radius`, targets) | `ViewState` (`src/lib/view-state.ts`) | Kept outside React because it updates up to 60 times per second; subscribe via its listener APIs. |
-| Shape mode (`stroke`/`fill`) | `src/lib/shape-mode.ts` external store | Shared between `PaintToolbar` and `PainterOverlay` without widening `EditorContext`. Use `getShapeMode`, `setShapeMode`, `subscribeShapeMode`. |
-| Theme mode | `ThemeProvider` (`ccs.theme`) | Applies `.light` or `.dark` class to `<html>` and updates `color-scheme`. |
-| Locale | `I18nProvider` (`ccs.locale`) | Updates `<html lang>` via `htmlLangFor()`. |
-| App settings | `SettingsProvider` (`ccs.settings`) | Manually validates stored JSON field by field before use. |
-| Custom color bank | `ColorPanel` (`ccs.colorBank`) | Persisted color list; parse defensively and fall back to defaults. |
-| Toasts | `ToastProvider` | Ephemeral, no persistence. |
+| State                                                                                                                                                                  | Owner                                           | Notes                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current variant, phone model, case/brush color, active tool, symmetry, brush size/opacity, layers, selection, rotation lock, grid/guides, zoom, undo/redo availability | `EditorProvider` (`src/lib/editor-context.tsx`) | Consumed via `useEditor()`. Treat the exported context shape as a contract; update all consumers if you change it.                             |
+| Raster paint, flattened composite, active stroke, layer rendering, history stack                                                                                       | `PaintEngine` (`src/lib/paint-engine.ts`)       | Lives outside React; notifies React through callbacks (`setCallbacks`) and render listeners.                                                   |
+| Orbit camera (`theta`, `phi`, `radius`, targets)                                                                                                                       | `ViewState` (`src/lib/view-state.ts`)           | Kept outside React because it updates up to 60 times per second; subscribe via its listener APIs.                                              |
+| Shape mode (`stroke`/`fill`)                                                                                                                                           | `src/lib/shape-mode.ts` external store          | Shared between `PaintToolbar` and `PainterOverlay` without widening `EditorContext`. Use `getShapeMode`, `setShapeMode`, `subscribeShapeMode`. |
+| Theme mode                                                                                                                                                             | `ThemeProvider` (`ccs.theme`)                   | Applies `.light` or `.dark` class to `<html>` and updates `color-scheme`.                                                                      |
+| Locale                                                                                                                                                                 | `I18nProvider` (`ccs.locale`)                   | Updates `<html lang>` via `htmlLangFor()`.                                                                                                     |
+| App settings                                                                                                                                                           | `SettingsProvider` (`ccs.settings`)             | Manually validates stored JSON field by field before use.                                                                                      |
+| Custom color bank                                                                                                                                                      | `ColorPanel` (`ccs.colorBank`)                  | Persisted color list; parse defensively and fall back to defaults.                                                                             |
+| Toasts                                                                                                                                                                 | `ToastProvider`                                 | Ephemeral, no persistence.                                                                                                                     |
 
 Rules:
 
@@ -345,13 +357,13 @@ When adding a case variant:
 
 ### 5.6 Persistence, Projects, and Exports
 
-| Key / format | Location | Notes |
-| --- | --- | --- |
-| `ccs.locale` | `I18nProvider`, `page.tsx` loader | Must be a supported locale code; fallback English |
-| `ccs.theme` | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark` |
-| `ccs.settings` | `SettingsProvider` | JSON object validated field-by-field |
-| `ccs.colorBank` | `ColorPanel` | JSON array of hex colors |
-| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine` | `{ version: 1, base, layers }` |
+| Key / format                | Location                                | Notes                                             |
+| --------------------------- | --------------------------------------- | ------------------------------------------------- |
+| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English |
+| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`      |
+| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field              |
+| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                          |
+| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine`          | `{ version: 1, base, layers }`                    |
 
 Exports:
 
@@ -370,18 +382,18 @@ rendering, viewport setup, or gizmo visibility.
   is stored in `localStorage`.
 - Supported locales and labels are defined only in `src/lib/i18n/languages.ts`:
 
-  | Code | Label | HTML lang |
-  | --- | --- | --- |
-  | `en` | English | `en` |
-  | `id` | Bahasa Indonesia | `id` |
-  | `zh` | 中文（简体） | `zh-CN` |
-  | `ja` | 日本語 | `ja` |
-  | `ko` | 한국어 | `ko` |
-  | `es` | Español | `es` |
-  | `fr` | Français | `fr` |
-  | `de` | Deutsch | `de` |
-  | `pt` | Português | `pt` |
-  | `ru` | Русский | `ru` |
+  | Code | Label            | HTML lang |
+  | ---- | ---------------- | --------- |
+  | `en` | English          | `en`      |
+  | `id` | Bahasa Indonesia | `id`      |
+  | `zh` | 中文（简体）     | `zh-CN`   |
+  | `ja` | 日本語           | `ja`      |
+  | `ko` | 한국어           | `ko`      |
+  | `es` | Español          | `es`      |
+  | `fr` | Français         | `fr`      |
+  | `de` | Deutsch          | `de`      |
+  | `pt` | Português        | `pt`      |
+  | `ru` | Русский          | `ru`      |
 
 - Dictionary layout:
   - English and Indonesian base strings are split by namespace across
@@ -494,9 +506,14 @@ treat the namespaces as organizational boundaries, not as forbidden files.
   camelCase functions/hooks (`useEditor`, `computeCaseSpec`), `SCREAMING_SNAKE`
   for module constants. Types/interfaces use PascalCase. Locale files are named
   by locale code (`zh.ts`).
-- **Formatting:** match the existing style: double quotes, semicolons, 2-space
-  indentation, trailing commas in multiline literals, wrapped at roughly
-  80–100 columns. ESLint is the source of truth for lint rules.
+- **Formatting / Prettier:** Prettier is the source of truth for formatting,
+  configured in `.prettierrc.json` (print width 100, double quotes, semicolons,
+  2-space indentation, trailing commas, LF) with `prettier-plugin-tailwindcss`
+  reading `src/app/globals.css` via `tailwindStylesheet`. **Always run
+  `npm run format` (or Prettier on the files you touched) before finishing**,
+  and make sure `npm run format:check` passes. Let the plugin sort Tailwind
+  classes; do not sort classes by hand. ESLint remains responsible for lint
+  rules.
 - **Comments:** existing code comments are largely Indonesian. New comments and
   documentation should be written in **English** for open-source consistency.
   Explain non-obvious geometry math, history semantics, or browser quirks; do
@@ -585,10 +602,13 @@ There is currently no test runner configured. Before opening a pull request,
 run:
 
 ```bash
+npm run format:check
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
+
+If `format:check` fails, run `npm run format` and re-check before finishing.
 
 Report any command you could not run and why. Do not claim a check passed if
 you did not run it. For logic-heavy changes (geometry, transforms, history,
@@ -600,7 +620,7 @@ document the workflow in this file and the README.
 
 Run the app (`npm run dev`) and verify affected flows:
 
-- [ ] Type-check, lint, and production build succeed.
+- [ ] Prettier `format:check`, type-check, lint, and production build succeed.
 - [ ] No React hydration errors or unexpected console warnings.
 - [ ] Painting (brush, eraser, fill, picker, line/rect/ellipse), symmetry,
       opacity, brush size, and cursor behavior work.
@@ -673,6 +693,7 @@ Run the app (`npm run dev`) and verify affected flows:
 
   (In Markdown files it appears under a `### Disclaimer` / localized heading;
   keep the sentence wording verbatim.)
+
 - When adding documentation, follow the existing English-default policy:
   `README.md` is canonical, translated files are `README.<locale>.md` matching
   the app's supported locales only. Do not add a README language that the app
@@ -720,7 +741,7 @@ Run the app (`npm run dev`) and verify affected flows:
 - **`document is not defined` / canvas errors during build or SSR:** a
   browser-only module was imported into a server component or evaluated at
   module top level. Keep it behind `"use client"` and the `dynamic(..., {
-  ssr: false })` boundary in `page.tsx`.
+ssr: false })` boundary in `page.tsx`.
 - **Hydration mismatch on theme/language:** theme is applied pre-hydration by
   `THEME_BOOTSTRAP`; `RootLayout` uses `suppressHydrationWarning` for the
   `<html>` class. Do not read `localStorage` into render output without
@@ -752,8 +773,8 @@ A change is ready when:
    changes.
 2. All new user-facing strings exist in all 10 locales and `<html lang>`/
    language switching still works.
-3. Type-check, lint, and production build have been run successfully (or any
-   limitation is clearly reported).
+3. Prettier (`npm run format:check`), type-check, lint, and production build
+   have been run successfully (or any limitation is clearly reported).
 4. Relevant manual QA items from Section 8 have been exercised, including both
    themes and responsive breakpoints for UI changes.
 5. Affected README files (English default + translations) are updated, and the

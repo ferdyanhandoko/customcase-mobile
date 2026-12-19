@@ -14,15 +14,8 @@ import { RotateCcwIcon, ZoomInIcon } from "./icons";
  */
 export function ViewControls() {
   const { t } = useI18n();
-  const {
-    viewState,
-    zoom,
-    setZoom,
-    rotationLocked,
-    toggleRotationLock,
-    showGrid,
-    toggleGrid,
-  } = useEditor();
+  const { viewState, zoom, setZoom, rotationLocked, toggleRotationLock, showGrid, toggleGrid } =
+    useEditor();
   const { settings, setAutoRotate } = useSettings();
 
   // Tampilkan zoom sebagai persentase: radius minimum = 100%.
@@ -36,12 +29,13 @@ export function ViewControls() {
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-label">{t("scene.controls.zoom")}</span>
-          <span className="font-mono text-[11px] text-ink-faint tabular-nums">
-            {zoomPercent}%
-          </span>
+          <span className="font-mono text-[11px] text-ink-faint tabular-nums">{zoomPercent}%</span>
         </div>
         <div className="flex items-center gap-2">
-          <IconButton label={t("scene.controls.zoomOut")} onClick={() => setZoom(zoom / VIEW.zoomStep)}>
+          <IconButton
+            label={t("scene.controls.zoomOut")}
+            onClick={() => setZoom(zoom / VIEW.zoomStep)}
+          >
             {/* Ikon zoom-out belum ada di icons.tsx (turun dari ZoomInIcon). */}
             <svg
               viewBox="0 0 24 24"
@@ -68,7 +62,10 @@ export function ViewControls() {
             className="range-accent flex-1"
             aria-label={t("scene.controls.zoom")}
           />
-          <IconButton label={t("scene.controls.zoomIn")} onClick={() => setZoom(zoom * VIEW.zoomStep)}>
+          <IconButton
+            label={t("scene.controls.zoomIn")}
+            onClick={() => setZoom(zoom * VIEW.zoomStep)}
+          >
             <ZoomInIcon className="h-4 w-4" />
           </IconButton>
         </div>
