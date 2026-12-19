@@ -41,6 +41,8 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ## Oberfläche
 
+- **Kontextbezogenes Onboarding**: Ein einmaliger Spotlight begrüßt im 3D-Arbeitsbereich; danach erscheinen kurze Tipps schrittweise, wenn du Werkzeuge entdeckst, Ebenen hinzufügst oder Export öffnest. Die Tipps folgen der gewählten Oberflächensprache und werden in `localStorage` gemerkt.
+
 Das Editor-Layout folgt dem Muster von Adobe Photoshop:
 
 - **Obere Symbolleiste** (`src/components/PaintToolbar.tsx`): alle Malwerkzeuge

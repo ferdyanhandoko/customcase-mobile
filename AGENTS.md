@@ -143,7 +143,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   └── apple-icon.png    # Apple touch icon metadata (brand logo mark)
     ├── components/           # UI, 3D viewport, panels, toolbars, overlays
     │   ├── Studio.tsx        # Top-level composition, provider boot, layout, shortcuts
-    │   ├── providers.tsx     # Theme > I18n > Settings > Toast provider nesting
+    │   ├── providers.tsx     # Theme > I18n > Settings > Toast > Tutorial provider nesting
     │   ├── TopBar.tsx        # Global actions: undo/redo, language, theme, export, settings
     │   ├── Viewport3D.tsx    # R3F canvas, camera rig, quality presets, snapshot bridge
     │   ├── CasingModel.tsx   # Procedural case meshes and materials
@@ -159,6 +159,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── ViewControls.tsx  # Grid/guides/zoom/camera reset controls
     │   ├── SettingsPanel.tsx # Theme, quality, motion, viewport, data, about
     │   ├── HelpOverlay.tsx   # Shortcut and gesture help modal
+    │   ├── TutorialOverlay.tsx # Non-blocking spotlight tour + contextual tip triggers
     │   ├── MobileNav.tsx     # Bottom navigation for mobile (<768px)
     │   ├── ui.tsx            # Shared primitives: Panel, Slider, Toggle, Modal, Drawer, ...
     │   └── icons.tsx         # Shared inline SVG icons
@@ -183,6 +184,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── settings.tsx      # SettingsProvider + validated localStorage persistence
         ├── theme.tsx         # ThemeProvider (light/dark/system)
         ├── toast.tsx         # ToastProvider + useToast()
+        ├── tutorial.tsx     # TutorialProvider + useTutorial(): one-time contextual tips
         └── i18n/
             ├── index.tsx     # I18nProvider, useI18n(), locale detection
             ├── languages.ts  # LANGUAGES list (10 locales), DEFAULT_LOCALE, helpers
@@ -190,6 +192,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
             ├── dict-tools.ts # en/id "tools.*" strings
             ├── dict-panels.ts# en/id "panels.*" strings
             ├── dict-scene.ts # en/id "scene.*" strings
+            ├── dict-tutorial.ts # en/id "tutorial.*" strings
             ├── dicts.ts      # Merged dictionaries + TranslationKey type
             └── locales/      # zh, ja, ko, es, fr, de, pt, ru full dictionaries
 ```
@@ -212,10 +215,11 @@ All app code is under `src/`. Imports use the `@/*` alias
 4. `Studio` wraps the app in `AppProviders` with this exact order:
 
    ```text
-   ThemeProvider > I18nProvider > SettingsProvider > ToastProvider
+   ThemeProvider > I18nProvider > SettingsProvider > ToastProvider > TutorialProvider
    ```
 
-   Theme and language must stay outermost so every panel can call
+   TutorialProvider sits innermost so overlays and triggers can use toast/i18n;
+   theme and language must stay outermost so every panel can call
    `useTheme`, `useI18n`, `useSettings`, and `useToast`.
 
 5. `StudioBoot` creates one `PaintEngine(CANVAS.width, CANVAS.height)` and one
@@ -242,6 +246,7 @@ try/catch-protected, and never interpolate user input into it.
 | App settings                                                                                                                                                           | `SettingsProvider` (`ccs.settings`)             | Manually validates stored JSON field by field before use.                                                                                      |
 | Custom color bank                                                                                                                                                      | `ColorPanel` (`ccs.colorBank`)                  | Persisted color list; parse defensively and fall back to defaults.                                                                             |
 | Toasts                                                                                                                                                                 | `ToastProvider`                                 | Ephemeral, no persistence.                                                                                                                     |
+| Tutorial tips                                                                                                                                                          | `TutorialProvider` (`ccs.tutorial`)             | Seen-tip flags persisted in localStorage; contextual tips show at most once.                                                                   |
 
 Rules:
 
@@ -252,6 +257,8 @@ Rules:
   storage must never crash the app. Validate every value read from storage.
 - When adding a new persisted key, prefix it with `ccs.` and document it in
   this file and in the README language/persistence notes if user-visible.
+- Contextual onboarding state lives in `TutorialProvider` and is persisted
+  under `ccs.tutorial`; never hardcode tutorial strings outside i18n.
 
 ### 5.3 Paint Engine and Canvas Pipeline
 
@@ -360,13 +367,14 @@ When adding a case variant:
 
 ### 5.6 Persistence, Projects, and Exports
 
-| Key / format                | Location                                | Notes                                             |
-| --------------------------- | --------------------------------------- | ------------------------------------------------- |
-| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English |
-| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`      |
-| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field              |
-| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                          |
-| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine`          | `{ version: 1, base, layers }`                    |
+| Key / format                | Location                                | Notes                                                                      |
+| --------------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
+| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                          |
+| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                               |
+| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                       |
+| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                   |
+| Project JSON (`version: 1`) | `ProjectPanel` / `PaintEngine`          | `{ version: 1, base, layers }`                                             |
+| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load |
 
 Exports:
 
@@ -401,9 +409,9 @@ rendering, viewport setup, or gizmo visibility.
 - Dictionary layout:
   - English and Indonesian base strings are split by namespace across
     `dict-common.ts` (`shell.*`), `dict-tools.ts` (`tools.*`),
-    `dict-panels.ts` (`panels.*`), and `dict-scene.ts` (`scene.*`), each with
-    `{ id, en }`.
-  - `dicts.ts` merges the four namespaces into `baseEn` / `baseId`, exports
+    `dict-panels.ts` (`panels.*`), `dict-scene.ts` (`scene.*`), and
+    `dict-tutorial.ts` (`tutorial.*`), each with `{ id, en }`.
+  - `dicts.ts` merges the five namespaces into `baseEn` / `baseId`, exports
     `TranslationKey = keyof typeof baseEn`, and builds `dictionaries`.
   - The other eight locales live in `src/lib/i18n/locales/<code>.ts` and are
     typed `Record<TranslationKey, string>`. TypeScript fails compilation if a
@@ -491,6 +499,28 @@ treat the namespaces as organizational boundaries, not as forbidden files.
 - Pointer interaction must work for mouse, pen, and touch. Right-click or
   Shift+drag orbits the camera; primary drag paints or manipulates the
   selected layer depending on the tool.
+
+### 5.10 Contextual Tutorials (Onboarding)
+
+- `src/lib/tutorial.tsx` owns the `TutorialProvider` and tip catalog
+  (`TUTORIAL_TIPS`, `TutorialTipId`, `useTutorial()`).
+- On first launch, only the single `workspace` tip appears automatically and
+  explains the 3D workspace. Do not add a multi-step upfront tour: other tips
+  must be discovered contextually.
+- `TutorialTriggers` in `src/components/TutorialOverlay.tsx` watches editor
+  discoveries (tool changes, new layers) and `TopBar` triggers the export tip
+  when the export menu opens. Each tip shows at most once, persisted in
+  `localStorage` under `ccs.tutorial`.
+- Tips are non-blocking: the overlay uses `pointer-events-none` except for the
+  card, highlights the target via `[data-tour="..."]` selectors, and supports
+  Esc / Got it / close dismissal. Only one tip is active at a time; a pending
+  trigger waits in a small queue.
+- All tutorial text lives in `dict-tutorial.ts` (en/id) and the eight locale
+  files with `tutorial.*` keys; keep every tip translated in all 10 locales.
+- When adding a new contextual tip: add it to `TUTORIAL_TIPS` with
+  `titleKey`/`bodyKey`/`targets`, add a stable `data-tour` attribute to the
+  highlighted element, trigger it from the relevant discovery event, and add
+  translations for all locales.
 
 ---
 
@@ -800,3 +830,11 @@ A change is ready when:
    license/disclaimer remain intact.
 6. No license-incompatible assets, trademarks/logos, telemetry, or untrusted
    input handling gaps were introduced.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -3,6 +3,7 @@ import { commonDict } from "./dict-common";
 import { toolsDict } from "./dict-tools";
 import { panelsDict } from "./dict-panels";
 import { sceneDict } from "./dict-scene";
+import { tutorialDict } from "./dict-tutorial";
 import { zh } from "./locales/zh";
 import { ja } from "./locales/ja";
 import { ko } from "./locales/ko";
@@ -17,6 +18,7 @@ const baseId = {
   ...toolsDict.id,
   ...panelsDict.id,
   ...sceneDict.id,
+  ...tutorialDict.id,
 };
 
 const baseEn = {
@@ -24,6 +26,7 @@ const baseEn = {
   ...toolsDict.en,
   ...panelsDict.en,
   ...sceneDict.en,
+  ...tutorialDict.en,
 };
 
 /** Semua kunci terjemahan yang tersedia (diturunkan dari kamus English). */

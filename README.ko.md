@@ -41,6 +41,8 @@ Three.js / @react-three/fiber / @react-three/drei로 구축되었습니다.
 
 ## 인터페이스
 
+- **상황별 온보딩 튜토리얼**: 처음에는 3D 작업 공간을 스포트라이트로 한 번만 안내하고, 이후 도구 선택·레이어 추가·내보내기 열기 등 새로운 기능을 발견할 때 짧은 팁이 단계적으로 나타납니다. 팁은 선택한 UI 언어를 따르며 표시 여부는 `localStorage`에 저장됩니다.
+
 에디터 레이아웃은 Adobe Photoshop 패턴을 따릅니다:
 
 - **상단 툴바** (`src/components/PaintToolbar.tsx`): 모든 그리기 도구(이동,

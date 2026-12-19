@@ -208,6 +208,33 @@ export const ko: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "인기 Galaxy A 시리즈",
   "scene.model.galaxy-a55.description":
     "Galaxy A55(161.1 × 77.4 × 8.2mm) 기반: 세 개의 분리된 세로 렌즈와 LED 플래시, 평평한 측면.",
+  "tutorial.label": "빠른 팁",
+  "tutorial.close": "튜토리얼 닫기",
+  "tutorial.gotIt": "확인",
+  "tutorial.workspace.title": "작업 공간에 오신 것을 환영합니다",
+  "tutorial.workspace.body":
+    "여기는 3D 작업 공간입니다. 케이스 위에 바로 그릴 수 있고, 오른쪽 클릭 / Shift+드래그로 회전, 휠로 확대/축소할 수 있습니다. 도구는 위쪽 툴바에서 선택하세요.",
+  "tutorial.brush.title": "브러시 도구",
+  "tutorial.brush.body":
+    "색상 패널에서 색을 고른 뒤 케이스에 그리세요. 툴바에서 크기와 불투명도를 조절하고, 대칭을 켜면 획이 거울처럼 반전됩니다.",
+  "tutorial.eraser.title": "지우개 도구",
+  "tutorial.eraser.body":
+    "케이스 위를 드래그해 칠한 부분을 지웁니다. 크기로 지우는 범위를 조절하고, 너무 많이 지웠다면 Ctrl+Z로 되돌리세요.",
+  "tutorial.fill.title": "채우기 도구",
+  "tutorial.fill.body":
+    "케이스에서 칠해진 영역을 클릭하면 현재 색으로 채워집니다. 카메라 컷아웃은 보호됩니다.",
+  "tutorial.picker.title": "스포이드",
+  "tutorial.picker.body":
+    "케이스 아트워크의 아무 곳이나 클릭해 그 색을 현재 브러시 색으로 가져오세요.",
+  "tutorial.shape.title": "도형 도구",
+  "tutorial.shape.body":
+    "케이스 위를 드래그해 도형을 배치하고 크기를 정하세요. 커서를 따라 mm 크기가 표시됩니다. Shift로 정사각형·원·45° 선에 고정하고 Esc로 취소하세요.",
+  "tutorial.transform.title": "이동, 크기 조절 및 회전",
+  "tutorial.transform.body":
+    "선택한 이미지나 텍스트를 케이스에서 드래그해 이동하세요. 모서리 점으로 크기를 조절하고 위쪽 점으로 회전하며, 표시·순서·잠금은 레이어 패널에서 관리합니다.",
+  "tutorial.export.title": "디자인 내보내기",
+  "tutorial.export.body":
+    "디자인 PNG는 평면 아트워크를 다운로드하고, 3D 렌더 PNG는 편집 가이드 없이 현재 카메라 화면을 저장합니다.",
   "scene.variant.slim.name": "슬림 매트",
   "scene.variant.slim.tagline": "가볍고 지문이 덜 남음",
   "scene.variant.slim.description":

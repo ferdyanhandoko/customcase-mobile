@@ -41,6 +41,8 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ## Interface
 
+- **Tutorial contextual**: um spotlight de boas-vindas único explica o espaço de trabalho 3D e, depois, dicas curtas aparecem conforme você descobre ferramentas, adiciona camadas ou abre Exportar. As dicas seguem o idioma da interface e são lembradas no `localStorage`.
+
 O layout do editor segue o padrão do Adobe Photoshop:
 
 - **Barra de ferramentas superior** (`src/components/PaintToolbar.tsx`): todas as

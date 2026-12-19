@@ -10,6 +10,7 @@ import { useSettings } from "@/lib/settings";
 import { AppProviders } from "./providers";
 import { HelpOverlay } from "./HelpOverlay";
 import { MobileNav, type MobileTabId } from "./MobileNav";
+import { TutorialOverlay, TutorialTriggers } from "./TutorialOverlay";
 import { SettingsPanel } from "./SettingsPanel";
 import { TopBar } from "./TopBar";
 import { Viewport3D } from "./Viewport3D";
@@ -309,7 +310,7 @@ function StudioShell() {
         </aside>
 
         {/* Tengah: viewport 3D + petunjuk gestur */}
-        <section className="relative flex min-w-0 flex-1 flex-col">
+        <section data-tour="workspace" className="relative flex min-w-0 flex-1 flex-col">
           <Viewport3D />
           <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-4">
             <ViewportHint />
@@ -397,6 +398,8 @@ function StudioShell() {
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <KeyboardShortcuts enabled={shortcutsEnabled} />
+      <TutorialTriggers />
+      <TutorialOverlay />
     </div>
   );
 }

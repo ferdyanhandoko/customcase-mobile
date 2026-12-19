@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
+import { useTutorial } from "@/lib/tutorial";
 import type { ThemeMode } from "@/lib/types";
 import {
   CameraIcon,
@@ -56,6 +57,7 @@ export function TopBar({
   const { mode, setMode } = useTheme();
   const { canUndo, canRedo, undo, redo, exportImage, exportSnapshot } = useEditor();
   const { showToast } = useToast();
+  const { showTip } = useTutorial();
 
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef<HTMLDivElement | null>(null);
@@ -63,6 +65,11 @@ export function TopBar({
   const langRef = useRef<HTMLDivElement | null>(null);
 
   const currentLang = LANGUAGES.find((item) => item.code === locale) ?? LANGUAGES[0];
+
+  // Tampilkan tip ekspor sekali saat pengguna pertama kali membuka menu ekspor.
+  useEffect(() => {
+    if (exportOpen) showTip("export");
+  }, [exportOpen, showTip]);
 
   // Tutup dropdown ekspor saat klik di luar atau menekan Esc.
   useEffect(() => {
@@ -251,7 +258,7 @@ export function TopBar({
         </IconButton>
 
         {/* Dropdown ekspor */}
-        <div ref={exportRef} className="relative ml-0.5">
+        <div ref={exportRef} data-tour="export-control" className="relative ml-0.5">
           <button
             type="button"
             onClick={() => setExportOpen((open) => !open)}

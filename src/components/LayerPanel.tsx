@@ -128,7 +128,7 @@ export function LayerPanel() {
   }
 
   return (
-    <Panel title={`${t("panels.layers.title")} (${layers.length})`}>
+    <Panel title={`${t("panels.layers.title")} (${layers.length})`} data-tour="layers-panel">
       {layers.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-[11px] leading-relaxed text-ink-faint">
           <p>{t("panels.layers.empty")}</p>

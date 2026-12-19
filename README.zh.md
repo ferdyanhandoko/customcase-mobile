@@ -39,6 +39,8 @@ Three.js / @react-three/fiber / @react-three/drei 构建。
 
 ## 界面
 
+- **情境式引导**：首次进入会用聚光灯介绍 3D 工作区，之后在使用工具、添加图层或打开导出时会逐步出现简短提示。提示跟随界面语言，并记录在 `localStorage` 中。
+
 编辑器布局参照 Adobe Photoshop 的模式：
 
 - **顶部工具栏**（`src/components/PaintToolbar.tsx`）：所有绘制工具（移动、画笔、橡皮擦、填充区域、吸管、直线、矩形、椭圆）、对称、形状模式、画笔大小、不透明度，以及添加图片/文字按钮。

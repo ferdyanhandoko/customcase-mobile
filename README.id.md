@@ -41,6 +41,8 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ## Antarmuka
 
+- **Tutorial kontekstual**: spotlight sambutan sekali tampil menjelaskan workspace 3D, lalu tips singkat muncul bertahap saat Anda menemukan alat, menambah layer, atau membuka Ekspor. Bahasa tips mengikuti bahasa antarmuka dan statusnya diingat di `localStorage`.
+
 Tata letak editor mengikuti pola Adobe Photoshop:
 
 - **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (pindah,

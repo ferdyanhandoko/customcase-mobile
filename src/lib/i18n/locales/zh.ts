@@ -207,6 +207,31 @@ export const zh: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "热门 Galaxy A 系列",
   "scene.model.galaxy-a55.description":
     "基于 Galaxy A55（161.1 × 77.4 × 8.2 mm）：三枚独立竖向镜头、LED 闪光灯和平直侧边。",
+  "tutorial.label": "小提示",
+  "tutorial.close": "关闭教程",
+  "tutorial.gotIt": "知道了",
+  "tutorial.workspace.title": "欢迎来到工作区",
+  "tutorial.workspace.body":
+    "这里是 3D 工作区。可以直接在手机壳上绘制，按住右键或 Shift 拖动旋转视角，使用滚轮缩放。工具位于上方工具栏。",
+  "tutorial.brush.title": "画笔工具",
+  "tutorial.brush.body":
+    "在“颜色”面板选择颜色，然后直接在手机壳上绘制。可在工具栏调整大小和不透明度；开启对称可镜像笔触。",
+  "tutorial.eraser.title": "橡皮擦工具",
+  "tutorial.eraser.body":
+    "在手机壳上拖动以擦除颜料。调整“大小”可控制擦除范围；擦除过多时按 Ctrl+Z 撤销。",
+  "tutorial.fill.title": "填充工具",
+  "tutorial.fill.body": "点击手机壳上已绘制的区域，用当前颜色进行填充。摄像头开孔区域会自动保护。",
+  "tutorial.picker.title": "取色器",
+  "tutorial.picker.body": "点击手机壳图案上的任意位置，将该颜色设为当前画笔颜色。",
+  "tutorial.shape.title": "形状工具",
+  "tutorial.shape.body":
+    "在手机壳上拖动来放置形状并确定尺寸，光标旁会显示毫米读数。按住 Shift 可锁定正方形、圆形或 45° 直线，按 Esc 取消。",
+  "tutorial.transform.title": "移动、缩放和旋转",
+  "tutorial.transform.body":
+    "拖动手机壳上选中的图片或文字即可移动。拖动角点可缩放，拖动顶部圆点可旋转；可在“图层”面板管理可见性、顺序和锁定。",
+  "tutorial.export.title": "导出设计",
+  "tutorial.export.body":
+    "选择“设计 PNG”下载平面图案，或选择“3D 渲染 PNG”保存当前视角画面（不含编辑器辅助线）。",
   "scene.variant.slim.name": "纤薄哑光",
   "scene.variant.slim.tagline": "轻盈防指纹",
   "scene.variant.slim.description": "薄型外壳，柔和哑光表面。日常使用的最轻选择。",

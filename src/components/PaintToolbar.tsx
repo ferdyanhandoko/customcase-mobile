@@ -177,7 +177,10 @@ export function PaintToolbar() {
       className="flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-panel px-3 backdrop-blur-xl"
     >
       {/* Alat lukis */}
-      <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-surface p-1">
+      <div
+        data-tour="toolbar-tools"
+        className="flex shrink-0 items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
+      >
         {TOOLS.map(({ id, Icon, shortcut }) => {
           const active = tool === id;
           const label = t(`tools.${id}`);
@@ -185,6 +188,7 @@ export function PaintToolbar() {
             <button
               key={id}
               type="button"
+              data-tour={`tool-${id}`}
               onClick={() => setTool(id)}
               aria-pressed={active}
               aria-label={label}

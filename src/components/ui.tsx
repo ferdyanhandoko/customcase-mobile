@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "./icons";
 
@@ -12,14 +12,15 @@ export function Panel({
   action,
   children,
   className = "",
+  ...rest
 }: {
   title: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+} & Omit<HTMLAttributes<HTMLElement>, "title">) {
   return (
-    <section className={`panel-card p-4 ${className}`}>
+    <section {...rest} className={`panel-card p-4 ${className}`}>
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-label">{title}</h2>
         {action}

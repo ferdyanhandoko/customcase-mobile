@@ -212,6 +212,33 @@ export const pt: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "Galaxy série A popular",
   "scene.model.galaxy-a55.description":
     "Baseado no Galaxy A55 (161,1 × 77,4 × 8,2 mm): três lentes verticais separadas com flash LED e laterais planas.",
+  "tutorial.label": "Dica rápida",
+  "tutorial.close": "Fechar tutorial",
+  "tutorial.gotIt": "Entendi",
+  "tutorial.workspace.title": "Bem-vindo ao seu espaço de trabalho",
+  "tutorial.workspace.body":
+    "Este é o espaço de trabalho 3D. Pinte diretamente na capa, gire com clique direito / Shift+arrastar e aproxime com a roda do mouse. Escolha as ferramentas na barra superior.",
+  "tutorial.brush.title": "Ferramenta Pincel",
+  "tutorial.brush.body":
+    "Escolha uma cor no painel Cor e pinte na capa. Ajuste Tamanho e Opacidade na barra; ative Simetria para espelhar os traços.",
+  "tutorial.eraser.title": "Ferramenta Borracha",
+  "tutorial.eraser.body":
+    "Arraste sobre a capa para apagar a pintura. Ajuste Tamanho para controlar a área; use Desfazer (Ctrl+Z) se apagar demais.",
+  "tutorial.fill.title": "Ferramenta Preencher",
+  "tutorial.fill.body":
+    "Clique em uma área pintada da capa para preenchê-la com a cor ativa. Os recortes da câmera ficam protegidos.",
+  "tutorial.picker.title": "Conta-gotas",
+  "tutorial.picker.body":
+    "Clique em qualquer ponto da arte da capa para capturar a cor como cor ativa do pincel.",
+  "tutorial.shape.title": "Ferramentas de forma",
+  "tutorial.shape.body":
+    "Arraste sobre a capa para posicionar a forma e definir o tamanho; a medida em mm acompanha o cursor. Segure Shift para travar quadrado, círculo ou linha de 45°, e pressione Esc para cancelar.",
+  "tutorial.transform.title": "Mover, redimensionar e girar",
+  "tutorial.transform.body":
+    "Arraste uma imagem ou texto selecionado na capa para mover. Arraste os pontos dos cantos para redimensionar e o ponto superior para girar; gerencie visibilidade, ordem e bloqueio no painel Camadas.",
+  "tutorial.export.title": "Exporte seu design",
+  "tutorial.export.body":
+    "Escolha PNG do design para baixar a arte plana ou PNG do render 3D para capturar a vista atual da câmera sem as guias do editor.",
   "scene.variant.slim.name": "Slim Fosco",
   "scene.variant.slim.tagline": "Leve e sem marcas de dedo",
   "scene.variant.slim.description":

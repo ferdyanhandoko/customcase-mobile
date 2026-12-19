@@ -212,6 +212,33 @@ export const es: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "Popular serie Galaxy A",
   "scene.model.galaxy-a55.description":
     "Basado en Galaxy A55 (161,1 × 77,4 × 8,2 mm): tres lentes verticales separadas con flash LED y lados planos.",
+  "tutorial.label": "Consejo rápido",
+  "tutorial.close": "Cerrar tutorial",
+  "tutorial.gotIt": "Entendido",
+  "tutorial.workspace.title": "Bienvenido a tu espacio de trabajo",
+  "tutorial.workspace.body":
+    "Este es el espacio de trabajo 3D. Pinta directamente sobre la funda, gira con clic derecho / Shift+arrastrar y haz zoom con la rueda. Elige las herramientas en la barra superior.",
+  "tutorial.brush.title": "Herramienta Pincel",
+  "tutorial.brush.body":
+    "Elige un color en el panel Color y pinta sobre la funda. Ajusta Tamaño y Opacidad en la barra; activa Simetría para reflejar los trazos.",
+  "tutorial.eraser.title": "Herramienta Borrador",
+  "tutorial.eraser.body":
+    "Arrastra sobre la funda para borrar pintura. Ajusta Tamaño para controlar el área; usa Deshacer (Ctrl+Z) si borras demasiado.",
+  "tutorial.fill.title": "Herramienta Rellenar",
+  "tutorial.fill.body":
+    "Haz clic en una zona pintada de la funda para rellenarla con el color activo. Los recortes de la cámara quedan protegidos.",
+  "tutorial.picker.title": "Cuentagotas",
+  "tutorial.picker.body":
+    "Haz clic en cualquier parte del diseño de la funda para tomar su color como color activo del pincel.",
+  "tutorial.shape.title": "Herramientas de forma",
+  "tutorial.shape.body":
+    "Arrastra sobre la funda para colocar la forma y ajustar su tamaño; la medida en mm sigue al cursor. Mantén Shift para bloquear cuadrado, círculo o línea de 45°, y pulsa Esc para cancelar.",
+  "tutorial.transform.title": "Mover, redimensionar y girar",
+  "tutorial.transform.body":
+    "Arrastra una imagen o texto seleccionado sobre la funda para moverlo. Arrastra los puntos de las esquinas para redimensionar y el punto superior para girar; gestiona visibilidad, orden y bloqueo en el panel Capas.",
+  "tutorial.export.title": "Exporta tu diseño",
+  "tutorial.export.body":
+    "Elige PNG de diseño para descargar el arte plano, o PNG de render 3D para capturar la vista actual de la cámara sin las guías del editor.",
   "scene.variant.slim.name": "Slim Mate",
   "scene.variant.slim.tagline": "Ligera y sin huellas",
   "scene.variant.slim.description":

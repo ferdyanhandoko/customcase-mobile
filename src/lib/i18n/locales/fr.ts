@@ -211,6 +211,33 @@ export const fr: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "Galaxy série A populaire",
   "scene.model.galaxy-a55.description":
     "Basé sur Galaxy A55 (161,1 × 77,4 × 8,2 mm) : trois objectifs verticaux séparés avec flash LED et bords plats.",
+  "tutorial.label": "Astuce rapide",
+  "tutorial.close": "Fermer le tutoriel",
+  "tutorial.gotIt": "Compris",
+  "tutorial.workspace.title": "Bienvenue dans votre espace de travail",
+  "tutorial.workspace.body":
+    "Voici l’espace de travail 3D. Peignez directement sur la coque, orbitez avec clic droit / Maj+glisser et zoomez avec la molette. Choisissez les outils dans la barre supérieure.",
+  "tutorial.brush.title": "Outil Pinceau",
+  "tutorial.brush.body":
+    "Choisissez une couleur dans le panneau Couleur, puis peignez sur la coque. Réglez Taille et Opacité dans la barre ; activez la symétrie pour refléter les traits.",
+  "tutorial.eraser.title": "Outil Gomme",
+  "tutorial.eraser.body":
+    "Glissez sur la coque pour effacer la peinture. Réglez Taille pour la zone effacée ; utilisez Annuler (Ctrl+Z) si vous effacez trop.",
+  "tutorial.fill.title": "Outil Remplissage",
+  "tutorial.fill.body":
+    "Cliquez sur une zone peinte de la coque pour la remplir avec la couleur active. Les découpes de caméra restent protégées.",
+  "tutorial.picker.title": "Pipette",
+  "tutorial.picker.body":
+    "Cliquez n’importe où sur le visuel de la coque pour échantillonner sa couleur comme couleur de pinceau active.",
+  "tutorial.shape.title": "Outils de forme",
+  "tutorial.shape.body":
+    "Glissez sur la coque pour placer la forme et régler sa taille ; la mesure en mm suit le curseur. Maintenez Maj pour verrouiller carré, cercle ou ligne à 45°, et appuyez sur Échap pour annuler.",
+  "tutorial.transform.title": "Déplacer, redimensionner et pivoter",
+  "tutorial.transform.body":
+    "Glissez une image ou un texte sélectionné sur la coque pour le déplacer. Tirez les points des coins pour redimensionner et le point supérieur pour pivoter ; gérez visibilité, ordre et verrouillage dans le panneau Calques.",
+  "tutorial.export.title": "Exporter votre design",
+  "tutorial.export.body":
+    "Choisissez PNG Design pour télécharger l’illustration à plat, ou PNG Rendu 3D pour capturer la vue actuelle sans les repères de l’éditeur.",
   "scene.variant.slim.name": "Slim Mat",
   "scene.variant.slim.tagline": "Légère et anti-traces",
   "scene.variant.slim.description":

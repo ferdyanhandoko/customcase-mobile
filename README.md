@@ -41,6 +41,8 @@ Three.js / @react-three/fiber / @react-three/drei.
 
 ## Interface
 
+- **Contextual onboarding**: a one-time welcome spotlight explains the 3D workspace, then short tips appear progressively when you discover tools, add layers, or open Export. Tips follow the selected interface language and are remembered in `localStorage`.
+
 The editor layout follows Adobe Photoshop patterns:
 
 - **Top toolbar** (`src/components/PaintToolbar.tsx`): all painting tools (move,

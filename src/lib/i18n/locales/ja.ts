@@ -210,6 +210,33 @@ export const ja: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "人気のGalaxy Aシリーズ",
   "scene.model.galaxy-a55.description":
     "Galaxy A55（161.1 × 77.4 × 8.2 mm）準拠：3つの独立した縦並びレンズとLEDフラッシュ、フラットな側面。",
+  "tutorial.label": "ヒント",
+  "tutorial.close": "チュートリアルを閉じる",
+  "tutorial.gotIt": "わかりました",
+  "tutorial.workspace.title": "ワークスペースへようこそ",
+  "tutorial.workspace.body":
+    "ここは 3D ワークスペースです。ケースに直接描画でき、右クリック／Shift+ドラッグで回転、ホイールでズームできます。ツールは上のツールバーから選べます。",
+  "tutorial.brush.title": "ブラシツール",
+  "tutorial.brush.body":
+    "「カラー」パネルで色を選び、ケースに描画します。サイズと不透明度はツールバーで調整でき、対称を有効にするとストロークをミラーできます。",
+  "tutorial.eraser.title": "消しゴムツール",
+  "tutorial.eraser.body":
+    "ケース上をドラッグして塗料を消します。サイズで消す範囲を調整し、消しすぎた場合は Ctrl+Z で元に戻せます。",
+  "tutorial.fill.title": "塗りつぶしツール",
+  "tutorial.fill.body":
+    "ケースの塗られた領域をクリックすると、現在の色で塗りつぶします。カメラの切り抜き部分は保護されます。",
+  "tutorial.picker.title": "スポイト",
+  "tutorial.picker.body":
+    "ケースのアートワーク上の任意の場所をクリックすると、その色を現在のブラシ色として取得します。",
+  "tutorial.shape.title": "図形ツール",
+  "tutorial.shape.body":
+    "ケース上をドラッグして図形を配置しサイズを決めます。mm のサイズ表示がカーソルに追従します。Shift で正方形・円・45° の線に固定、Esc でキャンセルできます。",
+  "tutorial.transform.title": "移動・サイズ変更・回転",
+  "tutorial.transform.body":
+    "選択した画像やテキストをケース上でドラッグして移動します。角のドットでサイズ変更、上のドットで回転。表示・順序・ロックはレイヤーパネルで管理できます。",
+  "tutorial.export.title": "デザインを書き出す",
+  "tutorial.export.body":
+    "「デザイン PNG」で平面アートをダウンロード、「3D レンダー PNG」で編集ガイドなしの現在のカメラ視点を保存できます。",
   "scene.variant.slim.name": "スリムマット",
   "scene.variant.slim.tagline": "軽量＆指紋が目立ちにくい",
   "scene.variant.slim.description":

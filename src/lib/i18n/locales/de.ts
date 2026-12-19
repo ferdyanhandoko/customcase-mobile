@@ -212,6 +212,33 @@ export const de: Record<TranslationKey, string> = {
   "scene.model.galaxy-a55.tagline": "Beliebte Galaxy-A-Serie",
   "scene.model.galaxy-a55.description":
     "Basiert auf Galaxy A55 (161,1 × 77,4 × 8,2 mm): drei einzelne vertikale Linsen mit LED-Blitz und flachen Seiten.",
+  "tutorial.label": "Kurz-Tipp",
+  "tutorial.close": "Tutorial schließen",
+  "tutorial.gotIt": "Verstanden",
+  "tutorial.workspace.title": "Willkommen im Arbeitsbereich",
+  "tutorial.workspace.body":
+    "Dies ist der 3D-Arbeitsbereich. Male direkt auf die Hülle, drehe die Kamera mit Rechtsklick / Umschalt+Ziehen und zoome mit dem Mausrad. Die Werkzeuge findest du in der oberen Leiste.",
+  "tutorial.brush.title": "Pinsel-Werkzeug",
+  "tutorial.brush.body":
+    "Wähle eine Farbe im Farbpanel und male auf die Hülle. Stelle Größe und Deckkraft in der Leiste ein; aktiviere Symmetrie, um Striche zu spiegeln.",
+  "tutorial.eraser.title": "Radiergummi",
+  "tutorial.eraser.body":
+    "Ziehe über die Hülle, um Farbe zu entfernen. Mit Größe steuerst du den Bereich; nutze Rückgängig (Strg+Z), wenn du zu viel löschst.",
+  "tutorial.fill.title": "Füllwerkzeug",
+  "tutorial.fill.body":
+    "Klicke auf einen bemalten Bereich der Hülle, um ihn mit der aktiven Farbe zu füllen. Kameraausschnitte bleiben geschützt.",
+  "tutorial.picker.title": "Pipette",
+  "tutorial.picker.body":
+    "Klicke irgendwo auf das Hüllenmotiv, um die Farbe als aktive Pinselfarbe zu übernehmen.",
+  "tutorial.shape.title": "Formwerkzeuge",
+  "tutorial.shape.body":
+    "Ziehe auf der Hülle, um die Form zu platzieren und ihre Größe festzulegen; die mm-Anzeige folgt dem Cursor. Halte Umschalt für Quadrat, Kreis oder 45°-Linien und drücke Esc zum Abbrechen.",
+  "tutorial.transform.title": "Verschieben, skalieren & drehen",
+  "tutorial.transform.body":
+    "Ziehe ein ausgewähltes Bild oder einen Text auf der Hülle, um es zu verschieben. Eckenpunkte skalieren, der obere Punkt dreht; Sichtbarkeit, Reihenfolge und Sperre verwaltest du im Ebenen-Panel.",
+  "tutorial.export.title": "Design exportieren",
+  "tutorial.export.body":
+    "Wähle Design-PNG für das flache Motiv oder 3D-Render-PNG, um die aktuelle Kameransicht ohne Editor-Hilfslinien zu speichern.",
   "scene.variant.slim.name": "Slim Matt",
   "scene.variant.slim.tagline": "Leicht & fingerabdruckfrei",
   "scene.variant.slim.description":
