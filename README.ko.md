@@ -132,6 +132,10 @@ npm run start  # 빌드 결과 실행
 npm run lint   # eslint
 ```
 
+## 기여하기
+
+기여를 환영합니다! 설정, 코딩 규칙, 번역 규칙 및 Pull Request 체크리스트는 [`CONTRIBUTING.md`](CONTRIBUTING.md)를 참고하세요.
+
 ## 라이선스
 
 이 프로젝트는 [Apache License 2.0](LICENSE)에 따라 라이선스가 부여됩니다. 전문은

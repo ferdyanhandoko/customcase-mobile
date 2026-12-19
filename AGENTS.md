@@ -107,6 +107,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
 ```text
 .
 ├── AGENTS.md                 # This guide
+├── CONTRIBUTING.md           # Human contributor guide (setup, conventions, PR checklist)
 ├── LICENSE                   # Apache License 2.0
 ├── docs/assets/              # README preview media (GIF/MP4 demo, screenshots)
 ├── public/brand/             # App brand assets (logo-icon.png used in the header/loader)

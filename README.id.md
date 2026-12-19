@@ -139,6 +139,11 @@ npm run start  # jalankan hasil build
 npm run lint   # eslint
 ```
 
+## Kontribusi
+
+Kontribusi sangat diterima! Lihat [`CONTRIBUTING.md`](CONTRIBUTING.md) untuk
+persiapan, konvensi kode, aturan terjemahan, dan daftar periksa pull request.
+
 ## Lisensi
 
 Proyek ini dilisensikan di bawah [Apache License 2.0](LICENSE). Lihat berkas

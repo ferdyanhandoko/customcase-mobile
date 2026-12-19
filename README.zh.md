@@ -93,6 +93,10 @@ npm run start  # 运行构建产物
 npm run lint   # eslint
 ```
 
+## 贡献
+
+欢迎贡献！请阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md) 了解环境设置、编码规范、翻译规则和 Pull Request 检查清单。
+
 ## 许可证
 
 本项目采用 [Apache License 2.0](LICENSE) 许可。完整文本请参阅

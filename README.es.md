@@ -150,6 +150,10 @@ npm run start  # ejecutar el resultado del build
 npm run lint   # eslint
 ```
 
+## Contribuir
+
+¡Las contribuciones son bienvenidas! Consulta [`CONTRIBUTING.md`](CONTRIBUTING.md) para la configuración, convenciones de código, reglas de traducción y la lista de verificación de pull requests.
+
 ## Licencia
 
 Este proyecto está licenciado bajo la [Apache License 2.0](LICENSE). Consulta el

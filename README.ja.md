@@ -135,6 +135,10 @@ npm run start  # ビルド結果を実行
 npm run lint   # eslint
 ```
 
+## コントリビュート
+
+コントリビュートを歓迎します！セットアップ、コーディング規約、翻訳ルール、プルリクエストのチェックリストは [`CONTRIBUTING.md`](CONTRIBUTING.md) をご覧ください。
+
 ## ライセンス
 
 本プロジェクトは [Apache License 2.0](LICENSE) に基づいてライセンスされています。
