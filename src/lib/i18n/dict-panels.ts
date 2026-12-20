@@ -22,6 +22,22 @@ export const panelsDict: NamespaceDict = {
     "panels.layers.show": "Tampilkan layer",
     "panels.layers.hide": "Sembunyikan layer",
     "panels.layers.center": "Pusatkan layer terpilih",
+    "panels.layers.drag": "Seret untuk mengubah urutan",
+
+    /* Layer properties */
+    "panels.properties.title": "Properti layer",
+    "panels.properties.text": "Teks",
+    "panels.properties.font": "Font",
+    "panels.properties.fontSystem": "Sistem",
+    "panels.properties.fontWeight": "Ketebalan",
+    "panels.properties.fontSize": "Ukuran font",
+    "panels.properties.color": "Warna",
+    "panels.properties.align": "Perataan",
+    "panels.properties.alignLeft": "Rata kiri",
+    "panels.properties.alignCenter": "Rata tengah",
+    "panels.properties.alignRight": "Rata kanan",
+    "panels.properties.opacity": "Opasitas",
+    "panels.properties.flipX": "Balik horizontal",
 
     /* StickerPanel */
     "panels.stickers.title": "Stiker",
@@ -70,6 +86,22 @@ export const panelsDict: NamespaceDict = {
     "panels.layers.show": "Show layer",
     "panels.layers.hide": "Hide layer",
     "panels.layers.center": "Center selected layer",
+    "panels.layers.drag": "Drag to reorder",
+
+    /* Layer properties */
+    "panels.properties.title": "Layer properties",
+    "panels.properties.text": "Text",
+    "panels.properties.font": "Font",
+    "panels.properties.fontSystem": "System",
+    "panels.properties.fontWeight": "Weight",
+    "panels.properties.fontSize": "Font size",
+    "panels.properties.color": "Color",
+    "panels.properties.align": "Alignment",
+    "panels.properties.alignLeft": "Align left",
+    "panels.properties.alignCenter": "Align center",
+    "panels.properties.alignRight": "Align right",
+    "panels.properties.opacity": "Opacity",
+    "panels.properties.flipX": "Flip horizontal",
 
     /* StickerPanel */
     "panels.stickers.title": "Stickers",

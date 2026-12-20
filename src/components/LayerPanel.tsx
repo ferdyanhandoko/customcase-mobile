@@ -1,15 +1,37 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { normalizeHex } from "@/lib/color";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
-import type { Layer } from "@/lib/types";
+import type { Layer, TextAlign } from "@/lib/types";
 import { BrushIcon } from "./icons";
-import { Panel } from "./ui";
+import { Panel, Slider } from "./ui";
 
 /** Batas panjang nama layer. */
 const MAX_NAME_LENGTH = 40;
+/** Panjang nama otomatis yang diturunkan dari isi teks. */
+const AUTO_TEXT_NAME_LENGTH = 18;
+/** Ukuran teks minimum/maksimum di panel properti (piksel kanvas). */
+const MIN_FONT_SIZE = 12;
+const MAX_FONT_SIZE = 512;
+
+const FONT_FAMILIES: { value: string; system?: boolean }[] = [
+  { value: "system-ui, sans-serif", system: true },
+  { value: "Arial, sans-serif" },
+  { value: "Georgia, serif" },
+  { value: "Times New Roman, serif" },
+  { value: "Courier New, monospace" },
+  { value: "Trebuchet MS, sans-serif" },
+  { value: "Verdana, sans-serif" },
+  { value: "Impact, sans-serif" },
+];
+
+const FONT_WEIGHTS = [400, 600, 700, 800, 900] as const;
+
+const FIELD_CLASS =
+  "w-full rounded-lg border border-line bg-panel-strong px-2 py-1.5 text-[11px] text-ink outline-none transition focus:border-accent";
 
 /** Bersihkan nama: buang spasi tepi dan batasi panjangnya. */
 function sanitizeName(value: string): string {
@@ -46,6 +68,62 @@ function LockIcon({ locked, className }: { locked: boolean; className: string })
     >
       <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
       <path d="M8 10.5V7.5a4 4 0 017.7-1.4" />
+    </svg>
+  );
+}
+
+function GripIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="9" cy="6" r="1.5" />
+      <circle cx="15" cy="6" r="1.5" />
+      <circle cx="9" cy="12" r="1.5" />
+      <circle cx="15" cy="12" r="1.5" />
+      <circle cx="9" cy="18" r="1.5" />
+      <circle cx="15" cy="18" r="1.5" />
+    </svg>
+  );
+}
+
+function AlignIcon({ align, className }: { align: TextAlign; className: string }) {
+  const lines =
+    align === "left"
+      ? ["M4 6h16", "M4 10h10", "M4 14h14", "M4 18h8"]
+      : align === "right"
+        ? ["M4 6h16", "M10 10h10", "M6 14h14", "M12 18h8"]
+        : ["M4 6h16", "M7 10h10", "M5 14h14", "M8 18h8"];
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {lines.map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+function FlipIcon({ className }: { className: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3v18" strokeDasharray="2 2.5" />
+      <path d="M9 6L4 12l5 6z" />
+      <path d="M15 6l5 6-5 6z" />
     </svg>
   );
 }
@@ -90,20 +168,218 @@ function LayerThumb({ layer }: { layer: Layer }) {
   );
 }
 
+/** Editor properties for the selected text/image layer. */
+function LayerProperties({ layer }: { layer: Layer }) {
+  const { t } = useI18n();
+  const { updateLayer, commitLayerChange } = useEditor();
+  const textDirtyRef = useRef(false);
+
+  const isText = layer.kind === "text";
+  const fontSize = layer.fontSize ?? 64;
+  const fontWeight = layer.fontWeight ?? 800;
+  const fontFamily = layer.fontFamily ?? "system-ui, sans-serif";
+  const align: TextAlign = layer.align ?? "center";
+  const opacity = Math.round(Math.min(1, Math.max(0, layer.opacity ?? 1)) * 100);
+  const color = normalizeHex(layer.color ?? "#ffffff");
+
+  const knownFamily = FONT_FAMILIES.some((item) => item.value === fontFamily);
+  const alignOptions: { value: TextAlign; labelKey: string }[] = [
+    { value: "left", labelKey: "panels.properties.alignLeft" },
+    { value: "center", labelKey: "panels.properties.alignCenter" },
+    { value: "right", labelKey: "panels.properties.alignRight" },
+  ];
+
+  function handleTextChange(value: string) {
+    textDirtyRef.current = true;
+    const patch: Partial<Layer> = { text: value };
+    const previousAutoName = (layer.text ?? "").slice(0, AUTO_TEXT_NAME_LENGTH);
+    if (layer.name === previousAutoName && value.trim()) {
+      patch.name = value.replace(/\s+/g, " ").trim().slice(0, AUTO_TEXT_NAME_LENGTH);
+    }
+    updateLayer(layer.id, patch);
+  }
+
+  function commitText() {
+    if (!textDirtyRef.current) return;
+    textDirtyRef.current = false;
+    commitLayerChange(layer.id, {});
+  }
+
+  return (
+    <div
+      className="mt-3 space-y-2.5 rounded-xl border border-line bg-surface/70 p-2.5"
+      data-tour="layer-properties"
+    >
+      <h3 className="text-label">{t("panels.properties.title")}</h3>
+
+      {isText && (
+        <>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-medium text-ink-soft">
+              {t("panels.properties.text")}
+            </span>
+            <textarea
+              value={layer.text ?? ""}
+              rows={2}
+              maxLength={500}
+              onChange={(event) => handleTextChange(event.target.value)}
+              onBlur={commitText}
+              aria-label={t("panels.properties.text")}
+              className={`${FIELD_CLASS} resize-y leading-relaxed`}
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-ink-soft">
+                {t("panels.properties.font")}
+              </span>
+              <select
+                value={fontFamily}
+                onChange={(event) =>
+                  commitLayerChange(layer.id, { fontFamily: event.target.value })
+                }
+                aria-label={t("panels.properties.font")}
+                className={FIELD_CLASS}
+              >
+                {!knownFamily && <option value={fontFamily}>{fontFamily}</option>}
+                {FONT_FAMILIES.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.system ? t("panels.properties.fontSystem") : item.value.split(",")[0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-ink-soft">
+                {t("panels.properties.fontWeight")}
+              </span>
+              <select
+                value={fontWeight}
+                onChange={(event) =>
+                  commitLayerChange(layer.id, { fontWeight: Number(event.target.value) })
+                }
+                aria-label={t("panels.properties.fontWeight")}
+                className={FIELD_CLASS}
+              >
+                {FONT_WEIGHTS.map((weight) => (
+                  <option key={weight} value={weight}>
+                    {weight}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <Slider
+            label={t("panels.properties.fontSize")}
+            value={fontSize}
+            min={MIN_FONT_SIZE}
+            max={MAX_FONT_SIZE}
+            step={1}
+            suffix=" px"
+            onChange={(value) => updateLayer(layer.id, { fontSize: Math.round(value) })}
+            onCommit={() => commitLayerChange(layer.id, {})}
+          />
+
+          <div className="flex items-end justify-between gap-3">
+            <label className="flex items-center gap-2">
+              <span className="text-[11px] font-medium text-ink-soft">
+                {t("panels.properties.color")}
+              </span>
+              <input
+                type="color"
+                value={color}
+                onChange={(event) => commitLayerChange(layer.id, { color: event.target.value })}
+                aria-label={t("panels.properties.color")}
+                title={t("panels.properties.color")}
+                className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface p-0.5"
+              />
+            </label>
+
+            <div className="min-w-0">
+              <span className="mb-1 block text-[11px] font-medium text-ink-soft">
+                {t("panels.properties.align")}
+              </span>
+              <div className="segmented" role="group" aria-label={t("panels.properties.align")}>
+                {alignOptions.map((option) => {
+                  const active = align === option.value;
+                  const label = t(option.labelKey);
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => commitLayerChange(layer.id, { align: option.value })}
+                      data-active={active}
+                      aria-pressed={active}
+                      aria-label={label}
+                      title={label}
+                      className="segmented-item px-2"
+                    >
+                      <AlignIcon align={option.value} className="h-3.5 w-3.5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      <Slider
+        label={t("panels.properties.opacity")}
+        value={opacity}
+        min={5}
+        max={100}
+        step={1}
+        suffix="%"
+        onChange={(value) => updateLayer(layer.id, { opacity: value / 100 })}
+        onCommit={() => commitLayerChange(layer.id, {})}
+      />
+
+      <button
+        type="button"
+        onClick={() => commitLayerChange(layer.id, { flipX: !layer.flipX })}
+        aria-pressed={layer.flipX}
+        className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[11px] font-medium transition ${
+          layer.flipX
+            ? "border-transparent bg-accent text-on-accent"
+            : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
+        }`}
+      >
+        <FlipIcon className="h-3.5 w-3.5" />
+        {t("panels.properties.flipX")}
+      </button>
+    </div>
+  );
+}
+
+type DragInfo = {
+  id: string;
+  pointerId: number;
+  dropDisplayIndex: number;
+};
+
+type DropHint = {
+  id: string;
+  position: "before" | "after";
+};
+
 /**
- * Panel daftar layer: pilih, ganti nama (klik ganda), kunci, susun ulang,
- * duplikat, sembunyikan, dan hapus.
+ * Panel daftar layer: pilih, ganti nama (klik ganda), kunci, susun ulang
+ * (tombol atau seret), duplikat, sembunyikan, hapus, dan properti layer.
  */
 export function LayerPanel() {
   const { t } = useI18n();
   const {
     layers,
     selectedLayerId,
+    selectedLayer,
     selectLayer,
     removeLayer,
     duplicateLayer,
     moveLayer,
-    updateLayer,
+    moveLayerTo,
     commitLayerChange,
   } = useEditor();
 
@@ -111,6 +387,12 @@ export function LayerPanel() {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+
+  /** Drag-and-drop reorder state (pointer events, mouse + touch). */
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const dragRef = useRef<DragInfo | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [dropHint, setDropHint] = useState<DropHint | null>(null);
 
   // Fokuskan & seleksi isi input begitu mode ganti nama aktif.
   useEffect(() => {
@@ -138,17 +420,126 @@ export function LayerPanel() {
     setRenamingId(null);
   }
 
+  /* --------------------------- drag reorder ---------------------------- */
+
+  function computeDrop(clientY: number, draggedId: string): DragInfo & { hint: DropHint | null } {
+    const list = listRef.current;
+    if (!list) {
+      return { id: draggedId, pointerId: -1, dropDisplayIndex: 0, hint: null };
+    }
+    const rows = Array.from(list.querySelectorAll<HTMLElement>("[data-layer-row]")).filter(
+      (row) => row.dataset.layerRow !== draggedId,
+    );
+    if (rows.length === 0) {
+      return { id: draggedId, pointerId: -1, dropDisplayIndex: 0, hint: null };
+    }
+
+    let position = 0;
+    while (position < rows.length) {
+      const rect = rows[position].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) break;
+      position += 1;
+    }
+
+    if (position < rows.length) {
+      return {
+        id: draggedId,
+        pointerId: -1,
+        dropDisplayIndex: position,
+        hint: { id: rows[position].dataset.layerRow ?? "", position: "before" },
+      };
+    }
+
+    return {
+      id: draggedId,
+      pointerId: -1,
+      dropDisplayIndex: rows.length,
+      hint: { id: rows[rows.length - 1].dataset.layerRow ?? "", position: "after" },
+    };
+  }
+
+  function handleDragStart(event: ReactPointerEvent<HTMLButtonElement>, layer: Layer) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const displayIndex = layers.length - 1 - layers.findIndex((item) => item.id === layer.id);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture may be unavailable; drag still degrades safely.
+    }
+    dragRef.current = {
+      id: layer.id,
+      pointerId: event.pointerId,
+      dropDisplayIndex: displayIndex,
+    };
+    setDragId(layer.id);
+    setDropHint(null);
+  }
+
+  function handleDragMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+
+    // Auto-scroll the layer list when dragging near its top/bottom edge.
+    const list = listRef.current;
+    if (list) {
+      const rect = list.getBoundingClientRect();
+      if (event.clientY < rect.top + 20) list.scrollTop -= 10;
+      else if (event.clientY > rect.bottom - 20) list.scrollTop += 10;
+    }
+
+    const drop = computeDrop(event.clientY, drag.id);
+    drag.dropDisplayIndex = drop.dropDisplayIndex;
+    setDropHint((prev) => {
+      if (!drop.hint) return prev === null ? prev : null;
+      if (prev && prev.id === drop.hint.id && prev.position === drop.hint.position) return prev;
+      return drop.hint;
+    });
+  }
+
+  function handleDragEnd(event: ReactPointerEvent<HTMLButtonElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragId(null);
+    setDropHint(null);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      // Ignore: capture may already be released.
+    }
+    if (event.type === "pointercancel") return;
+
+    const finalDisplayIndex = Math.max(0, Math.min(layers.length - 1, drag.dropDisplayIndex));
+    const targetLayerIndex = layers.length - 1 - finalDisplayIndex;
+    const currentLayerIndex = layers.findIndex((item) => item.id === drag.id);
+    if (currentLayerIndex !== -1 && targetLayerIndex !== currentLayerIndex) {
+      moveLayerTo(drag.id, targetLayerIndex);
+    }
+  }
+
+  function handleLostCapture() {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDragId(null);
+    setDropHint(null);
+  }
+
   const contentCount = layers.filter((layer) => layer.kind !== "paint").length;
 
   return (
     <Panel title={`${t("panels.layers.title")} (${layers.length})`} data-tour="layers-panel">
-      <ul className="max-h-64 space-y-1 overflow-y-auto pr-0.5">
+      <ul ref={listRef} className="max-h-64 space-y-1 overflow-y-auto pr-0.5">
         <AnimatePresence initial={false}>
           {[...layers].reverse().map((layer) => {
             const isPaint = layer.kind === "paint";
             const active = !isPaint && layer.id === selectedLayerId;
             const index = layers.findIndex((item) => item.id === layer.id);
             const renaming = !isPaint && layer.id === renamingId;
+            const dragging = dragId === layer.id;
+            const hint = dropHint?.id === layer.id ? dropHint : null;
 
             return (
               <motion.li
@@ -158,14 +549,39 @@ export function LayerPanel() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.16 }}
-                className={`group flex items-center gap-1.5 rounded-xl border px-2 py-1.5 transition ${
+                data-layer-row={layer.id}
+                className={`group relative flex items-center gap-1 rounded-xl border px-1.5 py-1.5 transition ${
                   active ? "border-accent bg-accent-soft" : "border-transparent hover:bg-surface"
-                }`}
+                } ${dragging ? "z-10 opacity-80 ring-1 ring-accent" : ""}`}
               >
-                {/* Visibilitas */}
+                {hint && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-x-2 z-20 h-0.5 rounded-full bg-accent ${
+                      hint.position === "before" ? "-top-1" : "-bottom-1"
+                    }`}
+                  />
+                )}
+
+                {/* Drag handle: reorder layers with mouse or touch */}
                 <button
                   type="button"
-                  onClick={() => updateLayer(layer.id, { visible: !layer.visible })}
+                  onPointerDown={(event) => handleDragStart(event, layer)}
+                  onPointerMove={handleDragMove}
+                  onPointerUp={handleDragEnd}
+                  onPointerCancel={handleDragEnd}
+                  onLostPointerCapture={handleLostCapture}
+                  title={t("panels.layers.drag")}
+                  aria-label={`${t("panels.layers.drag")}: ${isPaint ? t("panels.layers.paint") : layer.name}`}
+                  className="flex h-6 w-3.5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-faint transition hover:text-ink active:cursor-grabbing"
+                >
+                  <GripIcon className="h-3.5 w-3.5" />
+                </button>
+
+                {/* Visibilitas (committed so it participates in undo history) */}
+                <button
+                  type="button"
+                  onClick={() => commitLayerChange(layer.id, { visible: !layer.visible })}
                   title={layer.visible ? t("panels.layers.hide") : t("panels.layers.show")}
                   aria-label={layer.visible ? t("panels.layers.hide") : t("panels.layers.show")}
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition hover:bg-surface ${
@@ -267,10 +683,10 @@ export function LayerPanel() {
                   </button>
                 )}
 
-                {/* Aksi susun ulang & hapus (muncul saat hover/fokus) */}
+                {/* Aksi susun ulang & hapus (hover di desktop, selalu tampil di sentuh) */}
                 <div
-                  className={`flex items-center transition ${
-                    isPaint
+                  className={`layer-actions flex items-center transition ${
+                    isPaint || active
                       ? "opacity-100"
                       : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
                   }`}
@@ -377,6 +793,8 @@ export function LayerPanel() {
           <p className="mt-1">{t("panels.layers.emptyHint")}</p>
         </div>
       )}
+
+      {selectedLayer && <LayerProperties key={selectedLayer.id} layer={selectedLayer} />}
 
       {selectedLayerId && (
         <button

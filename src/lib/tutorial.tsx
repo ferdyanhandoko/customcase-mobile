@@ -173,7 +173,7 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage failures.
     }
-    activate(null);
+    activate("workspace");
   }, [activate]);
 
   // Initial onboarding only explains the workspace once.

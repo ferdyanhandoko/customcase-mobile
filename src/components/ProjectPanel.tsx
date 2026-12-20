@@ -3,17 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
+import { getProjectVersion, sanitizeProjectMeta } from "@/lib/project";
 import { useToast } from "@/lib/toast";
 import { Panel } from "./ui";
 
 /**
- * Panel proyek: simpan seluruh lukisan (cat + layer gambar/teks beserta
- * urutannya) ke file JSON, muat kembali, atau bersihkan coretan.
+ * Project panel: saves the painting, ordered layers, and casing metadata as
+ * JSON, loads projects (v1/v2/v3), or clears the painting.
  */
 export function ProjectPanel() {
   const { t } = useI18n();
   const { showToast } = useToast();
-  const { engine, clearPaint } = useEditor();
+  const {
+    engine,
+    clearPaint,
+    phoneModelId,
+    variant,
+    caseColor,
+    setPhoneModelId,
+    setVariant,
+    setCaseColor,
+    markProjectSaved,
+  } = useEditor();
 
   const [confirmingClear, setConfirmingClear] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -27,7 +38,7 @@ export function ProjectPanel() {
   }, []);
 
   function handleSave() {
-    const data = engine.serializeProject();
+    const data = engine.serializeProject({ phoneModelId, variant, caseColor });
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -35,6 +46,7 @@ export function ProjectPanel() {
     a.download = `case-project-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    markProjectSaved();
     showToast(t("tools.project.saved"), "success");
   }
 
@@ -49,19 +61,26 @@ export function ProjectPanel() {
         return;
       }
 
-      // Pesan error spesifik sebelum validasi penuh di engine.
-      const version = (parsed as { version?: unknown } | null)?.version;
-      if (typeof parsed !== "object" || parsed === null || (version !== 1 && version !== 2)) {
+      const version = getProjectVersion(parsed);
+      if (version === null) {
         showToast(t("tools.project.badVersion"), "error");
         return;
       }
 
       const ok = await engine.loadFromProject(parsed);
-      if (ok) {
-        showToast(t("tools.project.loaded"), "success");
-      } else {
+      if (!ok) {
         showToast(t("tools.project.badFormat"), "error");
+        return;
       }
+
+      if (version === 3) {
+        const meta = sanitizeProjectMeta((parsed as { meta?: unknown }).meta);
+        if (meta.phoneModelId) setPhoneModelId(meta.phoneModelId);
+        if (meta.variant) setVariant(meta.variant);
+        if (meta.caseColor) setCaseColor(meta.caseColor);
+      }
+      markProjectSaved();
+      showToast(t("tools.project.loaded"), "success");
     };
     reader.onerror = () => showToast(t("tools.project.loadFail"), "error");
     reader.readAsText(file);

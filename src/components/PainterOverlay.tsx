@@ -2,8 +2,10 @@
 
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useEditor } from "@/lib/editor-context";
+import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
 import type { ViewState } from "@/lib/view-state";
 import type { PaintEngine, StrokeOptions } from "@/lib/paint-engine";
 import { computeCaseSpec } from "@/lib/case-spec";
@@ -55,6 +57,12 @@ function clampValue(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+/** Whether the single paint layer is visible in the current stack. */
+function isPaintLayerVisible(layers: Layer[]): boolean {
+  const paint = layers.find((layer) => layer.kind === "paint");
+  return paint ? paint.visible : true;
+}
+
 /**
  * Ukuran kuas efektif dari tekanan stylus/jari.
  * Pen selalu memakai pressure; touch hanya bila perangkat mengirim nilai
@@ -83,7 +91,13 @@ function pressureSize(event: PointerEvent, baseSize: number): number {
  */
 export function PainterOverlay({ engine, panelRef, viewState }: Props) {
   const editor = useEditor();
+  const { t } = useI18n();
+  const { showToast } = useToast();
   const { camera, gl } = useThree();
+
+  const notifyPaintHidden = useCallback(() => {
+    showToast(t("tools.paintHidden"), "error");
+  }, [showToast, t]);
 
   const spec = useMemo(
     () => computeCaseSpec(editor.phoneModel, editor.variantData),
@@ -114,6 +128,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     selectedLayerId: editor.selectedLayerId,
     updateLayer: editor.updateLayer,
     commitLayerChange: editor.commitLayerChange,
+    notifyPaintHidden,
   });
 
   useEffect(() => {
@@ -128,6 +143,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       selectedLayerId: editor.selectedLayerId,
       updateLayer: editor.updateLayer,
       commitLayerChange: editor.commitLayerChange,
+      notifyPaintHidden,
     };
     viewState.setLocked(editor.rotationLocked);
   }, [
@@ -141,6 +157,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     editor.selectedLayerId,
     editor.updateLayer,
     editor.commitLayerChange,
+    notifyPaintHidden,
     viewState,
   ]);
 
@@ -503,12 +520,20 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (current.tool === "fill") {
         const uv = toUV(event.clientX, event.clientY);
         if (!uv || blocked(uv.u, uv.v)) return;
+        if (!isPaintLayerVisible(current.layers)) {
+          current.notifyPaintHidden();
+          return;
+        }
         engine.fill(uv.u, uv.v, current.brushColor);
         return;
       }
 
       const uv = toUV(event.clientX, event.clientY);
       if (!uv || blocked(uv.u, uv.v)) return;
+      if (!isPaintLayerVisible(current.layers)) {
+        current.notifyPaintHidden();
+        return;
+      }
 
       const point = toCanvas(uv.u, uv.v);
       painting.current = true;

@@ -53,6 +53,7 @@ export const commonDict: NamespaceDict = {
     "shell.settings.clearDesign": "Bersihkan desain",
     "shell.settings.clearDesignConfirm": "Yakin? Klik lagi untuk hapus",
     "shell.settings.clearDone": "Desain berhasil dibersihkan",
+    "shell.settings.replayTutorial": "Putar ulang tutorial",
     "shell.settings.reset": "Reset pengaturan",
     "shell.settings.resetDone": "Pengaturan dikembalikan ke bawaan",
     "shell.settings.aboutText":
@@ -152,6 +153,7 @@ export const commonDict: NamespaceDict = {
     "shell.settings.clearDesign": "Clear design",
     "shell.settings.clearDesignConfirm": "Sure? Click again to erase",
     "shell.settings.clearDone": "Design cleared successfully",
+    "shell.settings.replayTutorial": "Replay tutorial",
     "shell.settings.reset": "Reset settings",
     "shell.settings.resetDone": "Settings restored to defaults",
     "shell.settings.aboutText":

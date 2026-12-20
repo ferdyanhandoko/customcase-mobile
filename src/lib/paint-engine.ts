@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { hexToRgb, isHexColor } from "./color";
 import { createPaintLayer, PAINT_LAYER_ID } from "./paint-layer";
+import { measureTextLayer } from "./text-metrics";
+import { getProjectVersion, PROJECT_VERSION, type ProjectFile, type ProjectMeta } from "./project";
 import type { Layer, ShapeMode, SymmetryMode } from "./types";
 
 /** Bentuk geometris untuk alat line/rect/ellipse. */
@@ -25,6 +27,8 @@ export type StrokeOptions = {
 type HistoryEntry = {
   base: string;
   layers: Layer[];
+  /** Whether the base canvas had any non-transparent pixels at snapshot time. */
+  hasPaint: boolean;
 };
 
 type EngineCallbacks = {
@@ -76,6 +80,8 @@ export class PaintEngine {
 
   private history: HistoryEntry[] = [];
   private index = 0;
+  /** Conservative flag: true when the paint layer may contain raster content. */
+  private paintMarks = false;
 
   private strokeActive = false;
   private strokeOpacity = 1;
@@ -293,6 +299,17 @@ export class PaintEngine {
     return this.layers;
   }
 
+  /** Whether the paint layer is currently visible in the layer stack. */
+  isPaintLayerVisible(): boolean {
+    const paint = this.layers.find((layer) => layer.kind === "paint");
+    return paint ? paint.visible : true;
+  }
+
+  /** Whether the raster paint base may contain any strokes/fill content. */
+  hasPaintContent(): boolean {
+    return this.paintMarks;
+  }
+
   setLayers(layers: Layer[]) {
     this.assignLayers(layers);
     this.rebuildFlat();
@@ -347,15 +364,19 @@ export class PaintEngine {
       ctx.textAlign = layer.align ?? "center";
       ctx.textBaseline = "middle";
 
-      const lines = (layer.text ?? "").split("\n");
-      const lineHeight = size * 1.16;
-      const totalHeight = lineHeight * lines.length;
+      const metrics = measureTextLayer(layer);
+      const maxWidth = boxWidth;
+      const renderedWidth = Math.max(1, Math.min(metrics.width, maxWidth));
       const anchorX =
-        layer.align === "left" ? -boxWidth / 2 : layer.align === "right" ? boxWidth / 2 : 0;
+        layer.align === "left"
+          ? -renderedWidth / 2
+          : layer.align === "right"
+            ? renderedWidth / 2
+            : 0;
 
-      lines.forEach((line, i) => {
-        const y = -totalHeight / 2 + lineHeight * (i + 0.5);
-        ctx.fillText(line, anchorX, y, boxWidth);
+      metrics.lines.forEach((line, i) => {
+        const y = -metrics.height / 2 + metrics.lineHeight * (i + 0.5);
+        ctx.fillText(line, anchorX, y, maxWidth);
       });
     }
 
@@ -468,6 +489,7 @@ export class PaintEngine {
     return {
       base: this.base.toDataURL("image/png"),
       layers: structuredClone(this.layers),
+      hasPaint: this.paintMarks,
     };
   }
 
@@ -504,6 +526,7 @@ export class PaintEngine {
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
+    this.paintMarks = entry.hasPaint;
     this.assignLayers(structuredClone(entry.layers));
     this.rebuildFlat();
     this.scheduleComposite();
@@ -608,6 +631,8 @@ export class PaintEngine {
   }
 
   beginStroke(x: number, y: number, options: StrokeOptions) {
+    // Defense in depth: the overlay also blocks this and shows a toast.
+    if (!this.isPaintLayerVisible()) return;
     this.strokeActive = true;
     this.strokeOpacity = options.opacity;
     this.strokeErasing = options.erase;
@@ -707,6 +732,8 @@ export class PaintEngine {
     this.strokeShape = null;
     this.strokeStart = null;
 
+    if (!this.strokeErasing) this.paintMarks = true;
+
     if (this.strokeErasing) {
       if (wasShape) {
         // Bentuk penghapus: area pratinjau dihapus sekaligus di akhir goresan.
@@ -746,6 +773,7 @@ export class PaintEngine {
 
   /** Isi area dengan warna. Koordinat UV (0..1, v=0 di bawah). */
   fill(u: number, v: number, color: string, tolerance = 40) {
+    if (!this.isPaintLayerVisible()) return false;
     const w = this.width;
     const h = this.height;
     const startX = Math.min(w - 1, Math.max(0, Math.floor(u * w)));
@@ -817,6 +845,7 @@ export class PaintEngine {
     if (!changed) return false;
 
     this.baseCtx.putImageData(imageData, 0, 0);
+    this.paintMarks = true;
     this.rebuildFlat();
     this.composite();
     this.commit();
@@ -855,6 +884,7 @@ export class PaintEngine {
   /** Membuang semua coretan kuas, layer tetap dipertahankan. */
   clearPaint() {
     this.baseCtx.clearRect(0, 0, this.width, this.height);
+    this.paintMarks = false;
     this.rebuildFlat();
     this.composite();
     this.commit();
@@ -862,31 +892,42 @@ export class PaintEngine {
 
   // -------------------------------------------------------------- project IO
 
-  /** Bentuk file proyek (versi 2): urutan layer termasuk layer cat. */
-  serializeProject(): { version: 2; base: string; layers: Layer[] } {
+  /** Detect non-transparent pixels in the base canvas (used after loading a project). */
+  private detectPaintMarks(): boolean {
+    const data = this.baseCtx.getImageData(0, 0, this.width, this.height).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] !== 0) return true;
+    }
+    return false;
+  }
+
+  /** Serialize the current project (version 3): canvas, ordered layers, and casing meta. */
+  serializeProject(meta: ProjectMeta): ProjectFile {
     return {
-      version: 2,
+      version: PROJECT_VERSION,
       base: this.base.toDataURL("image/png"),
       layers: structuredClone(this.layers),
+      meta: { ...meta },
     };
   }
 
   /**
    * Muat proyek dari data tak dikenal dengan validasi keras.
    * Mengembalikan false (tanpa mengubah kanvas) bila struktur tidak valid.
+   * Versi 1, 2, dan 3 didukung; metadata casing versi 3 divalidasi pemanggil.
    */
   async loadFromProject(data: unknown): Promise<boolean> {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
+    const version = getProjectVersion(data);
+    if (version === null) return false;
     const obj = data as Record<string, unknown>;
-    const version = obj.version;
-    if (version !== 1 && version !== 2) return false;
     if (typeof obj.base !== "string" || !obj.base.startsWith("data:image/png;base64,")) {
       return false;
     }
     if (!Array.isArray(obj.layers)) return false;
 
     // Versi 1 belum punya layer cat; sisipkan di dasar agar kompatibel.
-    const layers = sanitizeLayers(obj.layers, version === 2);
+    const layers = sanitizeLayers(obj.layers, version >= 2);
     const loaded = await loadImageElement(obj.base);
     if (!loaded) return false;
     // Semua versi memakai dimensi kanvas yang sama; tolak ukuran lain agar
@@ -897,6 +938,7 @@ export class PaintEngine {
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(loaded, 0, 0);
+    this.paintMarks = this.detectPaintMarks();
     this.assignLayers(layers);
     this.rebuildFlat();
     this.composite();

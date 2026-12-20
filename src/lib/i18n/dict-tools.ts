@@ -54,6 +54,8 @@ export const toolsDict: NamespaceDict = {
     "tools.project.loadFail": "Gagal membaca file proyek.",
     "tools.project.badVersion": "Versi proyek tidak didukung.",
     "tools.project.badFormat": "Format proyek tidak valid.",
+    "tools.project.draftRestored": "Draf sebelumnya dipulihkan.",
+    "tools.paintHidden": "Layer Coretan sedang disembunyikan. Tampilkan dulu untuk melukis.",
   },
   en: {
     "tools.title": "Paint Tools",
@@ -103,5 +105,7 @@ export const toolsDict: NamespaceDict = {
     "tools.project.loadFail": "Failed to read project file.",
     "tools.project.badVersion": "Unsupported project version.",
     "tools.project.badFormat": "Invalid project format.",
+    "tools.project.draftRestored": "Previous draft restored.",
+    "tools.paintHidden": "The Painting layer is hidden. Show it first to paint.",
   },
 };

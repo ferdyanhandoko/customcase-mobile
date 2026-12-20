@@ -75,6 +75,8 @@ The app is a fully client-side Next.js 16 / React 19 / TypeScript studio:
   geometry in millimeters and scene conversion.
 - `src/lib/paint-engine.ts` — canvas paint pipeline, layer compositing, history,
   fill/picker, project serialization.
+- `src/lib/project.ts` — project v3 metadata validation and defaults;
+  `src/lib/draft.ts` — IndexedDB draft autosave with localStorage fallback.
 - `src/lib/editor-context.tsx` — shared editor state and actions.
 - `src/lib/i18n/` — English/Indonesian namespace dictionaries and the eight
   other locale dictionaries.
@@ -223,11 +225,17 @@ Then exercise the affected flows manually in the browser. At minimum check:
 
 - Painting tools, undo/redo, shape tools (drag-to-place, Shift constrain, Esc
   cancel), symmetry, and camera cutout masking.
-- Image/text layers: add, select, move/resize/rotate on the 3D case and 2D print
-  area; gizmo must not appear in exported 3D render PNGs.
+- Image/text layers: add, select, edit text content/font/size/weight/color/
+  alignment and layer opacity/flip, move/resize/rotate on the 3D case and 2D
+  print area, drag-reorder layers (mouse + touch); gizmo must not appear in
+  exported 3D render PNGs.
+- Hiding the Painting layer blocks painting and shows a toast; showing it allows
+  painting again.
 - Phone model and case material changes.
 - Design PNG and 3D render PNG exports.
-- Project JSON save/load, including invalid/missing file handling.
+- Project JSON save/load (v3 metadata + legacy v1/v2), draft autosave/restore
+  and beforeunload warning, including invalid/missing file handling.
+- Replay tutorial from Settings and contextual tips after reset.
 - Language switching and `<html lang>`, with no raw translation keys shown.
 - Light and dark themes, mobile/tablet/desktop layouts, keyboard shortcuts, and
   overlay Escape handling.

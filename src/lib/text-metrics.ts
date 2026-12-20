@@ -61,5 +61,6 @@ export function layerBoxPx(layer: Layer, canvasWidth: number): { width: number; 
     return { width, height: width * aspect };
   }
   const metrics = measureTextLayer(layer);
-  return { width: metrics.width, height: metrics.height };
+  const maxWidth = Math.max(1, layer.width * canvasWidth);
+  return { width: Math.max(1, Math.min(metrics.width, maxWidth)), height: metrics.height };
 }

@@ -40,7 +40,7 @@ phone cases on a 3D model. Users can:
 - choose a phone model (11 real-device profiles across Apple, Samsung, Xiaomi,
   Redmi and Google) and a case material variant (5 variants);
 - export a flattened design PNG or a 3D viewport render PNG;
-- save/load projects as JSON (current file format `version: 2`, with backwards-compatible loading of legacy `version: 1`);
+- save/load projects as JSON (current file format `version: 3`, including casing metadata, with backwards-compatible loading of legacy `version: 1` and `version: 2`);
 - use the interface in 10 languages, with English as the default;
 - switch between light, dark, and system themes;
 - work across desktop, tablet, and mobile viewports.
@@ -152,11 +152,12 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── TransformGizmo.tsx# On-case image/text move, resize, rotate handles
     │   ├── PrintAreaEditor.tsx # 2D print-area editor and layer transform preview
     │   ├── PaintToolbar.tsx  # Painting tools, symmetry, shape mode, brush settings
-    │   ├── LayerPanel.tsx    # Layer list, rename/reorder/visibility/lock/delete
+    │   ├── LayerPanel.tsx    # Layer list, properties, rename/reorder/visibility/lock/delete
     │   ├── ColorPanel.tsx    # HSV picker, HEX/RGB inputs, quick palette, color bank
     │   ├── VariantPicker.tsx # Phone model and case variant selection
     │   ├── StickerPanel.tsx  # Built-in SVG stickers added as image layers
-    │   ├── ProjectPanel.tsx  # Project JSON save/load and clear-all
+    │   ├── ProjectPanel.tsx  # Project JSON save/load (v3 + legacy) and clear-all
+    │   ├── DraftAutosave.tsx # Draft autosave/restore + beforeunload guard
     │   ├── ViewControls.tsx  # Grid/guides/zoom/camera reset controls
     │   ├── SettingsPanel.tsx # Theme, quality, motion, viewport, data, about
     │   ├── HelpOverlay.tsx   # Shortcut and gesture help modal
@@ -168,6 +169,8 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── types.ts          # Shared domain types (Locale, Layer, PhoneModel, ...)
         ├── constants.ts      # SCENE_PER_MM, CANVAS, VIEW, BRUSH, toScene()
         ├── editor-context.tsx# EditorProvider + useEditor(): editor state and actions
+        ├── project.ts       # Project v3 format, casing metadata validation, defaults
+        ├── draft.ts         # IndexedDB draft storage with localStorage fallback
         ├── paint-layer.ts   # PAINT_LAYER_ID + createPaintLayer() for the reorderable paint layer
         ├── paint-engine.ts   # Canvas paint pipeline, layers, history, fill, picker, export
         ├── view-state.ts     # Orbit camera state kept outside React
@@ -237,18 +240,18 @@ try/catch-protected, and never interpolate user input into it.
 
 ### 5.2 State Boundaries
 
-| State                                                                                                                                                                  | Owner                                           | Notes                                                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current variant, phone model, case/brush color, active tool, symmetry, brush size/opacity, layers, selection, rotation lock, grid/guides, zoom, undo/redo availability | `EditorProvider` (`src/lib/editor-context.tsx`) | Consumed via `useEditor()`. Treat the exported context shape as a contract; update all consumers if you change it.                             |
-| Raster paint, flattened composite, active stroke, layer rendering, history stack                                                                                       | `PaintEngine` (`src/lib/paint-engine.ts`)       | Lives outside React; notifies React through callbacks (`setCallbacks`) and render listeners.                                                   |
-| Orbit camera (`theta`, `phi`, `radius`, targets)                                                                                                                       | `ViewState` (`src/lib/view-state.ts`)           | Kept outside React because it updates up to 60 times per second; subscribe via its listener APIs.                                              |
-| Shape mode (`stroke`/`fill`)                                                                                                                                           | `src/lib/shape-mode.ts` external store          | Shared between `PaintToolbar` and `PainterOverlay` without widening `EditorContext`. Use `getShapeMode`, `setShapeMode`, `subscribeShapeMode`. |
-| Theme mode                                                                                                                                                             | `ThemeProvider` (`ccs.theme`)                   | Applies `.light` or `.dark` class to `<html>` and updates `color-scheme`.                                                                      |
-| Locale                                                                                                                                                                 | `I18nProvider` (`ccs.locale`)                   | Updates `<html lang>` via `htmlLangFor()`.                                                                                                     |
-| App settings                                                                                                                                                           | `SettingsProvider` (`ccs.settings`)             | Manually validates stored JSON field by field before use.                                                                                      |
-| Custom color bank                                                                                                                                                      | `ColorPanel` (`ccs.colorBank`)                  | Persisted color list; parse defensively and fall back to defaults.                                                                             |
-| Toasts                                                                                                                                                                 | `ToastProvider`                                 | Ephemeral, no persistence.                                                                                                                     |
-| Tutorial tips                                                                                                                                                          | `TutorialProvider` (`ccs.tutorial`)             | Seen-tip flags persisted in localStorage; contextual tips show at most once.                                                                   |
+| State                                                                                                                                                                                       | Owner                                           | Notes                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current variant, phone model, case/brush color, active tool, symmetry, brush size/opacity, layers, selection, rotation lock, grid/guides, zoom, undo/redo availability, unsaved-change flag | `EditorProvider` (`src/lib/editor-context.tsx`) | Consumed via `useEditor()`. Treat the exported context shape as a contract; update all consumers if you change it.                             |
+| Raster paint, flattened composite, active stroke, layer rendering, history stack                                                                                                            | `PaintEngine` (`src/lib/paint-engine.ts`)       | Lives outside React; notifies React through callbacks (`setCallbacks`) and render listeners.                                                   |
+| Orbit camera (`theta`, `phi`, `radius`, targets)                                                                                                                                            | `ViewState` (`src/lib/view-state.ts`)           | Kept outside React because it updates up to 60 times per second; subscribe via its listener APIs.                                              |
+| Shape mode (`stroke`/`fill`)                                                                                                                                                                | `src/lib/shape-mode.ts` external store          | Shared between `PaintToolbar` and `PainterOverlay` without widening `EditorContext`. Use `getShapeMode`, `setShapeMode`, `subscribeShapeMode`. |
+| Theme mode                                                                                                                                                                                  | `ThemeProvider` (`ccs.theme`)                   | Applies `.light` or `.dark` class to `<html>` and updates `color-scheme`.                                                                      |
+| Locale                                                                                                                                                                                      | `I18nProvider` (`ccs.locale`)                   | Updates `<html lang>` via `htmlLangFor()`.                                                                                                     |
+| App settings                                                                                                                                                                                | `SettingsProvider` (`ccs.settings`)             | Manually validates stored JSON field by field before use.                                                                                      |
+| Custom color bank                                                                                                                                                                           | `ColorPanel` (`ccs.colorBank`)                  | Persisted color list; parse defensively and fall back to defaults.                                                                             |
+| Toasts                                                                                                                                                                                      | `ToastProvider`                                 | Ephemeral, no persistence.                                                                                                                     |
+| Tutorial tips                                                                                                                                                                               | `TutorialProvider` (`ccs.tutorial`)             | Seen-tip flags persisted in localStorage; contextual tips show at most once.                                                                   |
 
 Rules:
 
@@ -291,18 +294,27 @@ Key behaviors to preserve:
   cutout (`setExclusionRect`, `setPanelMask`, `setPanelSize`). If you change
   case geometry or camera cutouts, verify that paint cannot leak into cutouts
   and that the 3D panel mask still matches.
-- Undo/redo history stores `{ base snapshot, layers }` entries, capped by
-  `MAX_HISTORY` (24). Layer edits go through `syncLayers` while dragging and
+- Undo/redo history stores `{ base snapshot, layers, hasPaint }` entries, capped
+  by `MAX_HISTORY` (24). Layer edits go through `syncLayers` while dragging and
   `commitLayers` (or the editor context equivalent) at the end of a gesture so
-  history does not fill with intermediate frames.
+  history does not fill with intermediate frames. Visibility and lock toggles
+  must use `commitLayerChange` so they participate in undo history.
+- Painting tools (brush, eraser, fill, shapes) are blocked while the paint layer
+  is hidden: `PainterOverlay` shows the translated `tools.paintHidden` toast and
+  `PaintEngine.beginStroke` / `fill` refuse to modify the base as defense in
+  depth. `hasPaintContent()` tracks whether the raster base may contain marks
+  for draft autosave decisions.
 - `clearPaint`, `serializeProject`, `loadFromProject`, `exportDataUrl`,
   `getPreviewCanvas`, and `dispose` are the public lifecycle/export API.
-  Project data format is `{ version: 2, base: string, layers: Layer[] }`
+  Project data format is
+  `{ version: 3, base: string, layers: Layer[], meta: { phoneModelId, variant, caseColor } }`
   (ordered layers including the paint layer); loading must remain
-  backward-compatible with `version: 1` files (insert a paint layer at the
-  bottom). Validate structure and version before loading. If you change the
-  format, bump the version and keep backward-compatible loading or reject
-  cleanly.
+  backward-compatible with `version: 1` (insert a paint layer at the bottom)
+  and `version: 2` (no casing metadata; leave current casing unchanged).
+  `src/lib/project.ts` validates metadata field by field against
+  `PHONE_MODELS`, `CASE_VARIANTS`, and `isHexColor`. Validate structure and
+  version before loading. If you change the format, bump the version and keep
+  backward-compatible loading or reject cleanly.
 - Texture color space and filtering are configured in the constructor
   (`SRGBColorSpace`, mipmaps, linear mag filter). Do not change casually; it
   affects color fidelity between 2D and 3D.
@@ -362,12 +374,24 @@ When adding a case variant:
   all raster strokes and must always exist in the layer stack.
 - Layer order runs bottom (`index 0`) to top (`length - 1`) and controls
   compositing for **all** layers, including paint. `LayerPanel` renders the list
-  top-first and exposes move up/down for every layer. Paint layer is reorderable
-  and visibility-toggleable, but is not selectable for transform,
+  top-first and exposes move up/down plus a pointer drag handle (`moveLayerTo`)
+  for every layer. Row action controls are hover-revealed on desktop, shown for
+  the active row, and always visible on coarse-pointer/touch devices via the
+  `.layer-actions` media rule. Paint layer is reorderable and
+  visibility-toggleable, but is not selectable for transform,
   rename/duplicate/delete, or lock. New image/text layers append above paint by
   default (preserving the historical look); moving paint above an image makes
   strokes paint over it. Keep paint-layer operations guarded by
   `layer.kind === "paint"`.
+- Selecting a non-paint layer opens the inline **Layer properties** editor in
+  `LayerPanel`: text content (live edit committed on blur, auto-generated layer
+  name follows content), font family, weight, font size, text color, alignment
+  for text layers; opacity and horizontal flip for both text and image layers.
+  Live changes use `updateLayer`; slider/commit gestures use `commitLayerChange`
+  so one history step is recorded per gesture.
+- Text rendering uses `measureTextLayer` for both `PaintEngine.drawLayer` and
+  `layerBoxPx` (capped by `layer.width * CANVAS.width`) so alignment, gizmo
+  bounds, and the 2D selection box stay consistent.
 - `TransformGizmo` renders handles for moving, resizing (aspect-locked), and
   rotating the selected non-paint layer directly on the 3D case.
   `PainterOverlay` converts pointer events on the panel surface into painting,
@@ -391,14 +415,25 @@ When adding a case variant:
 
 ### 5.6 Persistence, Projects, and Exports
 
-| Key / format                | Location                                | Notes                                                                                                 |
-| --------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                                                     |
-| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                                                          |
-| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                                                  |
-| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                                              |
-| Project JSON (`version: 2`) | `ProjectPanel` / `PaintEngine`          | `{ version: 2, base, layers }`; legacy `version: 1` is loaded with paint layer inserted at the bottom |
-| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load                            |
+| Key / format                | Location                                | Notes                                                                                                                                                                                                                                                                 |
+| --------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                                                                                                                                                                                                                     |
+| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                                                                                                                                                                                                                          |
+| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                                                                                                                                                                                                                  |
+| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                                                                                                                                                                                                              |
+| Project JSON (`version: 3`) | `ProjectPanel` / `PaintEngine`          | `{ version: 3, base, layers, meta: { phoneModelId, variant, caseColor } }`; legacy `version: 1` inserts paint layer at the bottom and `version: 2` loads layers without casing metadata                                                                               |
+| Draft autosave              | `DraftAutosave` / `src/lib/draft.ts`    | IndexedDB database `custom-case-studio`, store `drafts`, key `current` (`{ savedAt, project }`); falls back to `localStorage` key `ccs.draft`. Debounced 700 ms while editing, restored on startup if the engine is untouched, and cleared for an empty default draft |
+| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load                                                                                                                                                                                            |
+
+- `DraftAutosave` installs a `beforeunload` warning whenever
+  `hasUnsavedChanges` is true (set by layer/paint/casing edits; cleared by
+  `markProjectSaved()` after Save Project or successful load). Draft restore
+  runs after `EditorProvider` registers engine callbacks and skips if the user
+  already made engine edits; it validates draft version/base/layers through
+  `PaintEngine.loadFromProject` and applies `meta` via `sanitizeProjectMeta`.
+- Settings → Data exposes **Replay tutorial**, which calls `resetTutorial()`
+  (clears `ccs.tutorial` and seen flags in memory) and immediately shows the
+  `workspace` tip again.
 
 Exports:
 
@@ -545,6 +580,9 @@ treat the namespaces as organizational boundaries, not as forbidden files.
   trigger waits in a small queue.
 - All tutorial text lives in `dict-tutorial.ts` (en/id) and the eight locale
   files with `tutorial.*` keys; keep every tip translated in all 10 locales.
+- Settings → Data provides **Replay tutorial** (`resetTutorial()`); it clears
+  all seen flags and immediately re-activates the `workspace` tip without
+  reloading the page.
 - When adding a new contextual tip: add it to `TUTORIAL_TIPS` with
   `titleKey`/`bodyKey`/`targets`, add a stable `data-tour` attribute to the
   highlighted element, trigger it from the relevant discovery event, and add
@@ -702,9 +740,17 @@ Run the app (`npm run dev`) and verify affected flows:
       opacity, brush size, and cursor behavior work.
 - [ ] Shape tools: drag-to-place only, live mm readout, Shift constrain, Esc
       cancel, no history entry on bare click; shapes stay out of camera cutout.
-- [ ] Image/text layers: add, select, move/resize/rotate on 3D case and 2D print
-      area, rename, reorder, duplicate, visibility, lock, delete; undo/redo
-      works and gizmo is absent from 3D render PNG.
+- [ ] Image/text layers: add, select, edit text content/font/size/weight/color/
+      alignment and layer opacity/flip, move/resize/rotate on 3D case and 2D
+      print area, drag-reorder layers (mouse + touch), rename, duplicate,
+      visibility/lock undo, delete; undo/redo works and gizmo is absent from 3D
+      render PNG.
+- [ ] Hiding the Painting layer blocks brush/eraser/fill/shape with a translated
+      toast and does not modify the paint base; showing it restores painting.
+- [ ] Draft autosave/restore across reload, beforeunload warning while dirty,
+      Save Project clears warning, malformed draft handled gracefully.
+- [ ] Settings → Replay tutorial closes the modal and replays the workspace tip,
+      and contextual tips can appear again.
 - [ ] Undo/redo shortcuts and buttons stay in sync; history cap respected.
 - [ ] Phone model and case variant changes update geometry, camera cutouts,
       paint masks, and 2D preview correctly.

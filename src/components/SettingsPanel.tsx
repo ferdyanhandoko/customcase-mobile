@@ -7,8 +7,9 @@ import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
+import { useTutorial } from "@/lib/tutorial";
 import type { Locale, QualityLevel, ThemeMode } from "@/lib/types";
-import { RotateCcwIcon, TrashIcon } from "./icons";
+import { HelpIcon, RotateCcwIcon, TrashIcon } from "./icons";
 import { Modal, Toggle } from "./ui";
 
 const APP_VERSION: string = packageJson.version;
@@ -51,6 +52,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   } = useSettings();
   const { clearPaint } = useEditor();
   const { showToast } = useToast();
+  const { resetTutorial } = useTutorial();
 
   const [confirmingClear, setConfirmingClear] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,6 +87,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
   function handleResetSettings() {
     resetSettings();
     showToast(t("shell.settings.resetDone"), "success");
+  }
+
+  function handleReplayTutorial() {
+    resetTutorial();
+    handleClose();
   }
 
   const THEMES: ThemeMode[] = ["light", "dark", "system"];
@@ -173,7 +180,7 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
         {/* Data */}
         <SettingsSection title={t("shell.settings.section.data")}>
-          <div className="flex flex-col gap-2 py-1.5 sm:flex-row sm:justify-end">
+          <div className="flex flex-col gap-2 py-1.5 sm:flex-row sm:flex-wrap sm:justify-end">
             <button
               type="button"
               onClick={handleClearDesign}
@@ -184,6 +191,10 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
               {confirmingClear
                 ? t("shell.settings.clearDesignConfirm")
                 : t("shell.settings.clearDesign")}
+            </button>
+            <button type="button" onClick={handleReplayTutorial} className="btn-soft">
+              <HelpIcon className="h-4 w-4" />
+              {t("shell.settings.replayTutorial")}
             </button>
             <button type="button" onClick={handleResetSettings} className="btn-soft">
               <RotateCcwIcon className="h-4 w-4" />

@@ -13,6 +13,7 @@ import {
 import { BRUSH, VIEW } from "./constants";
 import { BRUSH_COLORS, CASE_COLORS, getVariant } from "./case-variants";
 import { getPhoneModel } from "./phone-models";
+import { DEFAULT_PROJECT_META } from "./project";
 import type {
   CaseVariant,
   CaseVariantId,
@@ -81,6 +82,10 @@ type EditorContextValue = {
   undo: () => void;
   redo: () => void;
 
+  /** True when the current design differs from the last saved/loaded project. */
+  hasUnsavedChanges: boolean;
+  markProjectSaved: () => void;
+
   addImageLayer: (src: string, aspect: number, name?: string) => string;
   addTextLayer: (text?: string) => string;
   updateLayer: (id: string, patch: Partial<Layer>) => void;
@@ -89,6 +94,7 @@ type EditorContextValue = {
   duplicateLayer: (id: string) => void;
   selectLayer: (id: string | null) => void;
   moveLayer: (id: string, direction: "up" | "down") => void;
+  moveLayerTo: (id: string, toIndex: number) => void;
   bringToFront: (id: string) => void;
 
   clearPaint: () => void;
@@ -108,7 +114,7 @@ function nextId(kind: LayerKind) {
   return `${kind}-${Date.now().toString(36)}-${counter}`;
 }
 
-const INITIAL_CASE_COLOR = "#15151c";
+const INITIAL_CASE_COLOR = DEFAULT_PROJECT_META.caseColor;
 
 type Props = {
   engine: PaintEngine;
@@ -117,9 +123,9 @@ type Props = {
 };
 
 export function EditorProvider({ engine, viewState, children }: Props) {
-  const [variant, setVariant] = useState<CaseVariantId>("slim");
-  const [caseColor, setCaseColor] = useState(INITIAL_CASE_COLOR);
-  const [phoneModelId, setPhoneModelId] = useState<string>("iphone-15-pro");
+  const [variant, setVariantState] = useState<CaseVariantId>(DEFAULT_PROJECT_META.variant);
+  const [caseColor, setCaseColorState] = useState(INITIAL_CASE_COLOR);
+  const [phoneModelId, setPhoneModelIdState] = useState<string>(DEFAULT_PROJECT_META.phoneModelId);
   const [layers, setLayers] = useState<Layer[]>(() => [createPaintLayer()]);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
 
@@ -137,6 +143,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
 
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const snapshotFnRef = useRef<(() => string | null) | null>(null);
 
@@ -153,8 +160,10 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       onHistory: () => {
         setCanUndo(engine.canUndo());
         setCanRedo(engine.canRedo());
+        setHasUnsavedChanges(true);
       },
       onLayers: (nextLayers) => {
+        layersRef.current = nextLayers;
         setLayers(nextLayers);
         setSelectedLayerId((current) =>
           nextLayers.some((layer) => layer.id === current) ? current : null,
@@ -218,20 +227,41 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const toggleGrid = useCallback(() => setShowGrid((prev) => !prev), []);
   const toggleGuides = useCallback(() => setShowGuides((prev) => !prev), []);
 
+  const setVariant = useCallback((id: CaseVariantId) => {
+    setVariantState(id);
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const setCaseColor = useCallback((value: string) => {
+    setCaseColorState(value);
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const setPhoneModelId = useCallback((id: string) => {
+    setPhoneModelIdState(id);
+    setHasUnsavedChanges(true);
+  }, []);
+
+  const markProjectSaved = useCallback(() => setHasUnsavedChanges(false), []);
+
   /* --------------------------- layer actions ---------------------------- */
 
   const applyLiveLayers = useCallback(
     (nextLayers: Layer[]) => {
+      layersRef.current = nextLayers;
       setLayers(nextLayers);
       engine.syncLayers(nextLayers);
+      setHasUnsavedChanges(true);
     },
     [engine],
   );
 
   const applyCommittedLayers = useCallback(
     (nextLayers: Layer[]) => {
+      layersRef.current = nextLayers;
       setLayers(nextLayers);
       engine.commitLayers(nextLayers);
+      setHasUnsavedChanges(true);
     },
     [engine],
   );
@@ -359,6 +389,21 @@ export function EditorProvider({ engine, viewState, children }: Props) {
     [applyCommittedLayers],
   );
 
+  const moveLayerTo = useCallback(
+    (id: string, toIndex: number) => {
+      const prev = layersRef.current;
+      const from = prev.findIndex((layer) => layer.id === id);
+      if (from === -1) return;
+      const target = Math.max(0, Math.min(prev.length - 1, toIndex));
+      if (target === from) return;
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(target, 0, item);
+      applyCommittedLayers(next);
+    },
+    [applyCommittedLayers],
+  );
+
   const bringToFront = useCallback(
     (id: string) => {
       const prev = layersRef.current;
@@ -456,6 +501,8 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       canRedo,
       undo,
       redo,
+      hasUnsavedChanges,
+      markProjectSaved,
       addImageLayer,
       addTextLayer,
       updateLayer,
@@ -464,6 +511,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       duplicateLayer,
       selectLayer,
       moveLayer,
+      moveLayerTo,
       bringToFront,
       clearPaint,
       exportImage,
@@ -491,6 +539,11 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       zoom,
       canUndo,
       canRedo,
+      hasUnsavedChanges,
+      markProjectSaved,
+      setVariant,
+      setCaseColor,
+      setPhoneModelId,
       setBrushColorValue,
       setBrushSize,
       setBrushOpacity,
@@ -509,6 +562,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       duplicateLayer,
       selectLayer,
       moveLayer,
+      moveLayerTo,
       bringToFront,
       clearPaint,
       exportImage,

@@ -8,6 +8,7 @@ import { EditorProvider, useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { AppProviders } from "./providers";
+import { DraftAutosave } from "./DraftAutosave";
 import { HelpOverlay } from "./HelpOverlay";
 import { MobileNav, type MobileTabId } from "./MobileNav";
 import { TutorialOverlay, TutorialTriggers } from "./TutorialOverlay";
@@ -398,6 +399,7 @@ function StudioShell() {
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <KeyboardShortcuts enabled={shortcutsEnabled} />
+      <DraftAutosave />
       <TutorialTriggers />
       <TutorialOverlay />
     </div>

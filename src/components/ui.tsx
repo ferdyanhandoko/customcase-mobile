@@ -51,6 +51,20 @@ export function Slider({
   onChange: (value: number) => void;
   onCommit?: () => void;
 }) {
+  const startValueRef = useRef(value);
+  const latestValueRef = useRef(value);
+
+  function commitIfChanged() {
+    if (latestValueRef.current === startValueRef.current) return;
+    startValueRef.current = latestValueRef.current;
+    onCommit?.();
+  }
+
+  function beginChange() {
+    startValueRef.current = value;
+    latestValueRef.current = value;
+  }
+
   return (
     <label className="block select-none">
       <div className="mb-1.5 flex items-baseline justify-between">
@@ -66,9 +80,15 @@ export function Slider({
         max={max}
         step={step}
         value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        onPointerUp={onCommit}
-        onKeyUp={onCommit}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          latestValueRef.current = next;
+          onChange(next);
+        }}
+        onPointerDown={beginChange}
+        onPointerUp={commitIfChanged}
+        onKeyDown={beginChange}
+        onKeyUp={commitIfChanged}
         className="range-accent"
       />
     </label>

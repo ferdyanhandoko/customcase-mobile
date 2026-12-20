@@ -298,6 +298,13 @@ input[type="range"].range-accent::-moz-range-thumb {
   }
 }
 
+/* Row action controls are hover-revealed on desktop, always visible on touch. */
+@media (hover: none), (pointer: coarse) {
+  .layer-actions {
+    opacity: 1 !important;
+  }
+}
+
 /* Hormati preferensi sistem untuk gerakan. */
 @media (prefers-reduced-motion: reduce) {
   *,
