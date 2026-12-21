@@ -55,6 +55,11 @@ const EMPTY_BANK: readonly string[] = [];
 let bankCache: readonly string[] | null = null;
 const bankListeners = new Set<() => void>();
 
+const MAX_CASE_RECENT = 12;
+const EMPTY_CASE_RECENT: readonly string[] = [];
+let caseRecentCache: readonly string[] = EMPTY_CASE_RECENT;
+const caseRecentListeners = new Set<() => void>();
+
 function getBankSnapshot(): readonly string[] {
   if (bankCache === null) bankCache = loadBank();
   return bankCache;
@@ -79,6 +84,28 @@ function persistBank(next: string[]): void {
     // Penyimpanan bisa diblokir; abaikan.
   }
   for (const listener of bankListeners) listener();
+}
+
+function getCaseRecentSnapshot(): readonly string[] {
+  return caseRecentCache;
+}
+
+function getCaseRecentServerSnapshot(): readonly string[] {
+  return EMPTY_CASE_RECENT;
+}
+
+function subscribeCaseRecent(listener: () => void): () => void {
+  caseRecentListeners.add(listener);
+  return () => {
+    caseRecentListeners.delete(listener);
+  };
+}
+
+/** Prepend a normalized case color to the session-wide recent list (max 12). */
+function pushCaseRecent(hex: string): void {
+  const norm = normalizeHex(hex);
+  caseRecentCache = [norm, ...caseRecentCache.filter((c) => c !== norm)].slice(0, MAX_CASE_RECENT);
+  for (const listener of caseRecentListeners) listener();
 }
 
 /**
@@ -122,7 +149,11 @@ export function ColorPanel() {
     hex: activeHex,
   });
   const bank = useSyncExternalStore(subscribeBank, getBankSnapshot, getBankServerSnapshot);
-  const [caseRecent, setCaseRecent] = useState<string[]>([]);
+  const caseRecent = useSyncExternalStore(
+    subscribeCaseRecent,
+    getCaseRecentSnapshot,
+    getCaseRecentServerSnapshot,
+  );
 
   // Warna efektif: pakai state HSV lokal bila cocok dengan warna aktif,
   // selain itu turunkan dari warna aktif (swatch / eyedropper / ganti target).
@@ -167,7 +198,7 @@ export function ColorPanel() {
       } else {
         setCaseColor(norm);
         if (recordRecent) {
-          setCaseRecent((prev) => [norm, ...prev.filter((c) => c !== norm)].slice(0, 12));
+          pushCaseRecent(norm);
         }
       }
     },
