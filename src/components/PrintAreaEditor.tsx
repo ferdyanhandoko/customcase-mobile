@@ -289,15 +289,13 @@ export function PrintAreaEditor() {
 
           {/* Kotak layer */}
           {layers.map((layer) => {
-            if (layer.kind === "paint") return null;
+            if (layer.kind === "paint" || !layer.visible) return null;
             const pixels = layerBoxPx(layer, CANVAS.width);
             const w = (pixels.width / CANVAS.width) * 100;
             const h = (pixels.height / CANVAS.height) * 100;
             const cx = layer.x * 100;
             const cy = layer.y * 100;
             const active = layer.id === selectedLayerId;
-
-            if (layer.kind === "text" && !layer.visible) return null;
 
             return (
               <div
@@ -309,7 +307,6 @@ export function PrintAreaEditor() {
                   width: `${w}%`,
                   height: `${h}%`,
                   transform: `translate(-50%, -50%) rotate(${layer.rotation}deg)`,
-                  opacity: layer.visible ? 1 : 0.25,
                 }}
               >
                 {/* Kotak seleksi (klik memilih; drag hanya bila tidak terkunci) */}
