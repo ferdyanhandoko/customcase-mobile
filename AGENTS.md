@@ -39,7 +39,7 @@ phone cases on a 3D model. Users can:
   print-area editor;
 - choose a phone model (11 real-device profiles across Apple, Samsung, Xiaomi,
   Redmi and Google) and a case material variant (5 variants);
-- export a flattened design PNG or a 3D viewport render PNG;
+- export a flattened design PNG (1×/2× scale, transparent or solid background, print-ready 300/600 DPI presets) or a high-resolution 3D viewport render PNG (1×/2×/4×, transparent or solid background);
 - save/load projects as JSON (current file format `version: 3`, including casing metadata, with backwards-compatible loading of legacy `version: 1` and `version: 2`);
 - use the interface in 10 languages, with English as the default;
 - switch between light, dark, and system themes;
@@ -158,6 +158,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── StickerPanel.tsx  # Built-in SVG stickers added as image layers
     │   ├── ProjectPanel.tsx  # Project JSON save/load (v3 + legacy) and clear-all
     │   ├── DraftAutosave.tsx # Draft autosave/restore + beforeunload guard
+    │   ├── ExportDialog.tsx  # Export options: design PNG presets + 3D render scale
     │   ├── ViewControls.tsx  # Grid/guides/zoom/camera reset controls
     │   ├── SettingsPanel.tsx # Theme, quality, motion, viewport, data, about
     │   ├── HelpOverlay.tsx   # Shortcut and gesture help modal
@@ -171,6 +172,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── editor-context.tsx# EditorProvider + useEditor(): editor state and actions
         ├── project.ts       # Project v3 format, casing metadata validation, defaults
         ├── draft.ts         # IndexedDB draft storage with localStorage fallback
+        ├── export.ts        # Export sizes, backgrounds, PNG pHYs DPI metadata helpers
         ├── paint-layer.ts   # PAINT_LAYER_ID + createPaintLayer() for the reorderable paint layer
         ├── paint-engine.ts   # Canvas paint pipeline, layers, history, fill, picker, export
         ├── view-state.ts     # Orbit camera state kept outside React
@@ -347,6 +349,12 @@ Key behaviors to preserve:
   export: the snapshot bridge renders the scene explicitly, hides the
   `editor-gizmo` object before `toDataURL()`, and restores it afterwards.
   Never export the transform gizmo into the 3D render PNG.
+- Snapshot resolution is controlled by `exportSnapshot({ scale })` (1×/2×/4×
+  relative to the CSS viewport size, capped at `MAX_EXPORT_DIMENSION` = 4096).
+  `SnapshotBridge` temporarily sets pixel ratio 1 and resizes the renderer,
+  renders/toDataURL, then restores the previous size/DPR and scene so the live
+  viewport is untouched. It also reports the CSS viewport size via
+  `setViewportSize` so `ExportDialog` can preview output dimensions.
 
 When adding or editing a phone model:
 
@@ -435,15 +443,26 @@ When adding a case variant:
   (clears `ccs.tutorial` and seen flags in memory) and immediately shows the
   `workspace` tip again.
 
-Exports:
+Exports (`ExportDialog` in `src/components/ExportDialog.tsx`; helpers in
+`src/lib/export.ts`):
 
-- **Design PNG**: flattened canvas output from the paint engine
-  (`exportImage` / `exportDataUrl`).
+- **Design PNG**: flattened canvas output (`PaintEngine.exportDataUrl`).
+  - Standard preset: 1× (800×1920) or 2× (1600×3840).
+  - Print-ready presets 300/600 DPI compute pixel dimensions from the active
+    case's physical `CaseSpec.panel` mm size (5:12 ratio) and embed a PNG
+    `pHYs` chunk via `embedPngDpi` so print software knows the physical size.
+  - Background can be transparent or a solid color. For solid backgrounds the
+    camera cutout mask is re-punched after compositing so the physical cutout
+    stays transparent; exported design files are named with model, variant,
+    dimensions, and DPI when applicable.
 - **3D Render PNG**: viewport snapshot captured from the WebGL canvas with the
-  gizmo hidden (`exportSnapshot` / `registerSnapshot`).
-
-Keep both export paths working when changing canvas composition, layer
-rendering, viewport setup, or gizmo visibility.
+  gizmo hidden (`exportSnapshot` / `registerSnapshot`), at 1×/2×/4× viewport
+  resolution, with optional solid background compositing
+  (`compositePngBackground`). Exported file name includes output dimensions.
+- `ExportDialog` preferences (preset, scale, background) persist while the app
+  is open. Print presets default to a solid white background when switched from
+  Transparent. Keep both export paths working when changing canvas composition,
+  layer rendering, viewport setup, or gizmo visibility.
 
 ### 5.7 Internationalization (i18n)
 
@@ -754,7 +773,10 @@ Run the app (`npm run dev`) and verify affected flows:
 - [ ] Undo/redo shortcuts and buttons stay in sync; history cap respected.
 - [ ] Phone model and case variant changes update geometry, camera cutouts,
       paint masks, and 2D preview correctly.
-- [ ] Exports: design PNG and 3D render PNG download with expected content.
+- [ ] Exports: design PNG (1×/2×, transparent/color background preserving camera
+      cutout, print-ready 300/600 DPI with correct dimensions + `pHYs` metadata)
+      and 3D render PNG (1×/2×/4× resolution, transparent/color background,
+      renderer restored, gizmo absent) download with expected content.
 - [ ] Project save/load round-trips a design; invalid JSON/version shows a
       translated error toast and does not corrupt state.
 - [ ] Language dropdown switches all visible strings and `<html lang>`; choice

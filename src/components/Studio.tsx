@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { AppProviders } from "./providers";
 import { DraftAutosave } from "./DraftAutosave";
+import { ExportDialog } from "./ExportDialog";
 import { HelpOverlay } from "./HelpOverlay";
 import { MobileNav, type MobileTabId } from "./MobileNav";
 import { TutorialOverlay, TutorialTriggers } from "./TutorialOverlay";
@@ -263,6 +264,7 @@ function StudioShell() {
   const [activeTab, setActiveTab] = useState<MobileTabId | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   // Esc menutup drawer tablet (drawer tidak memakai useDialogBehavior).
   useEffect(() => {
@@ -279,7 +281,12 @@ function StudioShell() {
 
   // Pintasan dimatikan saat ada overlay agar tidak mengubah state "di baliknya".
   const shortcutsEnabled =
-    !settingsOpen && !helpOpen && !leftDrawerOpen && !rightDrawerOpen && activeTab === null;
+    !settingsOpen &&
+    !helpOpen &&
+    !exportOpen &&
+    !leftDrawerOpen &&
+    !rightDrawerOpen &&
+    activeTab === null;
 
   const toggleLeftDrawer = () => {
     setRightDrawerOpen(false);
@@ -299,6 +306,7 @@ function StudioShell() {
         onToggleRightDrawer={toggleRightDrawer}
         onOpenHelp={() => setHelpOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
       />
 
       {/* Toolbar atas ala Photoshop: semua alat lukis & opsi kontekstual */}
@@ -397,6 +405,7 @@ function StudioShell() {
       {/* Modal global */}
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
 
       <KeyboardShortcuts enabled={shortcutsEnabled} />
       <DraftAutosave />

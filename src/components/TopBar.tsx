@@ -7,15 +7,11 @@ import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import { LANGUAGES } from "@/lib/i18n/languages";
 import { useTheme } from "@/lib/theme";
-import { useToast } from "@/lib/toast";
-import { useTutorial } from "@/lib/tutorial";
 import type { ThemeMode } from "@/lib/types";
 import {
-  CameraIcon,
   ChevronDownIcon,
   DownloadIcon,
   HelpIcon,
-  ImageIcon,
   LayersIcon,
   MenuIcon,
   MonitorIcon,
@@ -39,6 +35,7 @@ type TopBarProps = {
   onToggleRightDrawer: () => void;
   onOpenHelp: () => void;
   onOpenSettings: () => void;
+  onOpenExport: () => void;
 };
 
 /**
@@ -52,41 +49,16 @@ export function TopBar({
   onToggleRightDrawer,
   onOpenHelp,
   onOpenSettings,
+  onOpenExport,
 }: TopBarProps) {
   const { t, locale, setLocale } = useI18n();
   const { mode, setMode } = useTheme();
-  const { canUndo, canRedo, undo, redo, exportImage, exportSnapshot } = useEditor();
-  const { showToast } = useToast();
-  const { showTip } = useTutorial();
+  const { canUndo, canRedo, undo, redo } = useEditor();
 
-  const [exportOpen, setExportOpen] = useState(false);
-  const exportRef = useRef<HTMLDivElement | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement | null>(null);
 
   const currentLang = LANGUAGES.find((item) => item.code === locale) ?? LANGUAGES[0];
-
-  // Tampilkan tip ekspor sekali saat pengguna pertama kali membuka menu ekspor.
-  useEffect(() => {
-    if (exportOpen) showTip("export");
-  }, [exportOpen, showTip]);
-
-  // Tutup dropdown ekspor saat klik di luar atau menekan Esc.
-  useEffect(() => {
-    if (!exportOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!exportRef.current?.contains(event.target as Node)) setExportOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setExportOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [exportOpen]);
 
   // Tutup dropdown bahasa saat klik di luar atau menekan Esc.
   useEffect(() => {
@@ -107,26 +79,6 @@ export function TopBar({
 
   const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(mode) + 1) % THEME_CYCLE.length];
   const ThemeGlyph = mode === "system" ? MonitorIcon : mode === "light" ? SunIcon : MoonIcon;
-
-  function handleExportDesign() {
-    setExportOpen(false);
-    exportImage();
-    showToast(t("shell.export.saved"), "success");
-  }
-
-  function handleExportRender() {
-    setExportOpen(false);
-    const url = exportSnapshot();
-    if (!url) {
-      showToast(t("shell.export.renderUnavailable"), "error");
-      return;
-    }
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `case-render-${Date.now()}.png`;
-    link.click();
-    showToast(t("shell.export.saved"), "success");
-  }
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line px-3 sm:px-4">
@@ -257,50 +209,17 @@ export function TopBar({
           <SettingsIcon className="h-4 w-4" />
         </IconButton>
 
-        {/* Dropdown ekspor */}
-        <div ref={exportRef} data-tour="export-control" className="relative ml-0.5">
-          <button
-            type="button"
-            onClick={() => setExportOpen((open) => !open)}
-            aria-haspopup="menu"
-            aria-expanded={exportOpen}
-            className="btn-accent h-8 px-2.5 sm:px-3.5"
-          >
-            <DownloadIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("shell.export")}</span>
-          </button>
-          <AnimatePresence>
-            {exportOpen && (
-              <motion.div
-                role="menu"
-                className="panel-card absolute top-[calc(100%+8px)] right-0 z-50 w-52 overflow-hidden p-1"
-                initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                transition={{ duration: 0.14 }}
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleExportDesign}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-ink-soft transition hover:bg-accent-soft hover:text-ink"
-                >
-                  <ImageIcon className="h-4 w-4 shrink-0 text-accent" />
-                  {t("shell.export.design")}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleExportRender}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-ink-soft transition hover:bg-accent-soft hover:text-ink"
-                >
-                  <CameraIcon className="h-4 w-4 shrink-0 text-accent" />
-                  {t("shell.export.render")}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        {/* Export dialog */}
+        <button
+          type="button"
+          data-tour="export-control"
+          onClick={onOpenExport}
+          aria-haspopup="dialog"
+          className="btn-accent relative ml-0.5 h-8 px-2.5 sm:px-3.5"
+        >
+          <DownloadIcon className="h-4 w-4" />
+          <span className="hidden sm:inline">{t("shell.export")}</span>
+        </button>
       </div>
     </header>
   );

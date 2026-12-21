@@ -76,7 +76,8 @@ The app is a fully client-side Next.js 16 / React 19 / TypeScript studio:
 - `src/lib/paint-engine.ts` — canvas paint pipeline, layer compositing, history,
   fill/picker, project serialization.
 - `src/lib/project.ts` — project v3 metadata validation and defaults;
-  `src/lib/draft.ts` — IndexedDB draft autosave with localStorage fallback.
+  `src/lib/draft.ts` — IndexedDB draft autosave with localStorage fallback;
+  `src/lib/export.ts` — export sizing, background compositing, PNG DPI metadata.
 - `src/lib/editor-context.tsx` — shared editor state and actions.
 - `src/lib/i18n/` — English/Indonesian namespace dictionaries and the eight
   other locale dictionaries.
@@ -232,7 +233,9 @@ Then exercise the affected flows manually in the browser. At minimum check:
 - Hiding the Painting layer blocks painting and shows a toast; showing it allows
   painting again.
 - Phone model and case material changes.
-- Design PNG and 3D render PNG exports.
+- Design PNG (1×/2×, transparent/color background with camera cutout
+  preserved, print-ready 300/600 DPI with `pHYs` metadata) and 3D render PNG
+  (1×/2×/4× resolution, transparent/color background).
 - Project JSON save/load (v3 metadata + legacy v1/v2), draft autosave/restore
   and beforeunload warning, including invalid/missing file handling.
 - Replay tutorial from Settings and contextual tips after reset.

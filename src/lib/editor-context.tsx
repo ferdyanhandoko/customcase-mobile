@@ -27,6 +27,9 @@ import type { PaintEngine } from "./paint-engine";
 import { createPaintLayer } from "./paint-layer";
 import type { ViewState } from "./view-state";
 
+/** Options for off-screen 3D viewport snapshots (scale is relative to CSS size). */
+export type SnapshotOptions = { scale?: number };
+
 type EditorContextValue = {
   engine: PaintEngine;
   viewState: ViewState;
@@ -100,10 +103,13 @@ type EditorContextValue = {
   clearPaint: () => void;
   exportImage: () => void;
 
+  /** CSS size of the 3D viewport canvas; used to preview export resolutions. */
+  viewportSize: { width: number; height: number } | null;
+  setViewportSize: (size: { width: number; height: number } | null) => void;
   /** Daftarkan sumber snapshot 3D (dipanggil Viewport3D sekali siap). */
-  registerSnapshot: (fn: (() => string | null) | null) => void;
+  registerSnapshot: (fn: ((options?: SnapshotOptions) => string | null) | null) => void;
   /** Ambil PNG render viewport saat ini; null bila viewport belum siap. */
-  exportSnapshot: () => string | null;
+  exportSnapshot: (options?: SnapshotOptions) => string | null;
 };
 
 const EditorContext = createContext<EditorContextValue | null>(null);
@@ -145,7 +151,8 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const [canRedo, setCanRedo] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  const snapshotFnRef = useRef<(() => string | null) | null>(null);
+  const snapshotFnRef = useRef<((options?: SnapshotOptions) => string | null) | null>(null);
+  const [viewportSize, setViewportSize] = useState<{ width: number; height: number } | null>(null);
 
   const layersRef = useRef(layers);
 
@@ -449,11 +456,17 @@ export function EditorProvider({ engine, viewState, children }: Props) {
 
   /* ------------------------------ snapshot ------------------------------ */
 
-  const registerSnapshot = useCallback((fn: (() => string | null) | null) => {
-    snapshotFnRef.current = fn;
-  }, []);
+  const registerSnapshot = useCallback(
+    (fn: ((options?: SnapshotOptions) => string | null) | null) => {
+      snapshotFnRef.current = fn;
+    },
+    [],
+  );
 
-  const exportSnapshot = useCallback(() => snapshotFnRef.current?.() ?? null, []);
+  const exportSnapshot = useCallback(
+    (options?: SnapshotOptions) => snapshotFnRef.current?.(options) ?? null,
+    [],
+  );
 
   const selectedLayer = useMemo(
     () => layers.find((layer) => layer.id === selectedLayerId && layer.kind !== "paint") ?? null,
@@ -515,6 +528,8 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       bringToFront,
       clearPaint,
       exportImage,
+      viewportSize,
+      setViewportSize,
       registerSnapshot,
       exportSnapshot,
     }),
@@ -566,6 +581,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       bringToFront,
       clearPaint,
       exportImage,
+      viewportSize,
       registerSnapshot,
       exportSnapshot,
     ],

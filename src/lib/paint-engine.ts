@@ -24,6 +24,16 @@ export type StrokeOptions = {
   shape?: StrokeShape;
 };
 
+export type DesignExportOptions = {
+  /** Output scale relative to the 800×1920 artwork canvas (1 or 2). */
+  scale?: number;
+  /** Explicit output dimensions (used by print-ready presets). */
+  width?: number;
+  height?: number;
+  /** Solid background color; null/undefined keeps transparency. */
+  background?: string | null;
+};
+
 type HistoryEntry = {
   base: string;
   layers: Layer[];
@@ -947,13 +957,48 @@ export class PaintEngine {
     return true;
   }
 
-  exportDataUrl(): string {
+  exportDataUrl(options: DesignExportOptions = {}): string {
+    const scale = options.scale && options.scale > 0 ? options.scale : 1;
+    const width = Math.max(1, Math.round(options.width ?? this.width * scale));
+    const height = Math.max(1, Math.round(options.height ?? this.height * scale));
     const canvas = document.createElement("canvas");
-    canvas.width = this.width;
-    canvas.height = this.height;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    if (ctx) ctx.drawImage(this.output, 0, 0);
-    return canvas.toDataURL("image/png");
+    if (!ctx) return "";
+    if (options.background) {
+      ctx.fillStyle = options.background;
+      ctx.fillRect(0, 0, width, height);
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(this.output, 0, 0, width, height);
+
+    // A solid export background must not cover the physical camera cutout.
+    if (options.background && this.maskShapes.length > 0) {
+      const sx = width / this.panelWidth;
+      const sy = height / this.panelHeight;
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      for (const s of this.maskShapes) {
+        const cx = (s.x / this.panelWidth + 0.5) * width;
+        const cy = (0.5 - s.y / this.panelHeight) * height;
+        const w = s.width * sx;
+        const h = s.height * sy;
+        const r = Math.min(s.radius * sx, w / 2, h / 2);
+        roundedRectCanvasPath(ctx, cx - w / 2, cy - h / 2, w, h, r);
+      }
+      ctx.fill("nonzero");
+      ctx.restore();
+    }
+
+    try {
+      return canvas.toDataURL("image/png");
+    } catch {
+      return "";
+    }
   }
 
   /** Pratinjau kanvas datar (untuk panel editor cetak). */

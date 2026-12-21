@@ -12,6 +12,7 @@ import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { VIEW } from "@/lib/constants";
+import { MAX_EXPORT_DIMENSION } from "@/lib/export";
 import { toolCursor } from "@/lib/tool-cursors";
 import type { QualityLevel } from "@/lib/types";
 
@@ -35,28 +36,61 @@ const ENVIRONMENT = {
 } as const;
 
 /**
- * Mendaftarkan sumber snapshot 3D ke editor: gl.domElement menghasilkan
- * PNG utuh karena preserveDrawingBuffer aktif. Gizmo editing (handle layer)
- * disembunyikan sementara agar tidak ikut terekspor. Cleanup membatalkan
- * registrasi supaya exportSnapshot tidak memakai canvas yang sudah mati.
+ * Registers the 3D snapshot source with the editor. The drawing buffer is
+ * rendered at the requested scale relative to the CSS viewport size, then the
+ * previous renderer size/DPR is restored exactly. The editing gizmo is hidden
+ * only while capturing so it never appears in exported renders. Cleanup
+ * unregisters the callback so a dead canvas is never used.
  */
 function SnapshotBridge() {
-  const { gl, scene, camera } = useThree();
-  const { registerSnapshot } = useEditor();
+  const { gl, scene, camera, size } = useThree();
+  const { registerSnapshot, setViewportSize } = useEditor();
 
   useEffect(() => {
-    registerSnapshot(() => {
+    setViewportSize({
+      width: Math.max(1, Math.round(size.width)),
+      height: Math.max(1, Math.round(size.height)),
+    });
+  }, [setViewportSize, size.width, size.height]);
+
+  useEffect(() => () => setViewportSize(null), [setViewportSize]);
+
+  useEffect(() => {
+    registerSnapshot((options) => {
       const overlay = scene.getObjectByName("editor-gizmo");
       const wasVisible = overlay?.visible ?? false;
-      if (overlay) overlay.visible = false;
-      gl.render(scene, camera);
-      const url = gl.domElement.toDataURL("image/png");
-      if (overlay) overlay.visible = wasVisible;
-      gl.render(scene, camera);
+      const prevPixelRatio = gl.getPixelRatio();
+      const prevSize = gl.getSize(new THREE.Vector2());
+
+      const baseWidth = Math.max(1, Math.round(size.width));
+      const baseHeight = Math.max(1, Math.round(size.height));
+      let scale = Math.max(1, Math.min(4, options?.scale ?? 1));
+      const maxBase = Math.max(baseWidth, baseHeight);
+      if (maxBase * scale > MAX_EXPORT_DIMENSION) {
+        scale = Math.max(1, MAX_EXPORT_DIMENSION / maxBase);
+      }
+      const targetWidth = Math.max(1, Math.round(baseWidth * scale));
+      const targetHeight = Math.max(1, Math.round(baseHeight * scale));
+
+      let url: string | null = null;
+      try {
+        if (overlay) overlay.visible = false;
+        gl.setPixelRatio(1);
+        gl.setSize(targetWidth, targetHeight, false);
+        gl.render(scene, camera);
+        url = gl.domElement.toDataURL("image/png");
+      } catch {
+        url = null;
+      } finally {
+        if (overlay) overlay.visible = wasVisible;
+        gl.setPixelRatio(prevPixelRatio);
+        gl.setSize(prevSize.x, prevSize.y, false);
+        gl.render(scene, camera);
+      }
       return url;
     });
     return () => registerSnapshot(null);
-  }, [gl, scene, camera, registerSnapshot]);
+  }, [gl, scene, camera, registerSnapshot, size.width, size.height]);
 
   return null;
 }
