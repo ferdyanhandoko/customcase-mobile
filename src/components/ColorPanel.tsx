@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -50,6 +51,36 @@ function loadBank(): string[] {
   }
 }
 
+const EMPTY_BANK: readonly string[] = [];
+let bankCache: readonly string[] | null = null;
+const bankListeners = new Set<() => void>();
+
+function getBankSnapshot(): readonly string[] {
+  if (bankCache === null) bankCache = loadBank();
+  return bankCache;
+}
+
+function getBankServerSnapshot(): readonly string[] {
+  return EMPTY_BANK;
+}
+
+function subscribeBank(listener: () => void): () => void {
+  bankListeners.add(listener);
+  return () => {
+    bankListeners.delete(listener);
+  };
+}
+
+function persistBank(next: string[]): void {
+  bankCache = next;
+  try {
+    window.localStorage.setItem(BANK_KEY, JSON.stringify(next));
+  } catch {
+    // Penyimpanan bisa diblokir; abaikan.
+  }
+  for (const listener of bankListeners) listener();
+}
+
 /**
  * Panel warna ala Photoshop: pemilih warna HSV (kotak saturasi/kecerahan +
  * slider hue yang bisa diseret), input HEX & RGB, palet cepat, bank warna
@@ -90,7 +121,7 @@ export function ColorPanel() {
     target,
     hex: activeHex,
   });
-  const [bank, setBank] = useState<string[]>(loadBank);
+  const bank = useSyncExternalStore(subscribeBank, getBankSnapshot, getBankServerSnapshot);
   const [caseRecent, setCaseRecent] = useState<string[]>([]);
 
   // Warna efektif: pakai state HSV lokal bila cocok dengan warna aktif,
@@ -127,15 +158,6 @@ export function ColorPanel() {
   const hueRef = useRef<HTMLDivElement | null>(null);
   const svDragging = useRef(false);
   const hueDragging = useRef(false);
-
-  const persistBank = useCallback((next: string[]) => {
-    setBank(next);
-    try {
-      window.localStorage.setItem(BANK_KEY, JSON.stringify(next));
-    } catch {
-      // Penyimpanan bisa diblokir; abaikan.
-    }
-  }, []);
 
   const applyColor = useCallback(
     (hex: string, recordRecent: boolean) => {
