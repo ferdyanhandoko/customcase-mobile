@@ -207,6 +207,12 @@ export const ko: Record<TranslationKey, string> = {
 
   "scene.case": "케이스",
   "scene.case.model": "휴대폰 모델",
+  "scene.case.searchModels": "기기 모델 검색...",
+  "scene.case.clearSearch": "검색 지우기",
+  "scene.case.brandFilter": "브랜드로 필터",
+  "scene.case.allBrands": "모든 브랜드",
+  "scene.case.noModels": "일치하는 기기 모델이 없습니다.",
+  "scene.case.resetFilter": "필터 초기화",
   "scene.case.material": "케이스 소재",
   "scene.bodyColor": "바디 색상",
   "scene.custom": "사용자 지정 색상",

@@ -211,6 +211,12 @@ export const de: Record<TranslationKey, string> = {
 
   "scene.case": "Hülle",
   "scene.case.model": "Handymodell",
+  "scene.case.searchModels": "Handymodelle suchen...",
+  "scene.case.clearSearch": "Suche löschen",
+  "scene.case.brandFilter": "Nach Marke filtern",
+  "scene.case.allBrands": "Alle Marken",
+  "scene.case.noModels": "Keine passenden Handymodelle.",
+  "scene.case.resetFilter": "Filter zurücksetzen",
   "scene.case.material": "Hüllenmaterial",
   "scene.bodyColor": "Körperfarbe",
   "scene.custom": "Benutzerdefinierte Farbe",

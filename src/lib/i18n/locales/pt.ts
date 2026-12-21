@@ -211,6 +211,12 @@ export const pt: Record<TranslationKey, string> = {
 
   "scene.case": "Capinha",
   "scene.case.model": "Modelo de celular",
+  "scene.case.searchModels": "Pesquisar modelos de telefone...",
+  "scene.case.clearSearch": "Limpar pesquisa",
+  "scene.case.brandFilter": "Filtrar por marca",
+  "scene.case.allBrands": "Todas as marcas",
+  "scene.case.noModels": "Nenhum modelo de telefone correspondente.",
+  "scene.case.resetFilter": "Redefinir filtros",
   "scene.case.material": "Material da capinha",
   "scene.bodyColor": "Cor do corpo",
   "scene.custom": "Cor personalizada",

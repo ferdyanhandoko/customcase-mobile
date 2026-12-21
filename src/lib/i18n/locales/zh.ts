@@ -205,6 +205,12 @@ export const zh: Record<TranslationKey, string> = {
 
   "scene.case": "手机壳",
   "scene.case.model": "手机型号",
+  "scene.case.searchModels": "搜索手机型号...",
+  "scene.case.clearSearch": "清除搜索",
+  "scene.case.brandFilter": "按品牌筛选",
+  "scene.case.allBrands": "所有品牌",
+  "scene.case.noModels": "没有匹配的手机型号。",
+  "scene.case.resetFilter": "重置筛选",
   "scene.case.material": "手机壳材质",
   "scene.bodyColor": "机身颜色",
   "scene.custom": "自定义颜色",

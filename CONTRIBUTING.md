@@ -232,7 +232,7 @@ Then exercise the affected flows manually in the browser. At minimum check:
   exported 3D render PNGs.
 - Hiding the Painting layer blocks painting and shows a toast; showing it allows
   painting again.
-- Phone model and case material changes.
+- Phone model picker search/brand filter/grouping and case material changes.
 - Design PNG (1×/2×, transparent/color background with camera cutout
   preserved, print-ready 300/600 DPI with `pHYs` metadata) and 3D render PNG
   (1×/2×/4× resolution, transparent/color background).

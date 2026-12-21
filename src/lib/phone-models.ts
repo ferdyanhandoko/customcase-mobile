@@ -1,4 +1,11 @@
-import type { ButtonSpec, CamCutout, CameraSpec, CornerKind, PhoneModel } from "./types";
+import type {
+  ButtonSpec,
+  CamCutout,
+  CameraSpec,
+  CornerKind,
+  PhoneBrandId,
+  PhoneModel,
+} from "./types";
 import { buildPhoneOutline, cutoutLoops } from "./outline";
 
 /**
@@ -117,6 +124,7 @@ function iphoneProCamera(W: number, H: number): CameraSpec {
 
 const iphone15Pro: PhoneModel = {
   id: "iphone-15-pro",
+  brand: "apple",
   name: "iPhone 15 Pro",
   taglineKey: "scene.model.iphone-15-pro.tagline",
   descriptionKey: "scene.model.iphone-15-pro.description",
@@ -149,6 +157,7 @@ const H15PM = 159.86;
 
 const iphone15ProMax: PhoneModel = {
   id: "iphone-15-pro-max",
+  brand: "apple",
   name: "iPhone 15 Pro Max",
   taglineKey: "scene.model.iphone-15-pro-max.tagline",
   descriptionKey: "scene.model.iphone-15-pro-max.description",
@@ -184,6 +193,7 @@ const i15fl = tl(W15, H15, 27.32, 11.06);
 
 const iphone15: PhoneModel = {
   id: "iphone-15",
+  brand: "apple",
   name: "iPhone 15",
   taglineKey: "scene.model.iphone-15.tagline",
   descriptionKey: "scene.model.iphone-15.description",
@@ -257,6 +267,7 @@ const S24_SMALL_GLASS = 4.2;
 
 const galaxyS24Ultra: PhoneModel = {
   id: "galaxy-s24-ultra",
+  brand: "samsung",
   name: "Galaxy S24 Ultra",
   taglineKey: "scene.model.galaxy-s24-ultra.tagline",
   descriptionKey: "scene.model.galaxy-s24-ultra.description",
@@ -353,6 +364,7 @@ const PX_WINDOW_HEIGHT = 0.28;
 
 const pixel8Pro: PhoneModel = {
   id: "pixel-8-pro",
+  brand: "google",
   name: "Pixel 8 Pro",
   taglineKey: "scene.model.pixel-8-pro.tagline",
   descriptionKey: "scene.model.pixel-8-pro.description",
@@ -434,6 +446,7 @@ const FD_LENS_R = 5.4;
 
 const galaxyZFold5: PhoneModel = {
   id: "galaxy-z-fold5",
+  brand: "samsung",
   name: "Galaxy Z Fold5",
   taglineKey: "scene.model.galaxy-z-fold5.tagline",
   descriptionKey: "scene.model.galaxy-z-fold5.description",
@@ -510,6 +523,7 @@ const x14Flash = tl(WX14, HX14, X14_CENTER_LEFT + 9.2, X14_CENTER_TOP - 9.2);
 
 const xiaomi14: PhoneModel = {
   id: "xiaomi-14",
+  brand: "xiaomi",
   name: "Xiaomi 14",
   taglineKey: "scene.model.xiaomi-14.tagline",
   descriptionKey: "scene.model.xiaomi-14.description",
@@ -581,6 +595,7 @@ const x14uFlash = tl(WX14U, HX14U, WX14U / 2, X14U_CENTER_TOP - 22.0);
 
 const xiaomi14Ultra: PhoneModel = {
   id: "xiaomi-14-ultra",
+  brand: "xiaomi",
   name: "Xiaomi 14 Ultra",
   taglineKey: "scene.model.xiaomi-14-ultra.tagline",
   descriptionKey: "scene.model.xiaomi-14-ultra.description",
@@ -647,6 +662,7 @@ const rn13pFlash = tl(WRN13P, HRN13P, RN13P_CENTER_LEFT + 8.4, RN13P_CENTER_TOP 
 
 const redmiNote13Pro5G: PhoneModel = {
   id: "redmi-note-13-pro-5g",
+  brand: "redmi",
   name: "Redmi Note 13 Pro 5G",
   taglineKey: "scene.model.redmi-note-13-pro-5g.tagline",
   descriptionKey: "scene.model.redmi-note-13-pro-5g.description",
@@ -717,6 +733,7 @@ const s24SmallFlash = tl(WS24, HS24, 28.8, 17.2);
 
 const galaxyS24: PhoneModel = {
   id: "galaxy-s24",
+  brand: "samsung",
   name: "Galaxy S24",
   taglineKey: "scene.model.galaxy-s24.tagline",
   descriptionKey: "scene.model.galaxy-s24.description",
@@ -796,6 +813,7 @@ const a55Flash = tl(WA55, HA55, 31.0, 20.0);
 
 const galaxyA55: PhoneModel = {
   id: "galaxy-a55",
+  brand: "samsung",
   name: "Galaxy A55",
   taglineKey: "scene.model.galaxy-a55.tagline",
   descriptionKey: "scene.model.galaxy-a55.description",
@@ -880,6 +898,15 @@ export const PHONE_MODELS: PhoneModel[] = [
   finish(redmiNote13Pro5G),
   finish(galaxyS24),
   finish(galaxyA55),
+];
+
+/** Brand groups in display order for the phone model picker. */
+export const PHONE_BRANDS: { id: PhoneBrandId; name: string }[] = [
+  { id: "apple", name: "Apple" },
+  { id: "samsung", name: "Samsung" },
+  { id: "google", name: "Google" },
+  { id: "xiaomi", name: "Xiaomi" },
+  { id: "redmi", name: "Redmi" },
 ];
 
 export function getPhoneModel(id: string): PhoneModel {

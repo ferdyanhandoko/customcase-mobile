@@ -210,6 +210,12 @@ export const fr: Record<TranslationKey, string> = {
 
   "scene.case": "Coque",
   "scene.case.model": "Modèle de téléphone",
+  "scene.case.searchModels": "Rechercher des modèles de téléphone...",
+  "scene.case.clearSearch": "Effacer la recherche",
+  "scene.case.brandFilter": "Filtrer par marque",
+  "scene.case.allBrands": "Toutes les marques",
+  "scene.case.noModels": "Aucun modèle de téléphone correspondant.",
+  "scene.case.resetFilter": "Réinitialiser les filtres",
   "scene.case.material": "Matériau de la coque",
   "scene.bodyColor": "Couleur du corps",
   "scene.custom": "Couleur personnalisée",

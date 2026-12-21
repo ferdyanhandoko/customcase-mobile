@@ -21,6 +21,9 @@ export type LayerKind = "image" | "text" | "paint";
 
 export type CaseVariantId = "slim" | "armor" | "gloss" | "leather" | "holo";
 
+/** Brand groups used by the phone model picker. */
+export type PhoneBrandId = "apple" | "samsung" | "google" | "xiaomi" | "redmi";
+
 export type TextAlign = "left" | "center" | "right";
 
 export type Layer = {
@@ -180,6 +183,8 @@ export type ButtonSpec = {
 /** Model HP berdasarkan perangkat nyata (ukuran mm). */
 export type PhoneModel = {
   id: string;
+  /** Device brand group for filtering/grouping in the model picker. */
+  brand: PhoneBrandId;
   name: string;
   taglineKey: string;
   descriptionKey: string;

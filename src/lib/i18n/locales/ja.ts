@@ -209,6 +209,12 @@ export const ja: Record<TranslationKey, string> = {
 
   "scene.case": "ケース",
   "scene.case.model": "対応機種",
+  "scene.case.searchModels": "機種を検索...",
+  "scene.case.clearSearch": "検索をクリア",
+  "scene.case.brandFilter": "ブランドで絞り込み",
+  "scene.case.allBrands": "すべてのブランド",
+  "scene.case.noModels": "一致する機種がありません。",
+  "scene.case.resetFilter": "フィルターをリセット",
   "scene.case.material": "ケース素材",
   "scene.bodyColor": "本体カラー",
   "scene.custom": "カスタムカラー",

@@ -211,6 +211,12 @@ export const es: Record<TranslationKey, string> = {
 
   "scene.case": "Funda",
   "scene.case.model": "Modelo de teléfono",
+  "scene.case.searchModels": "Buscar modelos de teléfono...",
+  "scene.case.clearSearch": "Borrar búsqueda",
+  "scene.case.brandFilter": "Filtrar por marca",
+  "scene.case.allBrands": "Todas las marcas",
+  "scene.case.noModels": "No hay modelos de teléfono coincidentes.",
+  "scene.case.resetFilter": "Restablecer filtros",
   "scene.case.material": "Material de la funda",
   "scene.bodyColor": "Color del cuerpo",
   "scene.custom": "Color personalizado",

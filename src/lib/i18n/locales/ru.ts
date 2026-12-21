@@ -209,6 +209,12 @@ export const ru: Record<TranslationKey, string> = {
 
   "scene.case": "Чехол",
   "scene.case.model": "Модель телефона",
+  "scene.case.searchModels": "Поиск моделей телефонов...",
+  "scene.case.clearSearch": "Очистить поиск",
+  "scene.case.brandFilter": "Фильтр по бренду",
+  "scene.case.allBrands": "Все бренды",
+  "scene.case.noModels": "Подходящие модели телефонов не найдены.",
+  "scene.case.resetFilter": "Сбросить фильтры",
   "scene.case.material": "Материал чехла",
   "scene.bodyColor": "Цвет корпуса",
   "scene.custom": "Свой цвет",

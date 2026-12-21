@@ -154,7 +154,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── PaintToolbar.tsx  # Painting tools, symmetry, shape mode, brush settings
     │   ├── LayerPanel.tsx    # Layer list, properties, rename/reorder/visibility/lock/delete
     │   ├── ColorPanel.tsx    # HSV picker, HEX/RGB inputs, quick palette, color bank
-    │   ├── VariantPicker.tsx # Phone model and case variant selection
+    │   ├── VariantPicker.tsx # Phone model picker (search/brand filter) + case variant selection
     │   ├── StickerPanel.tsx  # Built-in SVG stickers added as image layers
     │   ├── ProjectPanel.tsx  # Project JSON save/load (v3 + legacy) and clear-all
     │   ├── DraftAutosave.tsx # Draft autosave/restore + beforeunload guard
@@ -329,11 +329,15 @@ Key behaviors to preserve:
 - `src/lib/phone-models.ts` holds 11 device profiles:
   `iphone-15-pro`, `iphone-15-pro-max`, `iphone-15`, `galaxy-s24-ultra`,
   `pixel-8-pro`, `galaxy-z-fold5`, `xiaomi-14`, `xiaomi-14-ultra`,
-  `redmi-note-13-pro-5g`, `galaxy-s24`, `galaxy-a55`. Each includes body
+  `redmi-note-13-pro-5g`, `galaxy-s24`, `galaxy-a55`. Each includes a `brand`
+  (`PhoneBrandId`: apple/samsung/google/xiaomi/redmi), body
   dimensions, corner
   type (`radius` or `profile` points), camera spec/cutouts, buttons, port,
   speakers, front glass info, colors, and a silhouette generated from the
-  outline. `getPhoneModel()` falls back to the first model.
+  outline. `getPhoneModel()` falls back to the first model. `PHONE_BRANDS`
+  defines brand display order for `VariantPicker`, which groups models by
+  brand and filters by search query (name, brand, tagline, description) and
+  brand chips with per-brand counts.
 - `src/lib/case-spec.ts` (`computeCaseSpec`) combines a `PhoneModel` and a
   `CaseVariant` (wall, back, lip, lip overhang, edge radius, bezel, bumpers,
   material properties, texture, tint, accent) into a `CaseSpec`.
@@ -360,7 +364,10 @@ When adding or editing a phone model:
 
 1. Use millimeter units; document the public dimensional reference in a
    comment near the model definition and add/update the table in every
-   README file.
+   README file. Set the required `brand` field (`PhoneBrandId` in
+   `src/lib/types.ts`); add a new brand to `PhoneBrandId` and `PHONE_BRANDS`
+   in display order if needed. Search/brand counts update automatically from
+   `PHONE_MODELS`.
 2. Keep device names for compatibility only. Do not use manufacturer logos,
    marketing renders, or copyrighted imagery (see Section 10).
 3. Verify camera cutout masks, silhouette, buttons, port/speaker openings,
@@ -772,7 +779,9 @@ Run the app (`npm run dev`) and verify affected flows:
       and contextual tips can appear again.
 - [ ] Undo/redo shortcuts and buttons stay in sync; history cap respected.
 - [ ] Phone model and case variant changes update geometry, camera cutouts,
-      paint masks, and 2D preview correctly.
+      paint masks, and 2D preview correctly. Model picker search, brand
+      filters/counts, grouped sections, empty state/reset, and selection under a
+      filter work on desktop and mobile.
 - [ ] Exports: design PNG (1×/2×, transparent/color background preserving camera
       cutout, print-ready 300/600 DPI with correct dimensions + `pHYs` metadata)
       and 3D render PNG (1×/2×/4× resolution, transparent/color background,
