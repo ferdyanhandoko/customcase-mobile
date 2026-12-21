@@ -162,6 +162,7 @@ export const ko: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "레이어 위로 이동",
   "panels.layers.moveDown": "레이어 아래로 이동",
   "panels.layers.duplicate": "레이어 복제",
+  "panels.layers.duplicateSuffix": "복사본",
   "panels.layers.delete": "레이어 삭제",
   "panels.layers.show": "레이어 표시",
   "panels.layers.hide": "레이어 숨기기",

@@ -163,6 +163,7 @@ export const ru: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "Переместить слой вверх",
   "panels.layers.moveDown": "Переместить слой вниз",
   "panels.layers.duplicate": "Дублировать слой",
+  "panels.layers.duplicateSuffix": "копия",
   "panels.layers.delete": "Удалить слой",
   "panels.layers.show": "Показать слой",
   "panels.layers.hide": "Скрыть слой",

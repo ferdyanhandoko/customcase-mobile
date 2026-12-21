@@ -160,6 +160,7 @@ export const zh: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "上移图层",
   "panels.layers.moveDown": "下移图层",
   "panels.layers.duplicate": "复制图层",
+  "panels.layers.duplicateSuffix": "副本",
   "panels.layers.delete": "删除图层",
   "panels.layers.show": "显示图层",
   "panels.layers.hide": "隐藏图层",

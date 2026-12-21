@@ -165,6 +165,7 @@ export const de: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "Ebene nach oben",
   "panels.layers.moveDown": "Ebene nach unten",
   "panels.layers.duplicate": "Ebene duplizieren",
+  "panels.layers.duplicateSuffix": "Kopie",
   "panels.layers.delete": "Ebene löschen",
   "panels.layers.show": "Ebene anzeigen",
   "panels.layers.hide": "Ebene ausblenden",

@@ -164,6 +164,7 @@ export const fr: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "Monter le calque",
   "panels.layers.moveDown": "Descendre le calque",
   "panels.layers.duplicate": "Dupliquer le calque",
+  "panels.layers.duplicateSuffix": "copie",
   "panels.layers.delete": "Supprimer le calque",
   "panels.layers.show": "Afficher le calque",
   "panels.layers.hide": "Masquer le calque",

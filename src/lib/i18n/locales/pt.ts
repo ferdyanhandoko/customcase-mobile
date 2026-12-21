@@ -165,6 +165,7 @@ export const pt: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "Mover camada para cima",
   "panels.layers.moveDown": "Mover camada para baixo",
   "panels.layers.duplicate": "Duplicar camada",
+  "panels.layers.duplicateSuffix": "cópia",
   "panels.layers.delete": "Excluir camada",
   "panels.layers.show": "Mostrar camada",
   "panels.layers.hide": "Ocultar camada",

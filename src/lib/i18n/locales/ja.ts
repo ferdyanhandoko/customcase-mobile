@@ -164,6 +164,7 @@ export const ja: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "レイヤーを上へ",
   "panels.layers.moveDown": "レイヤーを下へ",
   "panels.layers.duplicate": "レイヤーを複製",
+  "panels.layers.duplicateSuffix": "コピー",
   "panels.layers.delete": "レイヤーを削除",
   "panels.layers.show": "レイヤーを表示",
   "panels.layers.hide": "レイヤーを非表示",

@@ -165,6 +165,7 @@ export const es: Record<TranslationKey, string> = {
   "panels.layers.moveUp": "Subir capa",
   "panels.layers.moveDown": "Bajar capa",
   "panels.layers.duplicate": "Duplicar capa",
+  "panels.layers.duplicateSuffix": "copia",
   "panels.layers.delete": "Eliminar capa",
   "panels.layers.show": "Mostrar capa",
   "panels.layers.hide": "Ocultar capa",

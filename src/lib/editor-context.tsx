@@ -26,6 +26,7 @@ import type {
 import type { PaintEngine } from "./paint-engine";
 import { createPaintLayer } from "./paint-layer";
 import type { ViewState } from "./view-state";
+import { useI18n } from "./i18n";
 
 /** Options for off-screen 3D viewport snapshots (scale is relative to CSS size). */
 export type SnapshotOptions = { scale?: number };
@@ -129,6 +130,7 @@ type Props = {
 };
 
 export function EditorProvider({ engine, viewState, children }: Props) {
+  const { t } = useI18n();
   const [variant, setVariantState] = useState<CaseVariantId>(DEFAULT_PROJECT_META.variant);
   const [caseColor, setCaseColorState] = useState(INITIAL_CASE_COLOR);
   const [phoneModelId, setPhoneModelIdState] = useState<string>(DEFAULT_PROJECT_META.phoneModelId);
@@ -279,7 +281,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const layer: Layer = {
         id,
         kind: "image",
-        name: name ?? "Gambar",
+        name: name ?? t("tools.addImage"),
         visible: true,
         locked: false,
         x: 0.5,
@@ -299,11 +301,11 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       setTool("move");
       return id;
     },
-    [applyCommittedLayers],
+    [applyCommittedLayers, t],
   );
 
   const addTextLayer = useCallback(
-    (text = "Teks kamu") => {
+    (text = t("tools.textPlaceholder")) => {
       const id = nextId("text");
       const layer: Layer = {
         id,
@@ -330,7 +332,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       setTool("move");
       return id;
     },
-    [applyCommittedLayers],
+    [applyCommittedLayers, t],
   );
 
   const updateLayer = useCallback(
@@ -371,7 +373,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const copy: Layer = {
         ...source,
         id: nextId(source.kind),
-        name: `${source.name} salinan`,
+        name: `${source.name} ${t("panels.layers.duplicateSuffix")}`,
         x: Math.min(0.9, source.x + 0.05),
         y: Math.min(0.9, source.y + 0.05),
       };
@@ -379,7 +381,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       applyCommittedLayers(next);
       setSelectedLayerId(copy.id);
     },
-    [applyCommittedLayers],
+    [applyCommittedLayers, t],
   );
 
   const moveLayer = useCallback(
