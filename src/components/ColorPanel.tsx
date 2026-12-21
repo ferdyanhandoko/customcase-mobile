@@ -22,6 +22,11 @@ type Hsv = { h: number; s: number; v: number };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
+type RgbChannel = "r" | "g" | "b";
+type RgbDrafts = Record<RgbChannel, string | null>;
+
+const EMPTY_RGB_DRAFTS: RgbDrafts = { r: null, g: null, b: null };
+
 function loadBank(): string[] {
   try {
     if (typeof window === "undefined") return [];
@@ -70,6 +75,15 @@ export function ColorPanel() {
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(activeHex));
   const [hexDraft, setHexDraft] = useState<string | null>(null);
   const [hexError, setHexError] = useState(false);
+  // Per-channel text drafts so an RGB field can stay empty or partial while
+  // the user is typing; null means "show the channel value of activeHex".
+  const [rgbDrafts, setRgbDrafts] = useState<RgbDrafts>(EMPTY_RGB_DRAFTS);
+  // Last color/target applied by this panel, used to tell external color
+  // changes (swatch, eyedropper, undo, target switch) from our own edits.
+  const rgbEditRef = useRef<{ target: Target; hex: string }>({
+    target,
+    hex: activeHex,
+  });
   const [bank, setBank] = useState<string[]>(loadBank);
   const [caseRecent, setCaseRecent] = useState<string[]>([]);
 
@@ -85,6 +99,14 @@ export function ColorPanel() {
   useEffect(() => {
     hsvRef.current = effectiveHsv;
   }, [effectiveHsv]);
+
+  // Drop any in-progress RGB drafts when the active color or target changes
+  // from outside this panel's RGB inputs.
+  useEffect(() => {
+    const last = rgbEditRef.current;
+    if (last.target === target && last.hex === activeHex) return;
+    setRgbDrafts(EMPTY_RGB_DRAFTS);
+  }, [activeHex, target]);
 
   const svRef = useRef<HTMLDivElement | null>(null);
   const hueRef = useRef<HTMLDivElement | null>(null);
@@ -121,6 +143,7 @@ export function ColorPanel() {
       setHsv(next);
       setHexDraft(null);
       setHexError(false);
+      setRgbDrafts(EMPTY_RGB_DRAFTS);
       applyColor(hsvToHex(next.h, next.s, next.v), recordRecent);
     },
     [applyColor],
@@ -137,6 +160,7 @@ export function ColorPanel() {
       setHsv(merged);
       setHexDraft(null);
       setHexError(false);
+      setRgbDrafts(EMPTY_RGB_DRAFTS);
       applyColor(norm, recordRecent);
     },
     [applyColor],
@@ -252,8 +276,15 @@ export function ColorPanel() {
 
   const rgb = hexToRgb(activeHex);
 
-  const onRgbChange = (channel: "r" | "g" | "b", raw: string) => {
-    if (raw === "") return;
+  const clearRgbDraft = (channel: RgbChannel) => {
+    setRgbDrafts((prev) => (prev[channel] === null ? prev : { ...prev, [channel]: null }));
+  };
+
+  const onRgbChange = (channel: RgbChannel, raw: string) => {
+    // Keep the raw text as a draft so clearing or partially typing a value
+    // never snaps back to the derived channel value mid-edit.
+    setRgbDrafts((prev) => ({ ...prev, [channel]: raw }));
+    if (raw.trim() === "") return;
     const value = Number(raw);
     if (!Number.isFinite(value)) return;
     const clamped = Math.max(0, Math.min(255, Math.round(value)));
@@ -266,7 +297,22 @@ export function ColorPanel() {
     setHsv(merged);
     setHexDraft(null);
     setHexError(false);
+    // Record our own edit so the external-change effect keeps other drafts.
+    rgbEditRef.current = { target, hex: norm };
     applyColor(norm, true);
+    // Once the derived channel matches what the user typed, drop the draft so
+    // the field shows the canonical value (e.g. "300" -> "255", "05" -> "5").
+    if (String(hexToRgb(norm)[channel]) === raw.trim()) {
+      clearRgbDraft(channel);
+    }
+  };
+
+  const onRgbKeyDown = (channel: RgbChannel, event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter" && event.key !== "Escape") return;
+    // Keep Escape local to the field instead of closing tablet drawers.
+    event.preventDefault();
+    event.stopPropagation();
+    clearRgbDraft(channel);
   };
 
   /* ------------------------------- bank warna ---------------------------- */
@@ -298,7 +344,10 @@ export function ColorPanel() {
               className="segmented-item"
               data-active={target === item}
               aria-pressed={target === item}
-              onClick={() => setTarget(item)}
+              onClick={() => {
+                setRgbDrafts(EMPTY_RGB_DRAFTS);
+                setTarget(item);
+              }}
             >
               {t(item === "brush" ? "tools.colorPanel.brush" : "tools.colorPanel.case")}
             </button>
@@ -420,8 +469,10 @@ export function ColorPanel() {
               type="number"
               min={0}
               max={255}
-              value={rgb[channel]}
+              value={rgbDrafts[channel] ?? String(rgb[channel])}
               onChange={(event) => onRgbChange(channel, event.target.value)}
+              onBlur={() => clearRgbDraft(channel)}
+              onKeyDown={(event) => onRgbKeyDown(channel, event)}
               aria-label={`${t("tools.colorPanel.rgb")} ${channel.toUpperCase()}`}
               className="w-full min-w-0 [appearance:textfield] bg-transparent text-right font-mono text-[11px] text-ink outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
