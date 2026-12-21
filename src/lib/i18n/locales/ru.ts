@@ -138,6 +138,7 @@ export const ru: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "Ваш текст",
   "tools.upload.tooLarge": "Размер изображения не должен превышать 5 МБ.",
   "tools.upload.tooType": "Изображение должно быть PNG, JPEG или WebP.",
+  "tools.upload.failed": "Не удалось прочитать изображение. Попробуйте другой файл.",
   "tools.project.draftRestored": "Предыдущий черновик восстановлен.",
   "tools.paintHidden": "Слой рисования скрыт. Сначала покажите его, чтобы рисовать.",
   "tools.project.title": "Проект",

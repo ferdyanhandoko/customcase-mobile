@@ -139,6 +139,7 @@ export const fr: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "Votre texte",
   "tools.upload.tooLarge": "L’image doit faire 5 Mo ou moins.",
   "tools.upload.tooType": "L’image doit être au format PNG, JPEG ou WebP.",
+  "tools.upload.failed": "Impossible de lire l’image. Essayez un autre fichier.",
   "tools.project.draftRestored": "Brouillon précédent restauré.",
   "tools.paintHidden": "Le calque Peinture est masqué. Affichez-le d'abord pour dessiner.",
   "tools.project.title": "Projet",

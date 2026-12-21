@@ -138,6 +138,7 @@ export const ko: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "텍스트 입력",
   "tools.upload.tooLarge": "이미지는 5 MB 이하여야 합니다.",
   "tools.upload.tooType": "이미지는 PNG, JPEG, WebP 형식만 가능합니다.",
+  "tools.upload.failed": "이미지를 읽을 수 없습니다. 다른 파일을 시도하세요.",
   "tools.project.draftRestored": "이전 임시 저장을 복원했습니다.",
   "tools.paintHidden": "페인팅 레이어가 숨겨져 있습니다. 먼저 표시한 후 그려 주세요.",
   "tools.project.title": "프로젝트",

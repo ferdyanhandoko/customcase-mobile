@@ -140,6 +140,7 @@ export const es: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "Tu texto",
   "tools.upload.tooLarge": "La imagen debe ser de 5 MB o menos.",
   "tools.upload.tooType": "La imagen debe ser PNG, JPEG o WebP.",
+  "tools.upload.failed": "No se pudo leer la imagen. Prueba con otro archivo.",
   "tools.project.draftRestored": "Borrador anterior restaurado.",
   "tools.paintHidden": "La capa Pintura está oculta. Muéstrala primero para dibujar.",
   "tools.project.title": "Proyecto",

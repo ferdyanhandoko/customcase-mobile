@@ -136,6 +136,7 @@ export const zh: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "你的文字",
   "tools.upload.tooLarge": "图片大小不能超过 5 MB。",
   "tools.upload.tooType": "图片格式必须为 PNG、JPEG 或 WebP。",
+  "tools.upload.failed": "无法读取图片。请尝试其他文件。",
   "tools.project.draftRestored": "已恢复上次的草稿。",
   "tools.paintHidden": "绘画图层已隐藏。请先显示后再绘制。",
   "tools.project.title": "项目",

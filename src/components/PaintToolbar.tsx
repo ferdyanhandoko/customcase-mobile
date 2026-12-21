@@ -152,17 +152,28 @@ export function PaintToolbar() {
         return;
       }
 
+      const failUpload = () => showToast(t("tools.upload.failed"), "error");
       const reader = new FileReader();
+      reader.onerror = failUpload;
       reader.onload = () => {
-        const src = String(reader.result);
+        const src = typeof reader.result === "string" ? reader.result : "";
+        if (!src.startsWith("data:image/")) {
+          failUpload();
+          return;
+        }
         const img = new Image();
         img.onload = () => {
+          if (!img.naturalWidth || !img.naturalHeight) {
+            failUpload();
+            return;
+          }
           addImageLayer(
             src,
             img.naturalHeight / img.naturalWidth,
             sanitizeImageName(file.name, t("tools.addImage")),
           );
         };
+        img.onerror = failUpload;
         img.src = src;
       };
       reader.readAsDataURL(file);

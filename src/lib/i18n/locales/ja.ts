@@ -139,6 +139,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "テキストを入力",
   "tools.upload.tooLarge": "画像は 5 MB 以下にしてください。",
   "tools.upload.tooType": "画像形式は PNG、JPEG、WebP のみ対応しています。",
+  "tools.upload.failed": "画像を読み込めませんでした。別のファイルを試してください。",
   "tools.project.draftRestored": "前回の下書きを復元しました。",
   "tools.paintHidden": "ペイントレイヤーが非表示です。先に表示してから描いてください。",
   "tools.project.title": "プロジェクト",

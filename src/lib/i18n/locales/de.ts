@@ -140,6 +140,7 @@ export const de: Record<TranslationKey, string> = {
   "tools.textPlaceholder": "Dein Text",
   "tools.upload.tooLarge": "Das Bild darf höchstens 5 MB groß sein.",
   "tools.upload.tooType": "Das Bild muss PNG, JPEG oder WebP sein.",
+  "tools.upload.failed": "Bild konnte nicht gelesen werden. Versuche eine andere Datei.",
   "tools.project.draftRestored": "Vorheriger Entwurf wiederhergestellt.",
   "tools.paintHidden": "Die Malschicht ist ausgeblendet. Zeige sie zuerst an, um zu malen.",
   "tools.project.title": "Projekt",
