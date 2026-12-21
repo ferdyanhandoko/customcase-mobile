@@ -214,6 +214,7 @@ export function TopBar({
           type="button"
           data-tour="export-control"
           onClick={onOpenExport}
+          aria-label={t("shell.export")}
           aria-haspopup="dialog"
           className="btn-accent relative ml-0.5 h-8 px-2.5 sm:px-3.5"
         >
