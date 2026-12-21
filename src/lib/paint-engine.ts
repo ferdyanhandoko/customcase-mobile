@@ -77,6 +77,8 @@ export class PaintEngine {
   /** Cache layer di bawah & di atas layer cat agar urutan compositing akurat. */
   private readonly belowPaint: HTMLCanvasElement;
   private readonly abovePaint: HTMLCanvasElement;
+  /** Backup dasar cat sebelum goresan penghapus mulai (untuk cancelStroke). */
+  private readonly eraseBackup: HTMLCanvasElement;
 
   private readonly baseCtx: CanvasRenderingContext2D;
   private readonly flatCtx: CanvasRenderingContext2D;
@@ -84,6 +86,7 @@ export class PaintEngine {
   private readonly outCtx: CanvasRenderingContext2D;
   private readonly belowCtx: CanvasRenderingContext2D;
   private readonly aboveCtx: CanvasRenderingContext2D;
+  private readonly eraseBackupCtx: CanvasRenderingContext2D;
 
   private layers: Layer[] = [createPaintLayer()];
   private readonly images = new Map<string, HTMLImageElement>();
@@ -96,6 +99,8 @@ export class PaintEngine {
   private strokeActive = false;
   private strokeOpacity = 1;
   private strokeErasing = false;
+  /** True while `eraseBackup` holds the base state before an active eraser stroke. */
+  private eraseBackupActive = false;
   private lastPoint: { x: number; y: number } | null = null;
   /** Bentuk yang sedang digambar (null = kuas bebas). */
   private strokeShape: StrokeShape | null = null;
@@ -141,6 +146,7 @@ export class PaintEngine {
     this.strokeCanvas = document.createElement("canvas");
     this.belowPaint = document.createElement("canvas");
     this.abovePaint = document.createElement("canvas");
+    this.eraseBackup = document.createElement("canvas");
 
     for (const canvas of [
       this.base,
@@ -149,6 +155,7 @@ export class PaintEngine {
       this.strokeCanvas,
       this.belowPaint,
       this.abovePaint,
+      this.eraseBackup,
     ]) {
       canvas.width = width;
       canvas.height = height;
@@ -160,6 +167,7 @@ export class PaintEngine {
     this.strokeCtx = this.getCtx(this.strokeCanvas);
     this.belowCtx = this.getCtx(this.belowPaint);
     this.aboveCtx = this.getCtx(this.abovePaint);
+    this.eraseBackupCtx = this.getCtx(this.eraseBackup);
 
     this.texture = new THREE.CanvasTexture(this.output);
     this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -646,6 +654,7 @@ export class PaintEngine {
     this.strokeActive = true;
     this.strokeOpacity = options.opacity;
     this.strokeErasing = options.erase;
+    this.eraseBackupActive = false;
     this.strokeShape = options.shape ?? null;
     this.strokeStart = { x, y };
 
@@ -666,7 +675,14 @@ export class PaintEngine {
     }
     ctx.restore();
 
-    if (options.erase && !this.strokeShape) this.eraseDot(x, y, options.size);
+    if (options.erase && !this.strokeShape) {
+      // Eraser modifies the base immediately; snapshot it first so cancelStroke
+      // can restore the exact pre-stroke state.
+      this.eraseBackupCtx.clearRect(0, 0, this.width, this.height);
+      this.eraseBackupCtx.drawImage(this.base, 0, 0);
+      this.eraseBackupActive = true;
+      this.eraseDot(x, y, options.size);
+    }
 
     this.lastPoint = { x, y };
     this.rebuildFlat();
@@ -737,6 +753,7 @@ export class PaintEngine {
   endStroke() {
     if (!this.strokeActive) return;
     this.strokeActive = false;
+    this.eraseBackupActive = false;
     this.lastPoint = null;
     const wasShape = this.strokeShape !== null;
     this.strokeShape = null;
@@ -770,11 +787,17 @@ export class PaintEngine {
 
   cancelStroke() {
     if (!this.strokeActive) return;
+    const restoreBase = this.eraseBackupActive;
     this.strokeActive = false;
+    this.eraseBackupActive = false;
     this.lastPoint = null;
     this.strokeShape = null;
     this.strokeStart = null;
     this.strokeCtx.clearRect(0, 0, this.width, this.height);
+    if (restoreBase) {
+      this.baseCtx.clearRect(0, 0, this.width, this.height);
+      this.baseCtx.drawImage(this.eraseBackup, 0, 0);
+    }
     this.rebuildFlat();
     this.composite();
   }
