@@ -53,6 +53,18 @@ type EngineCallbacks = {
 const MAX_HISTORY = 24;
 
 /**
+ * Clone the layer list with fresh layer objects so callers/history cannot
+ * mutate each other's objects. Every `Layer` field is a primitive or an
+ * immutable string (including large `src` data URLs), so shallow-cloning each
+ * layer avoids deep-copying multi-MB strings in history snapshots. If a nested
+ * object/array field is ever added to `Layer`, update this helper to deep-clone
+ * it.
+ */
+function cloneLayers(layers: Layer[]): Layer[] {
+  return layers.map((layer) => ({ ...layer }));
+}
+
+/**
  * Mesin lukis untuk permukaan casing.
  *
  * Arsitektur tiga lapis kanvas:
@@ -513,7 +525,7 @@ export class PaintEngine {
   private snapshot(): HistoryEntry {
     return {
       base: this.base.toDataURL("image/png"),
-      layers: structuredClone(this.layers),
+      layers: cloneLayers(this.layers),
       hasPaint: this.paintMarks,
     };
   }
@@ -556,11 +568,11 @@ export class PaintEngine {
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
     this.paintMarks = entry.hasPaint;
-    this.assignLayers(structuredClone(entry.layers));
+    this.assignLayers(cloneLayers(entry.layers));
     this.rebuildFlat();
     this.scheduleComposite();
     this.callbacks.onHistory?.();
-    this.callbacks.onLayers?.(structuredClone(this.layers));
+    this.callbacks.onLayers?.(cloneLayers(this.layers));
   }
 
   async undo() {
@@ -952,7 +964,7 @@ export class PaintEngine {
     return {
       version: PROJECT_VERSION,
       base: this.base.toDataURL("image/png"),
-      layers: structuredClone(this.layers),
+      layers: cloneLayers(this.layers),
       meta: { ...meta },
     };
   }
@@ -989,7 +1001,7 @@ export class PaintEngine {
     this.rebuildFlat();
     this.composite();
     this.commit();
-    this.callbacks.onLayers?.(structuredClone(this.layers));
+    this.callbacks.onLayers?.(cloneLayers(this.layers));
     return true;
   }
 
