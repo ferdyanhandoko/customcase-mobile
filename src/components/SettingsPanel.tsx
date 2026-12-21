@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import packageJson from "../../package.json";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
+import { isLocale, LANGUAGES } from "@/lib/i18n/languages";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 import { useTutorial } from "@/lib/tutorial";
-import type { Locale, QualityLevel, ThemeMode } from "@/lib/types";
+import type { QualityLevel, ThemeMode } from "@/lib/types";
 import { HelpIcon, RotateCcwIcon, TrashIcon } from "./icons";
 import { Modal, Toggle } from "./ui";
 
@@ -96,7 +97,6 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
   const THEMES: ThemeMode[] = ["light", "dark", "system"];
   const QUALITIES: QualityLevel[] = ["low", "medium", "high"];
-  const LOCALES: Locale[] = ["id", "en"];
 
   return (
     <Modal
@@ -126,20 +126,20 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           </SettingsRow>
           <SettingsRow label={t("shell.language")}>
-            <div className="segmented w-24 shrink-0">
-              {LOCALES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className="segmented-item"
-                  data-active={locale === item}
-                  aria-pressed={locale === item}
-                  onClick={() => setLocale(item)}
-                >
-                  {item.toUpperCase()}
-                </button>
+            <select
+              value={locale}
+              onChange={(event) => {
+                if (isLocale(event.target.value)) setLocale(event.target.value);
+              }}
+              aria-label={t("shell.language")}
+              className="h-8 w-48 max-w-full min-w-0 shrink cursor-pointer rounded-lg border border-line bg-panel-strong px-2.5 text-[11px] text-ink transition outline-none focus:border-accent"
+            >
+              {LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.label}
+                </option>
               ))}
-            </div>
+            </select>
           </SettingsRow>
           <Toggle
             label={t("shell.settings.reduceMotion")}
