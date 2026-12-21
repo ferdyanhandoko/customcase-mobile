@@ -592,7 +592,7 @@ export function ColorPanel() {
             {t("tools.colorPanel.bankEmpty")}
           </p>
         ) : (
-          <div className="flex flex-wrap gap-2 pt-1 pb-1">
+          <div className="flex flex-wrap gap-2.5 px-1 pt-2 pb-2">
             {bank.map((color) => (
               <span key={color} className="relative inline-flex">
                 <Swatch
@@ -606,9 +606,14 @@ export function ColorPanel() {
                   onClick={() => removeFromBank(color)}
                   title={t("tools.colorPanel.remove")}
                   aria-label={`${t("tools.colorPanel.remove")} ${color}`}
-                  className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-panel-strong text-[9px] leading-none text-ink-soft shadow-sm transition hover:bg-rose-500 hover:text-white"
+                  className="group absolute -top-2.5 -right-2.5 flex h-6 w-6 items-center justify-center rounded-full"
                 >
-                  ×
+                  <span
+                    aria-hidden="true"
+                    className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line-strong bg-panel-strong text-[9px] leading-none text-ink-soft shadow-sm transition group-hover:bg-rose-500 group-hover:text-white"
+                  >
+                    ×
+                  </span>
                 </button>
               </span>
             ))}

@@ -571,7 +571,7 @@ export function LayerPanel() {
                   onLostPointerCapture={handleLostCapture}
                   title={t("panels.layers.drag")}
                   aria-label={`${t("panels.layers.drag")}: ${isPaint ? t("panels.layers.paint") : layer.name}`}
-                  className="flex h-6 w-3.5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-faint transition hover:text-ink active:cursor-grabbing"
+                  className="flex h-6 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-faint transition hover:text-ink active:cursor-grabbing"
                 >
                   <GripIcon className="h-3.5 w-3.5" />
                 </button>
@@ -650,6 +650,7 @@ export function LayerPanel() {
                       event.stopPropagation();
                       startRename(layer);
                     }}
+                    aria-pressed={active}
                     className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                   >
                     <LayerThumb layer={layer} />
@@ -695,7 +696,7 @@ export function LayerPanel() {
                     disabled={index === layers.length - 1}
                     title={t("panels.layers.moveUp")}
                     aria-label={t("panels.layers.moveUp")}
-                    className="flex h-6 w-5 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                    className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-30"
                   >
                     <svg
                       className="h-3 w-3"
@@ -716,7 +717,7 @@ export function LayerPanel() {
                     disabled={index === 0}
                     title={t("panels.layers.moveDown")}
                     aria-label={t("panels.layers.moveDown")}
-                    className="flex h-6 w-5 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                    className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-30"
                   >
                     <svg
                       className="h-3 w-3"
@@ -738,7 +739,7 @@ export function LayerPanel() {
                         onClick={() => duplicateLayer(layer.id)}
                         title={t("panels.layers.duplicate")}
                         aria-label={t("panels.layers.duplicate")}
-                        className="flex h-6 w-5 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink"
+                        className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink"
                       >
                         <svg
                           className="h-3 w-3"
@@ -759,7 +760,7 @@ export function LayerPanel() {
                         onClick={() => removeLayer(layer.id)}
                         title={t("panels.layers.delete")}
                         aria-label={t("panels.layers.delete")}
-                        className="flex h-6 w-5 items-center justify-center rounded text-ink-faint transition hover:bg-rose-500/15 hover:text-ink"
+                        className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-rose-500/15 hover:text-ink"
                       >
                         <svg
                           className="h-3 w-3"

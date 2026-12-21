@@ -179,6 +179,7 @@ export function Swatch({
       onClick={onClick}
       title={color}
       aria-label={color}
+      aria-pressed={active}
       style={{ backgroundColor: color }}
       className={`${size} shrink-0 rounded-full ring-1 ring-line-strong transition ring-inset hover:scale-110 ${
         active ? "outline outline-2 outline-offset-2 outline-accent" : ""
