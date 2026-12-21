@@ -84,6 +84,12 @@ export function ColorPanel() {
     target,
     hex: activeHex,
   });
+  // Last color/target applied by this panel's HEX input, used to tell its own
+  // live-apply edits from external color changes.
+  const hexEditRef = useRef<{ target: Target; hex: string }>({
+    target,
+    hex: activeHex,
+  });
   const [bank, setBank] = useState<string[]>(loadBank);
   const [caseRecent, setCaseRecent] = useState<string[]>([]);
 
@@ -106,6 +112,15 @@ export function ColorPanel() {
     const last = rgbEditRef.current;
     if (last.target === target && last.hex === activeHex) return;
     setRgbDrafts(EMPTY_RGB_DRAFTS);
+  }, [activeHex, target]);
+
+  // Drop any in-progress HEX draft when the target switches or the active
+  // color changes from outside this panel's HEX input.
+  useEffect(() => {
+    const last = hexEditRef.current;
+    if (last.target === target && last.hex === activeHex) return;
+    setHexDraft(null);
+    setHexError(false);
   }, [activeHex, target]);
 
   const svRef = useRef<HTMLDivElement | null>(null);
@@ -258,7 +273,11 @@ export function ColorPanel() {
     setHexError(false);
     const candidate = raw.startsWith("#") ? raw : `#${raw}`;
     if (isHexColor(candidate)) {
-      applyColor(normalizeHex(candidate), false);
+      const norm = normalizeHex(candidate);
+      // Record our own live-apply edit so the external-change effect keeps
+      // the draft while the user is typing.
+      hexEditRef.current = { target, hex: norm };
+      applyColor(norm, false);
     }
   };
 
@@ -269,9 +288,11 @@ export function ColorPanel() {
       setHexError(true);
       return;
     }
+    const norm = normalizeHex(candidate);
     setHexDraft(null);
     setHexError(false);
-    applyColor(normalizeHex(candidate), true);
+    hexEditRef.current = { target, hex: norm };
+    applyColor(norm, true);
   };
 
   const rgb = hexToRgb(activeHex);
@@ -346,6 +367,8 @@ export function ColorPanel() {
               aria-pressed={target === item}
               onClick={() => {
                 setRgbDrafts(EMPTY_RGB_DRAFTS);
+                setHexDraft(null);
+                setHexError(false);
                 setTarget(item);
               }}
             >
