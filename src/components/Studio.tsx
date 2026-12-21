@@ -213,11 +213,11 @@ function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
           break;
         case "+":
         case "=":
-          editor.setZoom(editor.zoom * VIEW.zoomStep);
+          editor.setZoom(editor.zoom / VIEW.zoomStep);
           break;
         case "-":
         case "_":
-          editor.setZoom(editor.zoom / VIEW.zoomStep);
+          editor.setZoom(editor.zoom * VIEW.zoomStep);
           break;
         case "0":
           editor.viewState.reset();

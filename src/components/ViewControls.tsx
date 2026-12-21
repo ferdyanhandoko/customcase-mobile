@@ -4,6 +4,7 @@ import { useEditor } from "@/lib/editor-context";
 import { useSettings } from "@/lib/settings";
 import { useI18n } from "@/lib/i18n";
 import { VIEW } from "@/lib/constants";
+import { clamp } from "@/lib/id";
 import { IconButton, Toggle } from "./ui";
 import { RotateCcwIcon, ZoomInIcon } from "./icons";
 
@@ -20,7 +21,7 @@ export function ViewControls() {
 
   // Tampilkan zoom sebagai persentase: radius minimum = 100%.
   const zoomPercent = Math.round(
-    ((VIEW.maxRadius - zoom) / (VIEW.maxRadius - VIEW.minRadius)) * 100,
+    clamp(((VIEW.maxRadius - zoom) / (VIEW.maxRadius - VIEW.minRadius)) * 100, 0, 100),
   );
 
   return (
@@ -34,7 +35,7 @@ export function ViewControls() {
         <div className="flex items-center gap-2">
           <IconButton
             label={t("scene.controls.zoomOut")}
-            onClick={() => setZoom(zoom / VIEW.zoomStep)}
+            onClick={() => setZoom(zoom * VIEW.zoomStep)}
           >
             {/* Ikon zoom-out belum ada di icons.tsx (turun dari ZoomInIcon). */}
             <svg
@@ -54,17 +55,20 @@ export function ViewControls() {
           </IconButton>
           <input
             type="range"
-            min={VIEW.minRadius}
-            max={VIEW.maxRadius}
-            step="0.1"
-            value={zoom}
-            onChange={(event) => setZoom(Number(event.target.value))}
+            min={0}
+            max={100}
+            step={1}
+            value={zoomPercent}
+            onChange={(event) => {
+              const percent = clamp(Number(event.target.value), 0, 100);
+              setZoom(VIEW.maxRadius - (percent / 100) * (VIEW.maxRadius - VIEW.minRadius));
+            }}
             className="range-accent flex-1"
             aria-label={t("scene.controls.zoom")}
           />
           <IconButton
             label={t("scene.controls.zoomIn")}
-            onClick={() => setZoom(zoom * VIEW.zoomStep)}
+            onClick={() => setZoom(zoom / VIEW.zoomStep)}
           >
             <ZoomInIcon className="h-4 w-4" />
           </IconButton>
