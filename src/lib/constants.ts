@@ -42,3 +42,9 @@ export const BRUSH = {
   max: 160,
   default: 22,
 } as const;
+
+/** Text layer font size bounds (canvas pixels), shared by scaling, properties, and project loading. */
+export const TEXT_FONT_SIZE = {
+  min: 10,
+  max: 640,
+} as const;

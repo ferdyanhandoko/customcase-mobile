@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { normalizeHex } from "@/lib/color";
+import { TEXT_FONT_SIZE } from "@/lib/constants";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import type { Layer, TextAlign } from "@/lib/types";
@@ -13,9 +14,6 @@ import { Panel, Slider } from "./ui";
 const MAX_NAME_LENGTH = 40;
 /** Panjang nama otomatis yang diturunkan dari isi teks. */
 const AUTO_TEXT_NAME_LENGTH = 18;
-/** Ukuran teks minimum/maksimum di panel properti (piksel kanvas). */
-const MIN_FONT_SIZE = 12;
-const MAX_FONT_SIZE = 512;
 
 const FONT_FAMILIES: { value: string; system?: boolean }[] = [
   { value: "system-ui, sans-serif", system: true },
@@ -274,8 +272,8 @@ function LayerProperties({ layer }: { layer: Layer }) {
           <Slider
             label={t("panels.properties.fontSize")}
             value={fontSize}
-            min={MIN_FONT_SIZE}
-            max={MAX_FONT_SIZE}
+            min={TEXT_FONT_SIZE.min}
+            max={TEXT_FONT_SIZE.max}
             step={1}
             suffix=" px"
             onChange={(value) => updateLayer(layer.id, { fontSize: Math.round(value) })}

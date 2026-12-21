@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { hexToRgb, isHexColor } from "./color";
+import { TEXT_FONT_SIZE } from "./constants";
 import { createPaintLayer, PAINT_LAYER_ID } from "./paint-layer";
 import { measureTextLayer } from "./text-metrics";
 import { getProjectVersion, PROJECT_VERSION, type ProjectFile, type ProjectMeta } from "./project";
@@ -1168,7 +1169,7 @@ function sanitizeLayer(
   const family =
     typeof r.fontFamily === "string" ? r.fontFamily.replace(/[^A-Za-z0-9 ,_-]/g, "").trim() : "";
   layer.text = typeof r.text === "string" ? r.text.slice(0, 500) : "";
-  layer.fontSize = Math.round(safeNumber(r.fontSize, 8, 512, 64));
+  layer.fontSize = Math.round(safeNumber(r.fontSize, TEXT_FONT_SIZE.min, TEXT_FONT_SIZE.max, 64));
   layer.fontFamily = family || "system-ui, sans-serif";
   layer.fontWeight = Math.round(safeNumber(r.fontWeight, 100, 900, 800));
   layer.color = typeof r.color === "string" && isHexColor(r.color) ? r.color : "#ffffff";

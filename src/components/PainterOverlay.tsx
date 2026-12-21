@@ -10,7 +10,7 @@ import type { ViewState } from "@/lib/view-state";
 import type { PaintEngine, StrokeOptions } from "@/lib/paint-engine";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { getShapeMode } from "@/lib/shape-mode";
-import { BRUSH, PANEL_SURFACE_OFFSET, SCENE_PER_MM } from "@/lib/constants";
+import { BRUSH, PANEL_SURFACE_OFFSET, SCENE_PER_MM, TEXT_FONT_SIZE } from "@/lib/constants";
 import {
   GIZMO_HIT_RADIUS,
   gizmoHandles,
@@ -45,8 +45,6 @@ const MIN_LAYER_POS = -0.25;
 const MAX_LAYER_POS = 1.25;
 const MIN_LAYER_WIDTH = 0.04;
 const MAX_LAYER_WIDTH = 1.6;
-const MIN_FONT_SIZE = 10;
-const MAX_FONT_SIZE = 640;
 
 /** Alat bentuk yang dibuat dengan menarik dari titik awal ke ukuran yang diinginkan. */
 const SHAPE_TOOLS = new Set<ToolId>(["line", "rect", "ellipse"]);
@@ -626,7 +624,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
           if (layer?.kind === "text") {
             const baseSize = drag.origin.fontSize ?? layer.fontSize ?? 64;
             patch.fontSize = Math.round(
-              clampValue(baseSize * factor, MIN_FONT_SIZE, MAX_FONT_SIZE),
+              clampValue(baseSize * factor, TEXT_FONT_SIZE.min, TEXT_FONT_SIZE.max),
             );
           }
           drag.last = { ...drag.last, ...patch };
