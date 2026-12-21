@@ -93,6 +93,12 @@ export class PaintEngine {
 
   private history: HistoryEntry[] = [];
   private index = 0;
+  /**
+   * Monotonic token for in-flight undo/redo restores. Only the restore whose
+   * token still matches may apply state or fire callbacks, so rapid undo/redo
+   * requests always settle on the latest requested history index.
+   */
+  private restoreToken = 0;
   /** Conservative flag: true when the paint layer may contain raster content. */
   private paintMarks = false;
 
@@ -528,7 +534,7 @@ export class PaintEngine {
     return this.index < this.history.length - 1;
   }
 
-  private async restore(entry: HistoryEntry) {
+  private async restore(entry: HistoryEntry, token: number) {
     const image = new Image();
     const loaded = new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
@@ -541,6 +547,10 @@ export class PaintEngine {
     } catch {
       return;
     }
+
+    // A newer undo/redo superseded this restore while the snapshot was
+    // decoding; skip stale state and callbacks.
+    if (token !== this.restoreToken) return;
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
@@ -555,13 +565,15 @@ export class PaintEngine {
   async undo() {
     if (!this.canUndo()) return;
     this.index -= 1;
-    await this.restore(this.history[this.index]);
+    const token = ++this.restoreToken;
+    await this.restore(this.history[this.index], token);
   }
 
   async redo() {
     if (!this.canRedo()) return;
     this.index += 1;
-    await this.restore(this.history[this.index]);
+    const token = ++this.restoreToken;
+    await this.restore(this.history[this.index], token);
   }
 
   // ---------------------------------------------------------------- painting
