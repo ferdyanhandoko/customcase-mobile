@@ -22,11 +22,11 @@ type DragState = {
   id: string;
   startX: number;
   startY: number;
-  origin: { x: number; y: number; width: number; rotation: number };
+  origin: { x: number; y: number; width: number; rotation: number; fontSize?: number };
   centerX: number;
   centerY: number;
   /** Nilai live terakhir; sumber commit saat pointerup (bebas race prioritas event). */
-  last: { x: number; y: number; width: number; rotation: number };
+  last: { x: number; y: number; width: number; rotation: number; fontSize?: number };
 };
 
 /** Ikon toggle panduan cetak: bingkai putus-putus dengan garis tengah. */
@@ -148,12 +148,19 @@ export function PrintAreaEditor() {
           : "grabbing";
     }
     const point = pointerToNorm(event);
+    const fontSize = layer.kind === "text" ? (layer.fontSize ?? 64) : undefined;
     dragRef.current = {
       mode,
       id: layer.id,
       startX: point.x,
       startY: point.y,
-      origin: { x: layer.x, y: layer.y, width: layer.width, rotation: layer.rotation },
+      origin: {
+        x: layer.x,
+        y: layer.y,
+        width: layer.width,
+        rotation: layer.rotation,
+        fontSize,
+      },
       centerX: layer.x,
       centerY: layer.y,
       last: { x: layer.x, y: layer.y, width: layer.width, rotation: layer.rotation },
@@ -192,6 +199,12 @@ export function PrintAreaEditor() {
 
     const factor = currentDistance / startDistance;
     const width = Math.min(1.4, Math.max(0.04, drag.origin.width * factor));
+    if (drag.origin.fontSize !== undefined) {
+      const fontSize = Math.round(Math.min(640, Math.max(10, drag.origin.fontSize * factor)));
+      updateLayer(drag.id, { width, fontSize });
+      dragRef.current = { ...drag, last: { ...drag.last, width, fontSize } };
+      return;
+    }
     updateLayer(drag.id, { width });
     dragRef.current = { ...drag, last: { ...drag.last, width } };
   };
