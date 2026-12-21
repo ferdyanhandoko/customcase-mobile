@@ -32,7 +32,7 @@ export class ViewState {
   }
 
   private notifyRadius() {
-    for (const listener of this.radiusListeners) listener(this.radius);
+    for (const listener of this.radiusListeners) listener(this.targetRadius);
   }
 
   setRadius(value: number) {

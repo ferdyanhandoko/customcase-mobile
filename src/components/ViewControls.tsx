@@ -71,14 +71,10 @@ export function ViewControls() {
         </div>
       </div>
 
-      {/* Reset kamera ke sudut pandang awal; setZoom menyinkronkan slider
-          karena notifyRadius hanya mengirim radius saat ini, bukan target. */}
+      {/* Reset kamera ke sudut pandang awal; radius listener mengikuti targetRadius. */}
       <button
         type="button"
-        onClick={() => {
-          viewState.reset();
-          setZoom(VIEW.radius);
-        }}
+        onClick={() => viewState.reset()}
         className="btn-soft w-full"
         aria-label={t("scene.controls.reset")}
       >
