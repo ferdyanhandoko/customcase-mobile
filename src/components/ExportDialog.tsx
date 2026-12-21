@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { useEditor } from "@/lib/editor-context";
 import {
@@ -53,9 +53,19 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [renderBgMode, setRenderBgMode] = useState<ExportBackgroundMode>("transparent");
   const [renderBgColor, setRenderBgColor] = useState("#ffffff");
   const [busy, setBusy] = useState<"design" | "render" | null>(null);
+  const openedRef = useRef(false);
 
+  // Show the export tip only after the modal closes so the spotlight never
+  // renders above the open export dialog. Skipped on the initial closed mount.
   useEffect(() => {
-    if (open) showTip("export");
+    if (open) {
+      openedRef.current = true;
+      return;
+    }
+    if (openedRef.current) {
+      openedRef.current = false;
+      showTip("export");
+    }
   }, [open, showTip]);
 
   const panel = useMemo(
