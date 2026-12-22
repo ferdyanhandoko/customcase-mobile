@@ -142,6 +142,9 @@ export function ColorPanel() {
     target,
     hex: activeHex,
   });
+  // Color produced by the in-progress RGB edit; recorded as recent once the
+  // field commits on blur/Enter so intermediate keystrokes stay out of history.
+  const rgbCommitRef = useRef<{ target: Target; hex: string } | null>(null);
   // Last color/target applied by this panel's HEX input, used to tell its own
   // live-apply edits from external color changes.
   const hexEditRef = useRef<{ target: Target; hex: string }>({
@@ -174,6 +177,7 @@ export function ColorPanel() {
     const last = rgbEditRef.current;
     if (last.target === target && last.hex === activeHex) return;
     setRgbDrafts(EMPTY_RGB_DRAFTS);
+    rgbCommitRef.current = null;
   }, [activeHex, target]);
 
   // Drop any in-progress HEX draft when the target switches or the active
@@ -194,7 +198,7 @@ export function ColorPanel() {
     (hex: string, recordRecent: boolean) => {
       const norm = normalizeHex(hex);
       if (target === "brush") {
-        setBrushColor(norm);
+        setBrushColor(norm, recordRecent);
       } else {
         setCaseColor(norm);
         if (recordRecent) {
@@ -212,6 +216,7 @@ export function ColorPanel() {
       setHexDraft(null);
       setHexError(false);
       setRgbDrafts(EMPTY_RGB_DRAFTS);
+      rgbCommitRef.current = null;
       applyColor(hsvToHex(next.h, next.s, next.v), recordRecent);
     },
     [applyColor],
@@ -229,6 +234,7 @@ export function ColorPanel() {
       setHexDraft(null);
       setHexError(false);
       setRgbDrafts(EMPTY_RGB_DRAFTS);
+      rgbCommitRef.current = null;
       applyColor(norm, recordRecent);
     },
     [applyColor],
@@ -322,6 +328,7 @@ export function ColorPanel() {
   /* -------------------------- HEX & RGB input ---------------------------- */
 
   const onHexChange = (raw: string) => {
+    rgbCommitRef.current = null;
     setHexDraft(raw);
     setHexError(false);
     const candidate = raw.startsWith("#") ? raw : `#${raw}`;
@@ -342,6 +349,7 @@ export function ColorPanel() {
       return;
     }
     const norm = normalizeHex(candidate);
+    rgbCommitRef.current = null;
     setHexDraft(null);
     setHexError(false);
     hexEditRef.current = { target, hex: norm };
@@ -373,7 +381,9 @@ export function ColorPanel() {
     setHexError(false);
     // Record our own edit so the external-change effect keeps other drafts.
     rgbEditRef.current = { target, hex: norm };
-    applyColor(norm, true);
+    rgbCommitRef.current = { target, hex: norm };
+    // Live preview during typing must not record intermediate colors as recent.
+    applyColor(norm, false);
     // Once the derived channel matches what the user typed, drop the draft so
     // the field shows the canonical value (e.g. "300" -> "255", "05" -> "5").
     if (String(hexToRgb(norm)[channel]) === raw.trim()) {
@@ -381,11 +391,25 @@ export function ColorPanel() {
     }
   };
 
+  const commitRgb = (channel: RgbChannel) => {
+    clearRgbDraft(channel);
+    const pending = rgbCommitRef.current;
+    rgbCommitRef.current = null;
+    if (!pending || pending.target !== target) return;
+    // Apply the final color once; this records exactly one recent entry.
+    applyColor(pending.hex, true);
+  };
+
   const onRgbKeyDown = (channel: RgbChannel, event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter" && event.key !== "Escape") return;
-    // Keep Escape local to the field instead of closing tablet drawers.
+    // Keep Escape/Enter local to the field instead of closing tablet drawers.
     event.preventDefault();
     event.stopPropagation();
+    if (event.key === "Enter") {
+      commitRgb(channel);
+      return;
+    }
+    rgbCommitRef.current = null;
     clearRgbDraft(channel);
   };
 
@@ -420,6 +444,7 @@ export function ColorPanel() {
               aria-pressed={target === item}
               onClick={() => {
                 setRgbDrafts(EMPTY_RGB_DRAFTS);
+                rgbCommitRef.current = null;
                 setHexDraft(null);
                 setHexError(false);
                 setTarget(item);
@@ -518,6 +543,8 @@ export function ColorPanel() {
                 event.preventDefault();
                 commitHex();
               } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
                 setHexDraft(null);
                 setHexError(false);
               }
@@ -547,7 +574,7 @@ export function ColorPanel() {
               max={255}
               value={rgbDrafts[channel] ?? String(rgb[channel])}
               onChange={(event) => onRgbChange(channel, event.target.value)}
-              onBlur={() => clearRgbDraft(channel)}
+              onBlur={() => commitRgb(channel)}
               onKeyDown={(event) => onRgbKeyDown(channel, event)}
               aria-label={`${t("tools.colorPanel.rgb")} ${channel.toUpperCase()}`}
               className="w-full min-w-0 [appearance:textfield] bg-transparent text-right font-mono text-[11px] text-ink outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"

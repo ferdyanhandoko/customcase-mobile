@@ -70,7 +70,8 @@ type EditorContextValue = {
   setPhoneModelId: (id: string) => void;
 
   setTool: (tool: ToolId) => void;
-  setBrushColor: (value: string) => void;
+  /** Set the active brush color; pass `recordRecent: false` for live previews. */
+  setBrushColor: (value: string, recordRecent?: boolean) => void;
   setBrushSize: (value: number) => void;
   setBrushOpacity: (value: number) => void;
   setSymmetry: (mode: SymmetryMode) => void;
@@ -202,9 +203,9 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   }, []);
 
   const setBrushColorValue = useCallback(
-    (value: string) => {
+    (value: string, recordRecent = true) => {
       setBrushColor(value);
-      pushRecentColor(value);
+      if (recordRecent) pushRecentColor(value);
     },
     [pushRecentColor],
   );

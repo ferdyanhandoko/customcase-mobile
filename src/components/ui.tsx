@@ -255,11 +255,6 @@ function useDialogBehavior(
     (first ?? panel)?.focus();
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        onCloseRef.current();
-        return;
-      }
       if (event.key !== "Tab" || !panel) return;
       const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
       if (items.length === 0) {
@@ -280,12 +275,23 @@ function useDialogBehavior(
       }
     }
 
+    // Escape is handled in the bubble phase so local input handlers (e.g.
+    // ColorPanel RGB/HEX fields) can cancel it with preventDefault() before
+    // the dialog closes. Tab trapping stays in the capture phase.
+    function onDocumentKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.stopPropagation();
+      onCloseRef.current();
+    }
+
     document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("keydown", onDocumentKeyDown);
     if (openDialogCount === 0) document.body.style.overflow = "hidden";
     openDialogCount += 1;
 
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("keydown", onDocumentKeyDown);
       openDialogCount -= 1;
       if (openDialogCount === 0) document.body.style.overflow = "";
       previous?.focus();
