@@ -109,7 +109,8 @@ export class PaintEngine {
   /**
    * Monotonic token for in-flight undo/redo restores. Only the restore whose
    * token still matches may apply state or fire callbacks, so rapid undo/redo
-   * requests always settle on the latest requested history index.
+   * requests always settle on the latest requested history index. New commits
+   * also bump the token so a late restore cannot overwrite newer work.
    */
   private restoreToken = 0;
   /** Conservative flag: true when the paint layer may contain raster content. */
@@ -532,6 +533,9 @@ export class PaintEngine {
 
   /** Simpan kondisi saat ini ke riwayat (dipanggil setelah aksi selesai). */
   commit() {
+    // A new commit supersedes any in-flight undo/redo restore; bump the token
+    // so a late snapshot decode is skipped instead of overwriting newer state.
+    this.restoreToken += 1;
     this.history = this.history.slice(0, this.index + 1);
     this.history.push(this.snapshot());
     if (this.history.length > MAX_HISTORY) this.history.shift();
