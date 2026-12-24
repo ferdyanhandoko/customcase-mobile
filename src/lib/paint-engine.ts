@@ -1172,16 +1172,14 @@ function sanitizeLayer(
   if (!kind) return null;
 
   const rawId = typeof r.id === "string" ? r.id.trim().slice(0, 80) : "";
-  const fallbackId = kind === "paint" ? PAINT_LAYER_ID : "";
-  const baseId = rawId || fallbackId;
-  if (!baseId) return null;
-  // Cegah id duplikat agar key React tetap unik.
-  const id = seenIds.has(baseId) ? `${baseId.slice(0, 72)}-${index}` : baseId;
-  seenIds.add(id);
 
+  // Invariant: the loaded stack has exactly one paint layer, and only that
+  // layer owns PAINT_LAYER_ID so the raster base always maps to it. Legacy
+  // v1/v2 files may already contain a non-paint layer using this id.
   if (kind === "paint") {
+    seenIds.add(PAINT_LAYER_ID);
     return {
-      id,
+      id: PAINT_LAYER_ID,
       kind: "paint",
       name: typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : "Paint",
       visible: safeBoolean(r.visible, true),
@@ -1194,6 +1192,20 @@ function sanitizeLayer(
       flipX: false,
     };
   }
+
+  if (!rawId) return null;
+  // Non-paint layers must not claim the reserved paint id; also keep every
+  // other id unique so React keys, selection, and history target one layer.
+  let id = rawId;
+  if (rawId === PAINT_LAYER_ID || seenIds.has(rawId)) {
+    let suffix = index;
+    id = `${rawId.slice(0, 72)}-${suffix}`;
+    while (seenIds.has(id)) {
+      suffix += 1;
+      id = `${rawId.slice(0, 72)}-${suffix}`;
+    }
+  }
+  seenIds.add(id);
 
   const defaultName = kind === "text" ? "Teks" : "Gambar";
   const name = typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : defaultName;
