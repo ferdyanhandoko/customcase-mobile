@@ -95,8 +95,12 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   }
 
   function handlePresetChange(next: DesignPresetId) {
+    const previous = preset;
     setPreset(next);
-    if (next !== "standard" && designBgMode === "transparent") {
+    // Only default print presets to a solid white background when coming from
+    // the standard preset; switching between print presets must preserve the
+    // user's chosen background mode/color.
+    if (previous === "standard" && next !== "standard" && designBgMode === "transparent") {
       setDesignBgMode("color");
       setDesignBgColor("#ffffff");
     }
