@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SCENE_PER_MM } from "./constants";
 import type { CaseSpec } from "./case-spec";
+import type { CamCutout } from "./types";
 import {
   cornerExtent,
   cutoutLoops,
@@ -234,22 +235,75 @@ export function buildPanelGeometry(spec: CaseSpec): THREE.BufferGeometry {
 }
 
 /**
+ * Distance (mm) between the outer boundaries of two camera cutouts. Each cutout
+ * is a rounded rectangle: its core (a rectangle whose half extents are
+ * `width / 2 - radius`, `height / 2 - radius`) dilated by `radius`. The gap is
+ * the Euclidean distance between the two cores minus both corner radii and is
+ * negative when the cutouts overlap. Distances are in millimeters to match the
+ * cutout coordinates from `phone-models.ts`.
+ */
+function cutoutBoundaryGapMm(a: CamCutout, b: CamCutout): number {
+  const radiusA = Math.max(0, Math.min(a.radius, a.width / 2, a.height / 2));
+  const radiusB = Math.max(0, Math.min(b.radius, b.width / 2, b.height / 2));
+  const dx = Math.max(
+    0,
+    Math.abs(a.x - b.x) - (Math.max(0, a.width / 2 - radiusA) + Math.max(0, b.width / 2 - radiusB)),
+  );
+  const dy = Math.max(
+    0,
+    Math.abs(a.y - b.y) -
+      (Math.max(0, a.height / 2 - radiusA) + Math.max(0, b.height / 2 - radiusB)),
+  );
+  return Math.hypot(dx, dy) - radiusA - radiusB;
+}
+
+/**
  * Cincin bibir pelindung kamera (raised bezel) di sekeliling tiap cutout.
  * Diekstrusi dari dalam pelat hingga `bezelHeight` di atas punggung casing.
+ *
+ * Adjacent cutouts can sit very close together (e.g. Galaxy S24/A55 flash next
+ * to a lens, Galaxy Z Fold5 flash next to the camera island). Extruding every
+ * ring at the full variant `bezelWidth` would make neighbouring rings overlap,
+ * producing z-fighting and a melted ring silhouette. Each ring's width is
+ * therefore capped by its nearest neighbour's clearance so the bevel-expanded
+ * outer boundaries stay apart. The bevel widens the ring outline by `bev` on
+ * every side, so a pair of rings needs `2 * (ringWidth + bev)` between the two
+ * cutout boundaries.
  */
 export function buildBezelGeometries(spec: CaseSpec): THREE.BufferGeometry[] {
   const bw = spec.bezelWidth;
   const bh = spec.bezelHeight;
   const embed = 0.4;
   const bev = 0.2;
+  // Minimum ring width worth extruding; narrower than this the band would be
+  // thinner than the bevel and collapse into a zero-area sliver.
+  const minBezelWidth = 0.12;
+  // Extra clearance (mm) kept between tessellated bevel outlines so neighbouring
+  // rings only approach each other without touching or z-fighting. Covers the
+  // slight outward excess of Three's mitered bevel at arc vertices.
+  const gapMargin = 0.03;
+  const cutouts = spec.cutouts;
+  const clearanceMm = cutouts.map((c, i) => {
+    let nearest = Infinity;
+    for (let j = 0; j < cutouts.length; j += 1) {
+      if (j === i) continue;
+      nearest = Math.min(nearest, cutoutBoundaryGapMm(c, cutouts[j]));
+    }
+    // Share the free gap equally between both rings of the closest pair; keep
+    // half of `gapMargin` on this ring's side.
+    return nearest / 2 - bev - gapMargin / 2;
+  });
   const out: THREE.BufferGeometry[] = [];
-  for (const c of spec.cutouts) {
+  for (let i = 0; i < cutouts.length; i += 1) {
+    const c = cutouts[i];
+    const ringWidth = Math.min(bw, clearanceMm[i]);
+    if (ringWidth < minBezelWidth) continue;
     const outer = roundedRectLoop(
       c.x * S,
       c.y * S,
-      (c.width + 2 * bw) * S,
-      (c.height + 2 * bw) * S,
-      (c.radius + bw) * S,
+      (c.width + 2 * ringWidth) * S,
+      (c.height + 2 * ringWidth) * S,
+      (c.radius + ringWidth) * S,
       8,
     );
     const hole = roundedRectLoop(c.x * S, c.y * S, c.width * S, c.height * S, c.radius * S, 8);
