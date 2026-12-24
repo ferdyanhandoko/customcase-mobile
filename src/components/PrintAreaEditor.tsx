@@ -379,6 +379,8 @@ export function PrintAreaEditor() {
             const cx = layer.x * 100;
             const cy = layer.y * 100;
             const active = layer.id === selectedLayerId;
+            const displayName =
+              layer.name.trim() || t(layer.kind === "text" ? "tools.addText" : "tools.addImage");
 
             return (
               <div
@@ -403,7 +405,7 @@ export function PrintAreaEditor() {
                       ? "border-accent bg-accent-soft"
                       : "border-line-strong hover:border-ink-faint"
                   }`}
-                  aria-label={`${t("panels.print.select")} ${layer.name}`}
+                  aria-label={`${t("panels.print.select")} ${displayName}`}
                 />
 
                 {/* Handle skala & rotasi (disembunyikan saat layer terkunci) */}

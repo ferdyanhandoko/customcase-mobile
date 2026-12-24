@@ -36,6 +36,13 @@ function sanitizeName(value: string): string {
   return value.trim().slice(0, MAX_NAME_LENGTH);
 }
 
+/** Localized label for a layer that has no stored custom name. */
+function fallbackLayerName(kind: Layer["kind"], t: (key: string) => string): string {
+  if (kind === "text") return t("tools.addText");
+  if (kind === "image") return t("tools.addImage");
+  return t("panels.layers.paint");
+}
+
 /** Ikon gembok inline (tertutup saat layer terkunci, agak terbuka saat bebas). */
 function LockIcon({ locked, className }: { locked: boolean; className: string }) {
   return locked ? (
@@ -193,7 +200,9 @@ function LayerProperties({ layer }: { layer: Layer }) {
     textDirtyRef.current = true;
     const patch: Partial<Layer> = { text: value };
     const previousAutoName = (layer.text ?? "").slice(0, AUTO_TEXT_NAME_LENGTH);
-    if (layer.name === previousAutoName && value.trim()) {
+    // A blank stored name has no custom label yet, so it follows the text too.
+    const autoNamed = !layer.name.trim() || layer.name === previousAutoName;
+    if (autoNamed && value.trim()) {
       patch.name = value.replace(/\s+/g, " ").trim().slice(0, AUTO_TEXT_NAME_LENGTH);
     }
     updateLayer(layer.id, patch);
@@ -423,16 +432,21 @@ export function LayerPanel() {
 
   function startRename(layer: Layer) {
     setRenamingId(layer.id);
-    setRenameValue(layer.name);
+    setRenameValue(layer.name.trim() || fallbackLayerName(layer.kind, t));
   }
 
   /** Simpan nama (Enter & blur); batalkan tanpa mengubah bila kosong. */
   function commitRename() {
     if (!renamingId) return;
     const name = sanitizeName(renameValue);
-    const currentName = layers.find((layer) => layer.id === renamingId)?.name;
-    // Skip no-op renames so pressing Enter/blur without edits does not push duplicate history.
-    if (name && name !== currentName) commitLayerChange(renamingId, { name });
+    const current = layers.find((layer) => layer.id === renamingId);
+    const currentName = current?.name;
+    const currentDisplay = current ? current.name.trim() || fallbackLayerName(current.kind, t) : "";
+    // Skip no-op renames, including confirming the localized label of a blank
+    // stored name, so Enter/blur without edits does not push duplicate history.
+    if (name && name !== currentName && name !== currentDisplay) {
+      commitLayerChange(renamingId, { name });
+    }
     setRenamingId(null);
   }
 
@@ -555,6 +569,9 @@ export function LayerPanel() {
         <AnimatePresence initial={false}>
           {[...layers].reverse().map((layer) => {
             const isPaint = layer.kind === "paint";
+            const displayName = isPaint
+              ? t("panels.layers.paint")
+              : layer.name.trim() || fallbackLayerName(layer.kind, t);
             const active = !isPaint && layer.id === selectedLayerId;
             const index = layers.findIndex((item) => item.id === layer.id);
             const renaming = !isPaint && layer.id === renamingId;
@@ -592,7 +609,7 @@ export function LayerPanel() {
                   onPointerCancel={handleDragEnd}
                   onLostPointerCapture={handleLostCapture}
                   title={t("panels.layers.drag")}
-                  aria-label={`${t("panels.layers.drag")}: ${isPaint ? t("panels.layers.paint") : layer.name}`}
+                  aria-label={`${t("panels.layers.drag")}: ${displayName}`}
                   className="flex h-6 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-ink-faint transition hover:text-ink active:cursor-grabbing"
                 >
                   <GripIcon className="h-3.5 w-3.5" />
@@ -679,7 +696,7 @@ export function LayerPanel() {
                   >
                     <LayerThumb layer={layer} />
                     <span className="min-w-0 flex-1 truncate text-[11px] text-ink">
-                      {layer.name}
+                      {displayName}
                       {layer.locked && (
                         <LockIcon
                           locked

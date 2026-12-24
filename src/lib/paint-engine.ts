@@ -1207,8 +1207,9 @@ function sanitizeLayer(
   }
   seenIds.add(id);
 
-  const defaultName = kind === "text" ? "Teks" : "Gambar";
-  const name = typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : defaultName;
+  // Keep a blank stored name empty: the UI derives a localized label from the
+  // layer kind, so the engine never embeds a specific language.
+  const name = typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : "";
 
   const layer: Layer = {
     id,
