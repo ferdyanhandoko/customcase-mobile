@@ -635,6 +635,8 @@ export function LayerPanel() {
                         event.preventDefault();
                         commitRename();
                       } else if (event.key === "Escape") {
+                        event.preventDefault();
+                        event.stopPropagation();
                         cancelRename();
                       }
                     }}

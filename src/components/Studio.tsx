@@ -270,7 +270,7 @@ function StudioShell() {
   useEffect(() => {
     if (!leftDrawerOpen && !rightDrawerOpen) return;
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         setLeftDrawerOpen(false);
         setRightDrawerOpen(false);
       }
