@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { useEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "./icons";
@@ -387,6 +387,7 @@ export function Drawer({
   closeLabel?: string;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const dragControls = useDragControls();
   useDialogBehavior(open, onClose, panelRef);
 
   return createPortal(
@@ -416,6 +417,8 @@ export function Drawer({
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 340 }}
             drag="y"
+            dragListener={false}
+            dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             dragMomentum={false}
@@ -424,10 +427,16 @@ export function Drawer({
             }}
           >
             <div
-              className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-line-strong"
+              className="mx-auto flex h-8 w-24 shrink-0 touch-none items-center justify-center"
               aria-hidden="true"
-            />
-            <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-2.5 pb-2">
+              onPointerDown={(event) => {
+                event.preventDefault();
+                dragControls.start(event);
+              }}
+            >
+              <div className="h-1.5 w-10 rounded-full bg-line-strong" />
+            </div>
+            <header className="flex shrink-0 items-center justify-between gap-3 px-5 pt-1 pb-2">
               <h2 className="text-sm font-semibold text-ink">{title}</h2>
               <IconButton label={closeLabel ?? title} onClick={onClose}>
                 <XIcon className="h-4 w-4" />
