@@ -371,10 +371,13 @@ export function EditorProvider({ engine, viewState, children }: Props) {
     (id: string) => {
       const source = layersRef.current.find((layer) => layer.id === id);
       if (!source || source.kind === "paint") return;
+      // Blank names fall back to the localized kind label instead of a stray suffix.
+      const baseName =
+        source.name.trim() || t(source.kind === "text" ? "tools.addText" : "tools.addImage");
       const copy: Layer = {
         ...source,
         id: nextId(source.kind),
-        name: `${source.name} ${t("panels.layers.duplicateSuffix")}`,
+        name: `${baseName} ${t("panels.layers.duplicateSuffix")}`,
         x: Math.min(0.9, source.x + 0.05),
         y: Math.min(0.9, source.y + 0.05),
       };
