@@ -619,9 +619,11 @@ export function ColorPanel() {
             {t("tools.colorPanel.bankEmpty")}
           </p>
         ) : (
-          <div className="flex flex-wrap gap-2.5 px-1 pt-2 pb-2">
+          <div className="flex flex-wrap gap-1">
             {bank.map((color) => (
-              <span key={color} className="relative inline-flex">
+              // Each cell reserves 8px of top/right padding for its own 24px
+              // remove button, so sibling cell hit areas never overlap.
+              <span key={color} className="relative inline-flex shrink-0 pt-2 pr-2">
                 <Swatch
                   color={color}
                   active={activeHex === color}
@@ -633,7 +635,7 @@ export function ColorPanel() {
                   onClick={() => removeFromBank(color)}
                   title={t("tools.colorPanel.remove")}
                   aria-label={`${t("tools.colorPanel.remove")} ${color}`}
-                  className="group absolute -top-2.5 -right-2.5 flex h-6 w-6 items-center justify-center rounded-full"
+                  className="group absolute top-0 right-0 flex h-6 w-6 items-center justify-center rounded-full"
                 >
                   <span
                     aria-hidden="true"
