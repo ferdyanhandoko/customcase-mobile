@@ -29,6 +29,15 @@ const QUALITY_PRESETS: Record<
 /** Kecepatan putar otomatis (rad per detik). */
 const AUTO_ROTATE_SPEED = 0.18;
 
+/**
+ * Upper bound for the auto-rotate frame delta (seconds). While a background tab
+ * is hidden, requestAnimationFrame pauses; when it resumes, R3F's clock reports
+ * the whole hidden duration as one delta, which would make the orbit jump by
+ * many radians. Capping keeps normal 60fps rotation unchanged while limiting
+ * catch-up to one small step.
+ */
+const AUTO_ROTATE_MAX_DELTA = 0.1;
+
 /** Warna lingkungan studio per tema. */
 const ENVIRONMENT = {
   dark: { floor: "#101014", cell: "#23232e", section: "#3a3a48" },
@@ -135,7 +144,10 @@ function CameraRig() {
   useFrame((_, delta) => {
     const { autoRotate, locked } = latest.current;
     if (!autoRotate || locked || pressed.current) return;
-    viewState.rotate(delta * AUTO_ROTATE_SPEED, 0);
+    // Clamp the frame delta so resuming from a paused/background tab does not
+    // apply the entire paused duration as one large rotation step.
+    const dt = Math.min(delta, AUTO_ROTATE_MAX_DELTA);
+    viewState.rotate(dt * AUTO_ROTATE_SPEED, 0);
   });
 
   return null;
