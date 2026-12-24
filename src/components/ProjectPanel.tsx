@@ -29,11 +29,14 @@ export function ProjectPanel() {
   const [confirmingClear, setConfirmingClear] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Bersihkan timer konfirmasi saat panel ditutup.
+  // Clear the confirmation timer on unmount. Read the ref at cleanup time so
+  // a timer armed after mount is still cancelled.
   useEffect(() => {
-    const timer = confirmTimer.current;
     return () => {
-      if (timer) clearTimeout(timer);
+      if (confirmTimer.current) {
+        clearTimeout(confirmTimer.current);
+        confirmTimer.current = null;
+      }
     };
   }, []);
 
@@ -98,11 +101,15 @@ export function ProjectPanel() {
     input.click();
   }
 
-  /** Bersihkan lukisan dengan konfirmasi dua langkah (3 detik). */
+  /** Clear the painting with a two-step confirmation (3 seconds). */
   function handleClear() {
     if (!confirmingClear) {
+      if (confirmTimer.current) clearTimeout(confirmTimer.current);
       setConfirmingClear(true);
-      confirmTimer.current = setTimeout(() => setConfirmingClear(false), 3000);
+      confirmTimer.current = setTimeout(() => {
+        confirmTimer.current = null;
+        setConfirmingClear(false);
+      }, 3000);
       return;
     }
     if (confirmTimer.current) {
