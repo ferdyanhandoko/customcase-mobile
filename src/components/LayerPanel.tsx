@@ -169,8 +169,10 @@ function LayerThumb({ layer }: { layer: Layer }) {
 /** Editor properties for the selected text/image layer. */
 function LayerProperties({ layer }: { layer: Layer }) {
   const { t } = useI18n();
-  const { updateLayer, commitLayerChange } = useEditor();
+  const { engine, updateLayer, commitLayerChange } = useEditor();
   const textDirtyRef = useRef(false);
+  // Latest commit function for the unmount cleanup below (avoids stale closures).
+  const commitTextRef = useRef<() => void>(() => {});
 
   const isText = layer.kind === "text";
   const fontSize = layer.fontSize ?? 64;
@@ -200,8 +202,26 @@ function LayerProperties({ layer }: { layer: Layer }) {
   function commitText() {
     if (!textDirtyRef.current) return;
     textDirtyRef.current = false;
+    // A layer removed while editing (e.g. deletion, undo, load) must not get
+    // a no-op history entry. Read the engine's live layers rather than the
+    // render closure, which can still contain the layer during the unmount
+    // render triggered by its removal.
+    if (!engine.getLayers().some((item) => item.id === layer.id)) return;
     commitLayerChange(layer.id, {});
   }
+
+  useEffect(() => {
+    commitTextRef.current = commitText;
+  });
+
+  // Closing the tablet drawer or mobile sheet unmounts this panel without
+  // firing blur on the textarea, so flush pending live text edits to history
+  // here. commitText() clears the dirty flag, keeping blur + unmount idempotent.
+  useEffect(() => {
+    return () => {
+      commitTextRef.current();
+    };
+  }, []);
 
   return (
     <div
