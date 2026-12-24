@@ -1,19 +1,29 @@
 /** Utilitas warna kecil tanpa dependensi tambahan. */
 
+const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const FALLBACK_HEX = "#000000";
+
+/**
+ * Normalize a 3- or 6-digit HEX color (optional leading "#") to lowercase
+ * "#rrggbb". Malformed input falls back to black so color helpers never
+ * produce partial or malformed values.
+ */
 export function normalizeHex(input: string): string {
-  let hex = input.trim().replace("#", "");
+  if (typeof input !== "string") return FALLBACK_HEX;
+  const match = HEX_PATTERN.exec(input.trim());
+  if (!match) return FALLBACK_HEX;
+  let hex = match[1].toLowerCase();
   if (hex.length === 3) {
     hex = hex
       .split("")
       .map((c) => c + c)
       .join("");
   }
-  if (hex.length === 8) hex = hex.slice(0, 6);
-  return `#${hex.toLowerCase()}`;
+  return `#${hex}`;
 }
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const normalized = normalizeHex(hex).replace("#", "");
+  const normalized = normalizeHex(hex).slice(1);
   const value = Number.parseInt(normalized, 16);
   return {
     r: (value >> 16) & 255,
@@ -29,7 +39,7 @@ export function withAlpha(hex: string, alpha: number): string {
 
 export function rgbToHex(r: number, g: number, b: number): string {
   const to = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n)))
+    Math.max(0, Math.min(255, Math.round(Number.isFinite(n) ? n : 0)))
       .toString(16)
       .padStart(2, "0");
   return `#${to(r)}${to(g)}${to(b)}`;
