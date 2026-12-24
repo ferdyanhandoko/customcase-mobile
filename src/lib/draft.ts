@@ -23,10 +23,20 @@ function openDb(): Promise<IDBDatabase | null> {
   }
   if (dbPromise) return dbPromise;
 
-  dbPromise = new Promise((resolve) => {
+  const promise = new Promise<IDBDatabase | null>((resolve) => {
     let settled = false;
     const finish = (db: IDBDatabase | null) => {
-      if (settled) return;
+      if (settled) {
+        // A blocked request can still complete later; close the unused handle.
+        if (db) {
+          try {
+            db.close();
+          } catch {
+            // Ignore close failures.
+          }
+        }
+        return;
+      }
       settled = true;
       resolve(db);
     };
@@ -34,12 +44,39 @@ function openDb(): Promise<IDBDatabase | null> {
     try {
       const request = window.indexedDB.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
+        // Errors thrown here abort the versionchange transaction and surface
+        // through request.onerror.
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           db.createObjectStore(STORE_NAME);
         }
       };
-      request.onsuccess = () => finish(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          try {
+            db.close();
+          } catch {
+            // Ignore close failures.
+          }
+          finish(null);
+          return;
+        }
+        // Drop the cached connection when another tab needs to upgrade it or
+        // when the browser force-closes it.
+        db.onversionchange = () => {
+          try {
+            db.close();
+          } catch {
+            // Ignore close failures.
+          }
+          if (dbPromise === promise) dbPromise = null;
+        };
+        db.onclose = () => {
+          if (dbPromise === promise) dbPromise = null;
+        };
+        finish(db);
+      };
       request.onerror = () => finish(null);
       request.onblocked = () => finish(null);
     } catch {
@@ -47,7 +84,13 @@ function openDb(): Promise<IDBDatabase | null> {
     }
   });
 
-  return dbPromise;
+  dbPromise = promise;
+  // Evict failed or blocked opens so later draft operations retry IndexedDB
+  // instead of staying on the localStorage fallback forever.
+  void promise.then((db) => {
+    if (db === null && dbPromise === promise) dbPromise = null;
+  });
+  return promise;
 }
 
 function normalizeRecord(value: unknown): DraftRecord | null {
