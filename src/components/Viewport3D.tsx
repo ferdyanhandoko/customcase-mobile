@@ -12,7 +12,7 @@ import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { VIEW } from "@/lib/constants";
-import { MAX_EXPORT_DIMENSION } from "@/lib/export";
+import { renderExportSize } from "@/lib/export";
 import { toolCursor } from "@/lib/tool-cursors";
 import type { QualityLevel } from "@/lib/types";
 
@@ -71,15 +71,13 @@ function SnapshotBridge() {
       const prevPixelRatio = gl.getPixelRatio();
       const prevSize = gl.getSize(new THREE.Vector2());
 
-      const baseWidth = Math.max(1, Math.round(size.width));
-      const baseHeight = Math.max(1, Math.round(size.height));
-      let scale = Math.max(1, Math.min(4, options?.scale ?? 1));
-      const maxBase = Math.max(baseWidth, baseHeight);
-      if (maxBase * scale > MAX_EXPORT_DIMENSION) {
-        scale = Math.max(1, MAX_EXPORT_DIMENSION / maxBase);
-      }
-      const targetWidth = Math.max(1, Math.round(baseWidth * scale));
-      const targetHeight = Math.max(1, Math.round(baseHeight * scale));
+      const target = renderExportSize(
+        { width: size.width, height: size.height },
+        options?.scale ?? 1,
+      );
+      if (!target) return null;
+      const targetWidth = target.width;
+      const targetHeight = target.height;
 
       let url: string | null = null;
       try {
