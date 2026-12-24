@@ -101,6 +101,7 @@ export function VariantPicker() {
               onChange={(event) => setModelQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Escape" && modelQuery) {
+                  event.preventDefault();
                   event.stopPropagation();
                   setModelQuery("");
                 }
