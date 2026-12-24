@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { dictionaries } from "@/lib/i18n/dicts";
@@ -25,8 +26,18 @@ function loaderLocale(): LanguageOption["code"] {
   return DEFAULT_LOCALE;
 }
 
+const subscribeLocale = () => () => {};
+
 function StudioLoader() {
-  const locale = loaderLocale();
+  // Use the server default for SSR and hydration so the first client render
+  // matches the prerendered HTML; once hydrated, read the saved locale from
+  // localStorage (useSyncExternalStore avoids a cascading-effect setState).
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    loaderLocale,
+    () => DEFAULT_LOCALE as LanguageOption["code"],
+  );
+
   const t = (key: string) => dictionaries[locale][key] ?? dictionaries.en[key] ?? key;
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-gradient-to-b from-studio-a to-studio-b">
