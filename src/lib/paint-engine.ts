@@ -878,29 +878,68 @@ export class PaintEngine {
       data[p + 3] = 255;
     };
 
+    // Each pixel may be painted at most once. A fill color that is within the
+    // tolerance of the target color still satisfies `matches()` after painting,
+    // so without this mask adjacent rows would be re-pushed indefinitely.
+    // 0 = unvisited, 1 = painted, 2 = excluded (skipped).
+    const visited = new Uint8Array(w * h);
     const stack: number[] = [startX, startY];
     let changed = false;
 
     while (stack.length > 0) {
-      const y = stack.pop() as number;
-      const x = stack.pop() as number;
-      if (y < 0 || y >= h || x < 0 || x >= w) continue;
+      const seedY = stack.pop() as number;
+      const seedX = stack.pop() as number;
+      if (seedY < 0 || seedY >= h || seedX < 0 || seedX >= w) continue;
+      const rowBase = seedY * w;
+      const seedIndex = rowBase + seedX;
+      if (visited[seedIndex] !== 0 || !matches(seedIndex)) continue;
 
-      let left = x;
-      while (left >= 0 && matches(y * w + left)) left -= 1;
-      left += 1;
-      let right = x;
-      while (right < w && matches(y * w + right)) right += 1;
-      right -= 1;
-
-      if (left > right) continue;
+      // Expand the seed to the full contiguous matching span on this row.
+      let left = seedX;
+      while (left > 0) {
+        const prev = rowBase + left - 1;
+        if (visited[prev] !== 0 || !matches(prev)) break;
+        left -= 1;
+      }
+      let right = seedX;
+      while (right < w - 1) {
+        const next = rowBase + right + 1;
+        if (visited[next] !== 0 || !matches(next)) break;
+        right += 1;
+      }
 
       for (let i = left; i <= right; i += 1) {
-        if (this.isExcluded(i, y)) continue;
-        paint(y * w + i);
+        const index = rowBase + i;
+        if (visited[index] !== 0) continue;
+        if (this.isExcluded(i, seedY)) {
+          visited[index] = 2;
+          continue;
+        }
+        visited[index] = 1;
+        paint(index);
         changed = true;
-        if (y > 0 && matches((y - 1) * w + i)) stack.push(i, y - 1);
-        if (y < h - 1 && matches((y + 1) * w + i)) stack.push(i, y + 1);
+      }
+
+      // Push one seed per contiguous matching run on the rows above and below,
+      // only where this span actually painted a pixel. This keeps the fill
+      // O(area) instead of re-queuing every pixel of the span.
+      for (let ny = seedY - 1; ny <= seedY + 1; ny += 2) {
+        if (ny < 0 || ny >= h) continue;
+        const neighborBase = ny * w;
+        let inRun = false;
+        for (let i = left; i <= right; i += 1) {
+          const neighbor = neighborBase + i;
+          const canSeed =
+            visited[rowBase + i] === 1 && visited[neighbor] === 0 && matches(neighbor);
+          if (!canSeed) {
+            inRun = false;
+            continue;
+          }
+          if (!inRun) {
+            stack.push(i, ny);
+            inRun = true;
+          }
+        }
       }
     }
 
