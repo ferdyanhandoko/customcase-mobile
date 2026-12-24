@@ -25,6 +25,7 @@ export function DraftAutosave() {
     setPhoneModelId,
     setVariant,
     setCaseColor,
+    markProjectSaved,
   } = useEditor();
   const { t } = useI18n();
   const { showToast } = useToast();
@@ -36,13 +37,33 @@ export function DraftAutosave() {
     caseColor,
     hasUnsavedChanges,
   });
-  const actionsRef = useRef({ setPhoneModelId, setVariant, setCaseColor, showToast, t });
+  const actionsRef = useRef({
+    setPhoneModelId,
+    setVariant,
+    setCaseColor,
+    markProjectSaved,
+    showToast,
+    t,
+  });
   const hydratedRef = useRef(false);
+  /**
+   * Set after restoring a draft: the autosaved data already matches the
+   * engine, so scheduling driven by the restore's own state/render updates is
+   * skipped until the next real edit marks the project dirty.
+   */
+  const skipAutosaveRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     latestRef.current = { engine, phoneModelId, variant, caseColor, hasUnsavedChanges };
-    actionsRef.current = { setPhoneModelId, setVariant, setCaseColor, showToast, t };
+    actionsRef.current = {
+      setPhoneModelId,
+      setVariant,
+      setCaseColor,
+      markProjectSaved,
+      showToast,
+      t,
+    };
   });
 
   const buildProject = useCallback(() => {
@@ -76,6 +97,7 @@ export function DraftAutosave() {
 
   const scheduleAutosave = useCallback(() => {
     if (!hydratedRef.current) return;
+    if (skipAutosaveRef.current) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
@@ -115,6 +137,11 @@ export function DraftAutosave() {
               if (meta.variant) actionsRef.current.setVariant(meta.variant);
               if (meta.caseColor) actionsRef.current.setCaseColor(meta.caseColor);
             }
+            // Loading commits to history and metadata setters mark dirty; the
+            // restored draft is already saved, so clear dirty last and suppress
+            // autosave until a real edit happens.
+            actionsRef.current.markProjectSaved();
+            skipAutosaveRef.current = true;
             actionsRef.current.showToast(
               actionsRef.current.t("tools.project.draftRestored"),
               "info",
@@ -128,7 +155,7 @@ export function DraftAutosave() {
       }
 
       hydratedRef.current = true;
-      if (engine.canUndo() || latestRef.current.hasUnsavedChanges) {
+      if (!skipAutosaveRef.current && (engine.canUndo() || latestRef.current.hasUnsavedChanges)) {
         scheduleAutosave();
       }
     }
@@ -140,6 +167,14 @@ export function DraftAutosave() {
   }, [engine, scheduleAutosave]);
 
   /* ------------------------------ autosave ------------------------------- */
+
+  // Any real edit marks the project dirty; lift the post-restore suppression
+  // and make sure edits that do not change React state (e.g. painting) schedule.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    skipAutosaveRef.current = false;
+    scheduleAutosave();
+  }, [hasUnsavedChanges, scheduleAutosave]);
 
   useEffect(() => {
     scheduleAutosave();
