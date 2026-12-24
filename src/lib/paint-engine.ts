@@ -113,6 +113,12 @@ export class PaintEngine {
    * also bump the token so a late restore cannot overwrite newer work.
    */
   private restoreToken = 0;
+  /**
+   * Target history index of the latest requested (possibly still decoding)
+   * undo/redo, so rapid repeated requests keep stepping through history even
+   * though `index` only moves once a restore succeeds.
+   */
+  private pendingIndex: number | null = null;
   /** Conservative flag: true when the paint layer may contain raster content. */
   private paintMarks = false;
   /** Set by `dispose()`; blocks late async image decodes/restores and re-disposal. */
@@ -563,6 +569,7 @@ export class PaintEngine {
     // A new commit supersedes any in-flight undo/redo restore; bump the token
     // so a late snapshot decode is skipped instead of overwriting newer state.
     this.restoreToken += 1;
+    this.pendingIndex = null;
     this.history = this.history.slice(0, this.index + 1);
     this.history.push(this.snapshot());
     if (this.history.length > MAX_HISTORY) this.history.shift();
@@ -581,24 +588,37 @@ export class PaintEngine {
     return this.index < this.history.length - 1;
   }
 
-  private async restore(entry: HistoryEntry, token: number) {
-    const image = new Image();
-    const loaded = new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
+  private decodeSnapshot(src: string): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
       image.onerror = () => reject(new Error("Gagal memuat riwayat."));
+      image.src = src;
     });
-    image.src = entry.base;
+  }
 
+  /**
+   * Invariant: the history index advances only after the target snapshot has
+   * decoded successfully. If decoding fails, index, canvas state, and layers
+   * stay untouched so the history never desyncs from the applied snapshot.
+   */
+  private async restore(entry: HistoryEntry, token: number, targetIndex: number) {
+    let image: HTMLImageElement;
     try {
-      await loaded;
+      image = await this.decodeSnapshot(entry.base);
     } catch {
-      return;
+      // Failed decode: keep index/state unchanged so history stays in sync.
+      if (token === this.restoreToken) this.pendingIndex = null;
+      return false;
     }
 
-    // A newer undo/redo (or dispose) superseded this restore while the
-    // snapshot was decoding; skip stale state and callbacks.
-    if (this.disposed || token !== this.restoreToken) return;
+    // A newer undo/redo, a commit, or a dispose superseded this restore while
+    // the snapshot was decoding; skip stale state and callbacks without moving
+    // the index.
+    if (this.disposed || token !== this.restoreToken) return false;
 
+    this.index = targetIndex;
+    this.pendingIndex = null;
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
     this.paintMarks = entry.hasPaint;
@@ -607,20 +627,25 @@ export class PaintEngine {
     this.scheduleComposite();
     this.callbacks.onHistory?.();
     this.callbacks.onLayers?.(cloneLayers(this.layers));
+    return true;
   }
 
   async undo() {
-    if (!this.canUndo()) return;
-    this.index -= 1;
+    const from = this.pendingIndex ?? this.index;
+    if (from <= 0) return false;
+    const targetIndex = from - 1;
+    this.pendingIndex = targetIndex;
     const token = ++this.restoreToken;
-    await this.restore(this.history[this.index], token);
+    return this.restore(this.history[targetIndex], token, targetIndex);
   }
 
   async redo() {
-    if (!this.canRedo()) return;
-    this.index += 1;
+    const from = this.pendingIndex ?? this.index;
+    if (from >= this.history.length - 1) return false;
+    const targetIndex = from + 1;
+    this.pendingIndex = targetIndex;
     const token = ++this.restoreToken;
-    await this.restore(this.history[this.index], token);
+    return this.restore(this.history[targetIndex], token, targetIndex);
   }
 
   // ---------------------------------------------------------------- painting
