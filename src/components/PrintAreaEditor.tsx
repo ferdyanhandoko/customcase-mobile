@@ -42,6 +42,21 @@ function normToCanvasPx(point: { x: number; y: number }) {
   return { x: point.x * CANVAS.width, y: point.y * CANVAS.height };
 }
 
+/** Bandingkan nilai akhir drag dengan nilai awal; klik tanpa perubahan = no-op. */
+function dragChanged(drag: DragState): boolean {
+  const eps = 1e-6;
+  const { origin, last } = drag;
+  if (Math.abs(last.x - origin.x) > eps) return true;
+  if (Math.abs(last.y - origin.y) > eps) return true;
+  if (Math.abs(last.width - origin.width) > eps) return true;
+  if (Math.abs(last.rotation - origin.rotation) > eps) return true;
+  return (
+    origin.fontSize !== undefined &&
+    last.fontSize !== undefined &&
+    Math.abs(last.fontSize - origin.fontSize) > eps
+  );
+}
+
 /** Ikon toggle panduan cetak: bingkai putus-putus dengan garis tengah. */
 function GuidesIcon({ className }: { className: string }) {
   return (
@@ -232,21 +247,48 @@ export function PrintAreaEditor() {
     dragRef.current = { ...drag, last: { ...drag.last, width } };
   };
 
-  const onPointerUp = (event: React.PointerEvent) => {
-    const drag = dragRef.current;
-    dragRef.current = null;
-    if (!drag) return;
-
+  /** Lepas pointer capture dan pulihkan kursor frame. */
+  const endPointer = (event: React.PointerEvent) => {
     try {
       frameRef.current?.releasePointerCapture(event.pointerId);
     } catch {
       // Pointer sudah dilepas; aman diabaikan.
     }
     if (frameRef.current) frameRef.current.style.cursor = "";
+  };
+
+  const onPointerUp = (event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag) return;
+
+    endPointer(event);
+
+    // Klik tanpa gerakan tidak boleh membuat entri riwayat no-op.
+    if (!dragChanged(drag)) return;
 
     // Commit dari nilai live terakhir di dragRef — bukan dari state yang
     // mungkin belum ter-flush saat event diskrit pointerup diproses.
     commitLayerChange(drag.id, drag.last);
+  };
+
+  const onPointerCancel = (event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag) return;
+
+    endPointer(event);
+
+    // Gesture dibatalkan: kembalikan layer ke nilai awal tanpa entri riwayat.
+    if (!dragChanged(drag)) return;
+    const restore: Partial<Layer> = {
+      x: drag.origin.x,
+      y: drag.origin.y,
+      width: drag.origin.width,
+      rotation: drag.origin.rotation,
+    };
+    if (drag.origin.fontSize !== undefined) restore.fontSize = drag.origin.fontSize;
+    updateLayer(drag.id, restore);
   };
 
   /* -------------------------------- view -------------------------------- */
@@ -280,7 +322,8 @@ export function PrintAreaEditor() {
           style={{ width, height }}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onLostPointerCapture={onPointerCancel}
         >
           {/* Hasil lukisan */}
           <canvas
