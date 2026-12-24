@@ -20,6 +20,8 @@ const CORNER_CLASS: Record<Corner, string> = {
 type DragState = {
   mode: "move" | "scale" | "rotate";
   id: string;
+  /** Active pointer that owns this gesture; other pointers must not hijack or end it. */
+  pointerId: number;
   startX: number;
   startY: number;
   /** Pointer angle around the layer center at gesture start, in isotropic canvas pixel space (radians). */
@@ -165,6 +167,10 @@ export function PrintAreaEditor() {
     corner?: Corner,
   ) => {
     event.stopPropagation();
+    // Ignore secondary pointers while a gesture is in progress so a second
+    // finger cannot hijack or commit the active layer drag.
+    if (dragRef.current) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     selectLayer(layer.id);
     if (layer.locked) return;
 
@@ -182,6 +188,7 @@ export function PrintAreaEditor() {
     dragRef.current = {
       mode,
       id: layer.id,
+      pointerId: event.pointerId,
       startX: point.x,
       startY: point.y,
       startAngle: Math.atan2(pointerPx.y - centerPx.y, pointerPx.x - centerPx.x),
@@ -198,12 +205,19 @@ export function PrintAreaEditor() {
       last: { x: layer.x, y: layer.y, width: layer.width, rotation: layer.rotation },
     };
 
-    frameRef.current?.setPointerCapture(event.pointerId);
+    const frame = frameRef.current;
+    if (frame && !frame.hasPointerCapture(event.pointerId)) {
+      try {
+        frame.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture may be unavailable; gesture still degrades safely.
+      }
+    }
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
     const drag = dragRef.current;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
 
     const point = pointerToNorm(event);
 
@@ -249,18 +263,21 @@ export function PrintAreaEditor() {
 
   /** Lepas pointer capture dan pulihkan kursor frame. */
   const endPointer = (event: React.PointerEvent) => {
+    const frame = frameRef.current;
     try {
-      frameRef.current?.releasePointerCapture(event.pointerId);
+      if (frame?.hasPointerCapture(event.pointerId)) {
+        frame.releasePointerCapture(event.pointerId);
+      }
     } catch {
       // Pointer sudah dilepas; aman diabaikan.
     }
-    if (frameRef.current) frameRef.current.style.cursor = "";
+    if (frame) frame.style.cursor = "";
   };
 
   const onPointerUp = (event: React.PointerEvent) => {
     const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    if (!drag) return;
 
     endPointer(event);
 
@@ -274,8 +291,8 @@ export function PrintAreaEditor() {
 
   const onPointerCancel = (event: React.PointerEvent) => {
     const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    if (!drag) return;
 
     endPointer(event);
 
@@ -380,7 +397,7 @@ export function PrintAreaEditor() {
                   type="button"
                   onPointerDown={(event) => beginDrag(event, layer, "move")}
                   className={`absolute inset-0 rounded-md border transition ${
-                    layer.locked ? "cursor-default" : "cursor-move"
+                    layer.locked ? "cursor-default" : "cursor-move touch-none"
                   } ${
                     active
                       ? "border-accent bg-accent-soft"
@@ -399,7 +416,7 @@ export function PrintAreaEditor() {
                         tabIndex={-1}
                         aria-label={t("panels.print.scale")}
                         onPointerDown={(event) => beginDrag(event, layer, "scale", corner)}
-                        className={`absolute h-3 w-3 rounded-full border-2 border-bg bg-accent ${CORNER_CLASS[corner]}`}
+                        className={`absolute h-3 w-3 touch-none rounded-full border-2 border-bg bg-accent ${CORNER_CLASS[corner]}`}
                         style={{ cursor: resizeCursorForCornerRotation(layer.rotation, corner) }}
                       />
                     ))}
@@ -409,7 +426,7 @@ export function PrintAreaEditor() {
                       tabIndex={-1}
                       aria-label={t("panels.print.rotate")}
                       onPointerDown={(event) => beginDrag(event, layer, "rotate")}
-                      className="absolute -top-7 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab rounded-full border-2 border-bg bg-ink"
+                      className="absolute -top-7 left-1/2 h-3 w-3 -translate-x-1/2 cursor-grab touch-none rounded-full border-2 border-bg bg-ink"
                     />
                     <span className="pointer-events-none absolute -top-6 left-1/2 h-4 w-px -translate-x-1/2 bg-ink-faint" />
                   </>
