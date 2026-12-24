@@ -279,6 +279,26 @@ function StudioShell() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [leftDrawerOpen, rightDrawerOpen]);
 
+  // Drawer tablet (768-1279px) hanya disembunyikan lewat CSS di luar rentang
+  // tersebut. Tutup state-nya saat breakpoint berubah agar pintasan keyboard
+  // tidak terkunci; state awal memang selalu tertutup.
+  useEffect(() => {
+    const md = window.matchMedia("(min-width: 768px)");
+    const xl = window.matchMedia("(min-width: 1280px)");
+    function syncTabletRange() {
+      if (!md.matches || xl.matches) {
+        setLeftDrawerOpen(false);
+        setRightDrawerOpen(false);
+      }
+    }
+    md.addEventListener("change", syncTabletRange);
+    xl.addEventListener("change", syncTabletRange);
+    return () => {
+      md.removeEventListener("change", syncTabletRange);
+      xl.removeEventListener("change", syncTabletRange);
+    };
+  }, []);
+
   // Pintasan dimatikan saat ada overlay agar tidak mengubah state "di baliknya".
   const shortcutsEnabled =
     !settingsOpen &&
