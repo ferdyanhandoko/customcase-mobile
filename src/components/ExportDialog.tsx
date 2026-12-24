@@ -8,7 +8,7 @@ import {
   designExportSize,
   downloadDataUrl,
   embedPngDpi,
-  MAX_EXPORT_DIMENSION,
+  renderExportSize,
   renderScaleFits,
   type DesignPresetId,
   type ExportBackground,
@@ -78,17 +78,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
     [preset, designScale, panel.height, panel.width],
   );
 
-  const maxViewportDim = viewportSize ? Math.max(viewportSize.width, viewportSize.height) : 0;
-  const effectiveRenderScale =
-    viewportSize && maxViewportDim > 0
-      ? Math.max(1, Math.min(renderScale, MAX_EXPORT_DIMENSION / maxViewportDim))
-      : renderScale;
-  const renderSize = viewportSize
-    ? {
-        width: Math.max(1, Math.round(viewportSize.width * effectiveRenderScale)),
-        height: Math.max(1, Math.round(viewportSize.height * effectiveRenderScale)),
-      }
-    : null;
+  const renderSize = renderExportSize(viewportSize, renderScale);
 
   function backgroundFor(mode: ExportBackgroundMode, color: string): ExportBackground {
     return mode === "color" ? { mode: "color", color } : { mode: "transparent", color };

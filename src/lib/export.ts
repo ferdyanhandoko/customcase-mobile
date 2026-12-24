@@ -59,6 +59,33 @@ export function renderScaleFits(
   return Math.max(viewport.width, viewport.height) * scale <= MAX_EXPORT_DIMENSION;
 }
 
+/**
+ * Compute the pixel dimensions of a 3D viewport snapshot.
+ *
+ * The requested scale is clamped to 1×–4×. Whenever the scaled capture would
+ * exceed MAX_EXPORT_DIMENSION on either axis, the entire capture is scaled
+ * down proportionally so neither axis crosses the cap. This also applies when
+ * the CSS viewport itself is larger than the cap (for example on very large or
+ * heavily zoomed displays). Returns null for a missing or non-finite viewport.
+ */
+export function renderExportSize(
+  viewport: { width: number; height: number } | null,
+  scale: number,
+): { width: number; height: number } | null {
+  if (!viewport) return null;
+  const baseWidth = Math.max(1, Math.round(viewport.width));
+  const baseHeight = Math.max(1, Math.round(viewport.height));
+  if (!Number.isFinite(baseWidth) || !Number.isFinite(baseHeight)) return null;
+
+  const requestedScale = Number.isFinite(scale) ? Math.max(1, Math.min(4, scale)) : 1;
+  const maxBase = Math.max(baseWidth, baseHeight);
+  const fitScale = Math.min(requestedScale, MAX_EXPORT_DIMENSION / maxBase);
+  return {
+    width: Math.max(1, Math.min(MAX_EXPORT_DIMENSION, Math.round(baseWidth * fitScale))),
+    height: Math.max(1, Math.min(MAX_EXPORT_DIMENSION, Math.round(baseHeight * fitScale))),
+  };
+}
+
 /** Download a data URL as a file. */
 export function downloadDataUrl(dataUrl: string, filename: string) {
   const link = document.createElement("a");
