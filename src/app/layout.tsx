@@ -52,6 +52,34 @@ const THEME_BOOTSTRAP = `(() => {
   }
 })();`;
 
+/**
+ * Apply the HTML `lang` attribute from the saved locale before React hydrates,
+ * so the initial server HTML does not stay on "en". Constant string only — the
+ * locale map mirrors src/lib/i18n/languages.ts (no user input interpolated).
+ */
+const LOCALE_BOOTSTRAP = `(() => {
+  try {
+    const stored = localStorage.getItem("ccs.locale");
+    const langs = {
+      en: "en",
+      id: "id",
+      zh: "zh-CN",
+      ja: "ja",
+      ko: "ko",
+      es: "es",
+      fr: "fr",
+      de: "de",
+      pt: "pt",
+      ru: "ru",
+    };
+    if (typeof stored === "string" && Object.prototype.hasOwnProperty.call(langs, stored)) {
+      document.documentElement.lang = langs[stored];
+    }
+  } catch {
+    // Keep the default "en" lang.
+  }
+})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -61,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOTSTRAP }} />
       </head>
       <body className="flex min-h-full flex-col">
         {children}
