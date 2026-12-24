@@ -22,12 +22,25 @@ type DragState = {
   id: string;
   startX: number;
   startY: number;
+  /** Pointer angle around the layer center at gesture start, in isotropic canvas pixel space (radians). */
+  startAngle: number;
+  /** Pointer distance from the layer center at gesture start, in isotropic canvas pixels. */
+  startDistance: number;
   origin: { x: number; y: number; width: number; rotation: number; fontSize?: number };
   centerX: number;
   centerY: number;
   /** Nilai live terakhir; sumber commit saat pointerup (bebas race prioritas event). */
   last: { x: number; y: number; width: number; rotation: number; fontSize?: number };
 };
+
+/**
+ * Convert a normalized print-area point (0..1) to isotropic canvas pixels.
+ * The print area is 5:12, so horizontal and vertical normalized units differ
+ * in physical length; angle and distance math must run in pixel space.
+ */
+function normToCanvasPx(point: { x: number; y: number }) {
+  return { x: point.x * CANVAS.width, y: point.y * CANVAS.height };
+}
 
 /** Ikon toggle panduan cetak: bingkai putus-putus dengan garis tengah. */
 function GuidesIcon({ className }: { className: string }) {
@@ -148,12 +161,16 @@ export function PrintAreaEditor() {
           : "grabbing";
     }
     const point = pointerToNorm(event);
+    const centerPx = normToCanvasPx({ x: layer.x, y: layer.y });
+    const pointerPx = normToCanvasPx(point);
     const fontSize = layer.kind === "text" ? (layer.fontSize ?? 64) : undefined;
     dragRef.current = {
       mode,
       id: layer.id,
       startX: point.x,
       startY: point.y,
+      startAngle: Math.atan2(pointerPx.y - centerPx.y, pointerPx.x - centerPx.x),
+      startDistance: Math.hypot(pointerPx.x - centerPx.x, pointerPx.y - centerPx.y),
       origin: {
         x: layer.x,
         y: layer.y,
@@ -183,21 +200,25 @@ export function PrintAreaEditor() {
       return;
     }
 
+    const centerPx = normToCanvasPx({ x: drag.centerX, y: drag.centerY });
+    const pointerPx = normToCanvasPx(point);
+
     if (drag.mode === "rotate") {
-      const angle = (Math.atan2(point.y - drag.centerY, point.x - drag.centerX) * 180) / Math.PI;
-      // Handle berada di atas kotak, jadi rotasi = sudut + 90.
-      const rotation = Math.round(((angle + 90 + 540) % 360) - 180);
+      const angle = Math.atan2(pointerPx.y - centerPx.y, pointerPx.x - centerPx.x);
+      const deltaDeg = ((angle - drag.startAngle) * 180) / Math.PI;
+      // CSS rotation is clockwise in screen space (y down), matching atan2 growth.
+      const rotation = Math.round(
+        ((((drag.origin.rotation + deltaDeg + 180) % 360) + 360) % 360) - 180,
+      );
       updateLayer(drag.id, { rotation });
       dragRef.current = { ...drag, last: { ...drag.last, rotation } };
       return;
     }
 
-    // scale: bandingkan jarak pointer ke pusat saat ini vs saat mulai.
-    const startDistance = Math.hypot(drag.startX - drag.centerX, drag.startY - drag.centerY);
-    const currentDistance = Math.hypot(point.x - drag.centerX, point.y - drag.centerY);
-    if (startDistance < 0.0001) return;
-
-    const factor = currentDistance / startDistance;
+    // scale: bandingkan jarak pointer ke pusat saat ini vs saat mulai (ruang piksel isotropik).
+    if (drag.startDistance < 0.0001) return;
+    const currentDistance = Math.hypot(pointerPx.x - centerPx.x, pointerPx.y - centerPx.y);
+    const factor = currentDistance / drag.startDistance;
     const width = Math.min(1.4, Math.max(0.04, drag.origin.width * factor));
     if (drag.origin.fontSize !== undefined) {
       const fontSize = Math.round(
