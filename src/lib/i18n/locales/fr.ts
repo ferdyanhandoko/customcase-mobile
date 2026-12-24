@@ -111,6 +111,7 @@ export const fr: Record<TranslationKey, string> = {
   "tools.line": "Ligne",
   "tools.rect": "Rectangle",
   "tools.ellipse": "Ellipse",
+  "tools.shapeMode": "Mode de forme",
   "tools.shapeMode.stroke": "Contour",
   "tools.shapeMode.fill": "Remplissage",
   "tools.symmetry": "Symétrie miroir",
