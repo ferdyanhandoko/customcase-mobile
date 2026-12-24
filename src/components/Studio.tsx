@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PaintEngine } from "@/lib/paint-engine";
 import { ViewState } from "@/lib/view-state";
 import { EditorProvider, useEditor } from "@/lib/editor-context";
@@ -24,7 +24,7 @@ import { PrintAreaEditor } from "./PrintAreaEditor";
 import { ViewControls } from "./ViewControls";
 import { ProjectPanel } from "./ProjectPanel";
 import { StickerPanel } from "./StickerPanel";
-import { Drawer, Panel } from "./ui";
+import { Drawer, Panel, useDialogBehavior } from "./ui";
 import { CANVAS, VIEW } from "@/lib/constants";
 import type { ToolId } from "@/lib/types";
 
@@ -148,6 +148,71 @@ function MobileSheet({ tab, onClose }: { tab: MobileTabId | null; onClose: () =>
   );
 }
 
+/* ----------------------------- drawer tablet ------------------------------ */
+
+/**
+ * Drawer samping untuk tata letak tablet (768-1279px). Memakai perilaku dialog
+ * bersama: fokus masuk ke drawer, Tab berputar di dalamnya, Esc menutup, dan
+ * fokus kembali ke tombol pemicu saat ditutup.
+ */
+function TabletDrawer({
+  open,
+  side,
+  label,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  side: "left" | "right";
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const panelRef = useRef<HTMLElement | null>(null);
+  useDialogBehavior(open, onClose, panelRef);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[60] hidden md:block xl:hidden"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("shell.common.close")}
+            className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-sm"
+            onClick={onClose}
+          />
+          <motion.aside
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={label}
+            tabIndex={-1}
+            className={`absolute inset-y-0 flex flex-col gap-4 overflow-y-auto bg-panel-strong px-3 py-4 shadow-2xl backdrop-blur-xl focus:outline-none ${
+              side === "left"
+                ? "left-0 w-80 max-w-[86vw] border-r border-line"
+                : "right-0 w-[22rem] max-w-[90vw] border-l border-line"
+            }`}
+            initial={{ x: side === "left" ? "-100%" : "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: side === "left" ? "-100%" : "100%" }}
+            transition={{ type: "spring", damping: 32, stiffness: 340 }}
+          >
+            {children}
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 /* --------------------------- pintasan keyboard ----------------------------- */
 
 /** Alat yang dipetakan ke tombol huruf. */
@@ -266,19 +331,6 @@ function StudioShell() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
-  // Esc menutup drawer tablet (drawer tidak memakai useDialogBehavior).
-  useEffect(() => {
-    if (!leftDrawerOpen && !rightDrawerOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !event.defaultPrevented) {
-        setLeftDrawerOpen(false);
-        setRightDrawerOpen(false);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [leftDrawerOpen, rightDrawerOpen]);
-
   // Drawer tablet (768-1279px) hanya disembunyikan lewat CSS di luar rentang
   // tersebut. Tutup state-nya saat breakpoint berubah agar pintasan keyboard
   // tidak terkunci; state awal memang selalu tertutup.
@@ -353,70 +405,24 @@ function StudioShell() {
       </main>
 
       {/* Drawer kiri untuk tablet (768-1279px): panel desain */}
-      <AnimatePresence>
-        {leftDrawerOpen && (
-          <motion.div
-            className="fixed inset-0 z-[60] hidden md:block xl:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-          >
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={t("shell.common.close")}
-              className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-sm"
-              onClick={() => setLeftDrawerOpen(false)}
-            />
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-label={t("shell.menu.open")}
-              className="absolute inset-y-0 left-0 flex w-80 max-w-[86vw] flex-col gap-4 overflow-y-auto border-r border-line bg-panel-strong px-3 py-4 shadow-2xl backdrop-blur-xl"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", damping: 32, stiffness: 340 }}
-            >
-              <LeftPanels />
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <TabletDrawer
+        open={leftDrawerOpen}
+        side="left"
+        label={t("shell.menu.open")}
+        onClose={() => setLeftDrawerOpen(false)}
+      >
+        <LeftPanels />
+      </TabletDrawer>
 
       {/* Drawer kanan untuk tablet (768-1279px): layer, warna, area cetak */}
-      <AnimatePresence>
-        {rightDrawerOpen && (
-          <motion.div
-            className="fixed inset-0 z-[60] hidden md:block xl:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-          >
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label={t("shell.common.close")}
-              className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-sm"
-              onClick={() => setRightDrawerOpen(false)}
-            />
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-label={t("shell.panel.right.title")}
-              className="absolute inset-y-0 right-0 flex w-[22rem] max-w-[90vw] flex-col gap-4 overflow-y-auto border-l border-line bg-panel-strong px-3 py-4 shadow-2xl backdrop-blur-xl"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 32, stiffness: 340 }}
-            >
-              <RightPanels />
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <TabletDrawer
+        open={rightDrawerOpen}
+        side="right"
+        label={t("shell.panel.right.title")}
+        onClose={() => setRightDrawerOpen(false)}
+      >
+        <RightPanels />
+      </TabletDrawer>
 
       {/* Navigasi & sheet mobile (<768px) */}
       <MobileNav active={activeTab} onSelect={setActiveTab} />

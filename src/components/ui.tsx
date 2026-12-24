@@ -233,7 +233,7 @@ const FOCUSABLE_SELECTOR =
  * Tab berputar di dalam dialog, fokus dikembalikan saat menutup,
  * dan scroll body dikunci selama dialog terbuka.
  */
-function useDialogBehavior(
+export function useDialogBehavior(
   open: boolean,
   onClose: () => void,
   panelRef: RefObject<HTMLElement | null>,
@@ -264,12 +264,16 @@ function useDialogBehavior(
       const firstItem = items[0];
       const lastItem = items[items.length - 1];
       const active = document.activeElement;
+      // The panel itself has tabIndex=-1. Treat focus on the panel as both the
+      // start and end boundary so Shift+Tab enters the list instead of
+      // escaping to the background (panel.contains(panel) is true).
+      const atPanel = active === panel;
       if (event.shiftKey) {
-        if (active === firstItem || !panel.contains(active)) {
+        if (atPanel || active === firstItem || !panel.contains(active)) {
           event.preventDefault();
           lastItem.focus();
         }
-      } else if (active === lastItem || !panel.contains(active)) {
+      } else if (atPanel || active === lastItem || !panel.contains(active)) {
         event.preventDefault();
         firstItem.focus();
       }
