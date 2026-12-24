@@ -109,6 +109,7 @@ export const zh: Record<TranslationKey, string> = {
   "tools.line": "直线",
   "tools.rect": "矩形",
   "tools.ellipse": "椭圆",
+  "tools.shapeMode": "形状模式",
   "tools.shapeMode.stroke": "描边",
   "tools.shapeMode.fill": "填充",
   "tools.symmetry": "镜像对称",

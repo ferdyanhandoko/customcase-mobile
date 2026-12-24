@@ -110,6 +110,7 @@ export const ru: Record<TranslationKey, string> = {
   "tools.line": "Линия",
   "tools.rect": "Прямоугольник",
   "tools.ellipse": "Эллипс",
+  "tools.shapeMode": "Режим фигуры",
   "tools.shapeMode.stroke": "Контур",
   "tools.shapeMode.fill": "Заливка",
   "tools.symmetry": "Зеркальная симметрия",

@@ -110,6 +110,7 @@ export const ko: Record<TranslationKey, string> = {
   "tools.line": "선",
   "tools.rect": "직사각형",
   "tools.ellipse": "타원",
+  "tools.shapeMode": "도형 모드",
   "tools.shapeMode.stroke": "외곽선",
   "tools.shapeMode.fill": "채우기",
   "tools.symmetry": "거울 대칭",

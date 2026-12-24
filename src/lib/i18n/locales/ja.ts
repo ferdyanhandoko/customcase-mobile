@@ -111,6 +111,7 @@ export const ja: Record<TranslationKey, string> = {
   "tools.line": "直線",
   "tools.rect": "長方形",
   "tools.ellipse": "楕円",
+  "tools.shapeMode": "図形モード",
   "tools.shapeMode.stroke": "アウトライン",
   "tools.shapeMode.fill": "塗りつぶし",
   "tools.symmetry": "ミラー対称",

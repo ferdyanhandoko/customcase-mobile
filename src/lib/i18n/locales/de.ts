@@ -112,6 +112,7 @@ export const de: Record<TranslationKey, string> = {
   "tools.line": "Linie",
   "tools.rect": "Rechteck",
   "tools.ellipse": "Ellipse",
+  "tools.shapeMode": "Formmodus",
   "tools.shapeMode.stroke": "Umriss",
   "tools.shapeMode.fill": "Füllung",
   "tools.symmetry": "Spiegelsymmetrie",

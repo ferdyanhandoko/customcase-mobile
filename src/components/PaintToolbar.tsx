@@ -237,7 +237,7 @@ export function PaintToolbar() {
       {/* Mode bentuk (hanya saat alat bentuk aktif) */}
       {isShapeTool && (
         <>
-          <div className="segmented shrink-0">
+          <div className="segmented shrink-0" role="group" aria-label={t("tools.shapeMode")}>
             <button
               type="button"
               className="segmented-item"
