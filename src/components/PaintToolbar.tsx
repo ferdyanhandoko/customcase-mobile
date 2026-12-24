@@ -242,6 +242,7 @@ export function PaintToolbar() {
               type="button"
               className="segmented-item"
               data-active={shapeMode === "stroke"}
+              aria-pressed={shapeMode === "stroke"}
               onClick={() => setShapeMode("stroke")}
             >
               {t("tools.shapeMode.stroke")}
@@ -250,6 +251,7 @@ export function PaintToolbar() {
               type="button"
               className="segmented-item"
               data-active={shapeMode === "fill"}
+              aria-pressed={shapeMode === "fill"}
               onClick={() => setShapeMode("fill")}
             >
               {t("tools.shapeMode.fill")}
