@@ -492,10 +492,14 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         }
         rotating.current = true;
         if (event.pointerType === "mouse") canvas.style.cursor = "grabbing";
-        lastPointer.current = { x: event.clientX, y: event.clientY };
         if (activePointers.current.size === 2) {
           const [a, b] = [...activePointers.current.values()];
           pinchDistance.current = Math.hypot(a.x - b.x, a.y - b.y);
+          // Anchor the gesture at the two-finger centroid so the first move does
+          // not apply the half-separation offset as a camera jump.
+          lastPointer.current = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        } else {
+          lastPointer.current = { x: event.clientX, y: event.clientY };
         }
         return;
       }
