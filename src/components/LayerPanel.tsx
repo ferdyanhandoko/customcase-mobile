@@ -430,7 +430,9 @@ export function LayerPanel() {
   function commitRename() {
     if (!renamingId) return;
     const name = sanitizeName(renameValue);
-    if (name) commitLayerChange(renamingId, { name });
+    const currentName = layers.find((layer) => layer.id === renamingId)?.name;
+    // Skip no-op renames so pressing Enter/blur without edits does not push duplicate history.
+    if (name && name !== currentName) commitLayerChange(renamingId, { name });
     setRenamingId(null);
   }
 
