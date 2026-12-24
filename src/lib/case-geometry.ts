@@ -258,6 +258,67 @@ function cutoutBoundaryGapMm(a: CamCutout, b: CamCutout): number {
 }
 
 /**
+ * Distance (mm) from a point to a line segment.
+ */
+function pointSegmentDistanceMm(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq > 1e-12 ? Math.min(1, Math.max(0, ((px - ax) * vx + (py - ay) * vy) / lenSq)) : 0;
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
+
+/** Ray-casting point-in-polygon test for a closed loop in mm. */
+function pointInPolygonMm(px: number, py: number, polygon: THREE.Vector2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const a = polygon[i];
+    const b = polygon[j];
+    if (a.y > py !== b.y > py && px < ((b.x - a.x) * (py - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
+ * Signed clearance (mm) from a camera cutout boundary to the plate outline.
+ * Positive while the whole cutout lies inside the plate, negative when the
+ * cutout itself crosses the plate edge. The cutout is sampled as a dense
+ * rounded rectangle so the distance follows its arcs instead of only the
+ * coarse 8-segment ring loop used for extrusion.
+ */
+function cutoutPlateClearanceMm(cutout: CamCutout, plateLoopMm: THREE.Vector2[]): number {
+  const boundary = roundedRectLoop(
+    cutout.x,
+    cutout.y,
+    cutout.width,
+    cutout.height,
+    cutout.radius,
+    32,
+  );
+  let clearance = Infinity;
+  for (const p of boundary) {
+    let nearest = Infinity;
+    for (let i = 0; i < plateLoopMm.length; i += 1) {
+      const a = plateLoopMm[i];
+      const b = plateLoopMm[(i + 1) % plateLoopMm.length];
+      nearest = Math.min(nearest, pointSegmentDistanceMm(p.x, p.y, a.x, a.y, b.x, b.y));
+    }
+    const signed = pointInPolygonMm(p.x, p.y, plateLoopMm) ? nearest : -nearest;
+    if (signed < clearance) clearance = signed;
+  }
+  return clearance;
+}
+
+/**
  * Cincin bibir pelindung kamera (raised bezel) di sekeliling tiap cutout.
  * Diekstrusi dari dalam pelat hingga `bezelHeight` di atas punggung casing.
  *
@@ -269,6 +330,14 @@ function cutoutBoundaryGapMm(a: CamCutout, b: CamCutout): number {
  * outer boundaries stay apart. The bevel widens the ring outline by `bev` on
  * every side, so a pair of rings needs `2 * (ringWidth + bev)` between the two
  * cutout boundaries.
+ *
+ * A ring also must not overhang the back plate: cutouts near the rounded shell
+ * edge (iPhone 15 family, Pixel 8 Pro) sit only a few tenths of a millimetre
+ * inside the plate outline. Each width is additionally capped by the signed
+ * clearance from the cutout boundary to the plate outline (the same outline
+ * `buildPlateGeometry` extrudes) so the bevel-expanded outer loop stays on
+ * solid plate material. If the remaining width is below `minBezelWidth` the
+ * ring is skipped instead of producing an inverted or zero-area extrusion.
  */
 export function buildBezelGeometries(spec: CaseSpec): THREE.BufferGeometry[] {
   const bw = spec.bezelWidth;
@@ -278,11 +347,13 @@ export function buildBezelGeometries(spec: CaseSpec): THREE.BufferGeometry[] {
   // Minimum ring width worth extruding; narrower than this the band would be
   // thinner than the bevel and collapse into a zero-area sliver.
   const minBezelWidth = 0.12;
-  // Extra clearance (mm) kept between tessellated bevel outlines so neighbouring
-  // rings only approach each other without touching or z-fighting. Covers the
+  // Extra clearance (mm) kept between tessellated bevel outlines and the plate
+  // edge so rings only approach them without touching or z-fighting. Covers the
   // slight outward excess of Three's mitered bevel at arc vertices.
   const gapMargin = 0.03;
   const cutouts = spec.cutouts;
+  // Plate outline in mm (same offset used by buildPlateGeometry).
+  const plateLoopMm = offsetPoints(spec.outline, spec.pOff);
   const clearanceMm = cutouts.map((c, i) => {
     let nearest = Infinity;
     for (let j = 0; j < cutouts.length; j += 1) {
@@ -293,10 +364,14 @@ export function buildBezelGeometries(spec: CaseSpec): THREE.BufferGeometry[] {
     // half of `gapMargin` on this ring's side.
     return nearest / 2 - bev - gapMargin / 2;
   });
+  const edgeClearanceMm = cutouts.map((c) => cutoutPlateClearanceMm(c, plateLoopMm));
   const out: THREE.BufferGeometry[] = [];
   for (let i = 0; i < cutouts.length; i += 1) {
     const c = cutouts[i];
-    const ringWidth = Math.min(bw, clearanceMm[i]);
+    // Outer loop = cutout + ringWidth, plus `bev` on every side from the
+    // extrusion bevel, so ringWidth + bev must fit inside the plate edge.
+    const edgeClearance = edgeClearanceMm[i] - bev - gapMargin;
+    const ringWidth = Math.min(bw, clearanceMm[i], edgeClearance);
     if (ringWidth < minBezelWidth) continue;
     const outer = roundedRectLoop(
       c.x * S,
