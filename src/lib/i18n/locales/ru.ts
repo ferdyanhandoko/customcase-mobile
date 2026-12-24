@@ -280,23 +280,23 @@ export const ru: Record<TranslationKey, string> = {
   "tutorial.export.title": "Экспорт дизайна",
   "tutorial.export.body":
     "Выберите «PNG дизайна» для скачивания плоского рисунка или «PNG 3D-рендера» для снимка текущего вида камеры без направляющих редактора.",
-  "scene.variant.slim.name": "Slim Matte",
+  "scene.variant.slim.name": "Тонкий матовый",
   "scene.variant.slim.tagline": "Лёгкий и без отпечатков",
   "scene.variant.slim.description":
     "Тонкий чехол с мягкой матовой поверхностью. Самый лёгкий выбор на каждый день.",
-  "scene.variant.armor.name": "Armor Rugged",
+  "scene.variant.armor.name": "Бронированный",
   "scene.variant.armor.tagline": "Двойная защита углов",
   "scene.variant.armor.description":
     "Толстый корпус с дополнительной амортизацией углов. Создан для активного отдыха и неожиданных падений.",
-  "scene.variant.gloss.name": "Gloss Glass",
+  "scene.variant.gloss.name": "Глянцевое стекло",
   "scene.variant.gloss.tagline": "Блеск как у стекла",
   "scene.variant.gloss.description":
     "Глянцевая поверхность с толстым прозрачным слоем. Цвета выглядят глубже и ярче.",
-  "scene.variant.leather.name": "Leather Wrap",
+  "scene.variant.leather.name": "Кожаная отделка",
   "scene.variant.leather.tagline": "Премиальная кожаная текстура",
   "scene.variant.leather.description":
     "Поверхность с кожаным тиснением и лучшим сцеплением. Тёплая на ощупь и не скользит.",
-  "scene.variant.holo.name": "Holo Sparkle",
+  "scene.variant.holo.name": "Голографическое сияние",
   "scene.variant.holo.tagline": "Спектральное сияние",
   "scene.variant.holo.description":
     "Радужная переливающаяся поверхность, меняющая цвета при движении света.",
