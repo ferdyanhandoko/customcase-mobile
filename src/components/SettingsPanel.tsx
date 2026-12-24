@@ -15,7 +15,7 @@ import { Modal, Toggle } from "./ui";
 
 const APP_VERSION: string = packageJson.version;
 
-/** Tombol konfirmasi merah saat bersihkan desain sedang di-armed. */
+/** Red confirmation button while clear-painting is armed. */
 const BTN_DANGER_ARMED =
   "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-500/10 px-3 text-[11px] font-semibold text-rose-500 transition hover:bg-rose-500/20";
 
@@ -71,7 +71,11 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
     onClose();
   }
 
-  /** Konfirmasi dua langkah: klik pertama meng-arm, klik kedua mengeksekusi. */
+  /**
+   * Two-step confirm: first click arms, second click executes.
+   * Intentionally calls `clearPaint()` only: erases the raster paint layer and
+   * leaves image/text layers and casing model/variant/color untouched.
+   */
   function handleClearDesign() {
     if (!confirmingClear) {
       setConfirmingClear(true);
