@@ -129,12 +129,7 @@ export async function saveDraft(project: unknown): Promise<void> {
   }
 }
 
-export async function loadDraft(): Promise<DraftRecord | null> {
-  if (typeof window === "undefined") return null;
-
-  const fromDb = await readFromDb();
-  if (fromDb) return fromDb;
-
+function readFromFallback(): DraftRecord | null {
   try {
     const raw = window.localStorage.getItem(FALLBACK_KEY);
     if (!raw) return null;
@@ -142,6 +137,20 @@ export async function loadDraft(): Promise<DraftRecord | null> {
   } catch {
     return null;
   }
+}
+
+export async function loadDraft(): Promise<DraftRecord | null> {
+  if (typeof window === "undefined") return null;
+
+  // A DB write can fail after an earlier DB save succeeded, leaving a newer
+  // fallback record alongside a stale DB record. Always compare both sources
+  // and return whichever valid record has the newer timestamp.
+  const fromDb = await readFromDb();
+  const fromFallback = readFromFallback();
+  if (fromDb && fromFallback) {
+    return fromFallback.savedAt > fromDb.savedAt ? fromFallback : fromDb;
+  }
+  return fromDb ?? fromFallback;
 }
 
 export async function clearDraft(): Promise<void> {
