@@ -115,6 +115,8 @@ export class PaintEngine {
   private restoreToken = 0;
   /** Conservative flag: true when the paint layer may contain raster content. */
   private paintMarks = false;
+  /** Set by `dispose()`; blocks late async image decodes/restores and re-disposal. */
+  private disposed = false;
 
   private strokeActive = false;
   private strokeOpacity = 1;
@@ -362,14 +364,38 @@ export class PaintEngine {
     img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => {
+      // Ignore decodes that finish after dispose or after this entry was
+      // evicted (a re-added layer owns a fresh Image element instead).
+      if (this.disposed || this.images.get(src) !== img) return;
       this.rebuildFlat();
       this.scheduleComposite();
     };
     img.onerror = () => {
-      this.images.delete(src);
+      if (this.images.get(src) === img) this.images.delete(src);
     };
     img.src = src;
     this.images.set(src, img);
+  }
+
+  /**
+   * Drop decoded images no longer referenced by the current layers or by any
+   * undo/redo snapshot. History is capped at MAX_HISTORY, so evicting after
+   * every layer assignment/commit keeps the cache bounded while undo/redo can
+   * still restore every image it references.
+   */
+  private evictUnusedImages() {
+    if (this.images.size === 0) return;
+    const referenced = new Set<string>();
+    const collect = (layers: Layer[]) => {
+      for (const layer of layers) {
+        if (layer.kind === "image" && layer.src) referenced.add(layer.src);
+      }
+    };
+    collect(this.layers);
+    for (const entry of this.history) collect(entry.layers);
+    for (const src of this.images.keys()) {
+      if (!referenced.has(src)) this.images.delete(src);
+    }
   }
 
   private drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
@@ -433,6 +459,7 @@ export class PaintEngine {
     for (const layer of this.layers) {
       if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
     }
+    this.evictUnusedImages();
   }
 
   private rebuildFlat() {
@@ -464,7 +491,7 @@ export class PaintEngine {
   // ------------------------------------------------------------- compositing
 
   private scheduleComposite() {
-    if (this.frame) return;
+    if (this.disposed || this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.composite();
@@ -540,6 +567,9 @@ export class PaintEngine {
     this.history.push(this.snapshot());
     if (this.history.length > MAX_HISTORY) this.history.shift();
     this.index = this.history.length - 1;
+    // The new snapshot may have dropped redo entries or shifted the oldest
+    // entry out; release images only those discarded snapshots referenced.
+    this.evictUnusedImages();
     this.callbacks.onHistory?.();
   }
 
@@ -565,9 +595,9 @@ export class PaintEngine {
       return;
     }
 
-    // A newer undo/redo superseded this restore while the snapshot was
-    // decoding; skip stale state and callbacks.
-    if (token !== this.restoreToken) return;
+    // A newer undo/redo (or dispose) superseded this restore while the
+    // snapshot was decoding; skip stale state and callbacks.
+    if (this.disposed || token !== this.restoreToken) return;
 
     this.baseCtx.clearRect(0, 0, this.width, this.height);
     this.baseCtx.drawImage(image, 0, 0);
@@ -1030,7 +1060,7 @@ export class PaintEngine {
     // Versi 1 belum punya layer cat; sisipkan di dasar agar kompatibel.
     const layers = sanitizeLayers(obj.layers, version >= 2);
     const loaded = await loadImageElement(obj.base);
-    if (!loaded) return false;
+    if (!loaded || this.disposed) return false;
     // Semua versi memakai dimensi kanvas yang sama; tolak ukuran lain agar
     // mapping UV tetap benar.
     if (loaded.naturalWidth !== this.width || loaded.naturalHeight !== this.height) return false;
@@ -1098,10 +1128,41 @@ export class PaintEngine {
   }
 
   dispose() {
-    if (this.frame) cancelAnimationFrame(this.frame);
+    if (this.disposed) return;
+    this.disposed = true;
+    // Invalidate in-flight undo/redo restores and project loads so late
+    // decodes cannot touch released canvases or fire callbacks.
+    this.restoreToken += 1;
+    if (this.frame) {
+      cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    }
+    // Release React closures held by callbacks and render subscriptions.
     this.renderListeners.clear();
-    this.texture.dispose();
+    this.callbacks = {};
+    // Drop pending image decode handlers so no callback runs after dispose,
+    // then release the cached decoded bitmaps and history snapshots.
+    for (const img of this.images.values()) {
+      img.onload = null;
+      img.onerror = null;
+    }
     this.images.clear();
+    this.history = [];
+    this.index = 0;
+    this.texture.dispose();
+    // Zeroing the canvases releases their backing bitmaps immediately.
+    for (const canvas of [
+      this.base,
+      this.flat,
+      this.output,
+      this.strokeCanvas,
+      this.belowPaint,
+      this.abovePaint,
+      this.eraseBackup,
+    ]) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 }
 

@@ -57,6 +57,29 @@ function StudioBoot() {
     engine: new PaintEngine(CANVAS.width, CANVAS.height),
     viewState: new ViewState(),
   }));
+  const disposeTimerRef = useRef<number | null>(null);
+
+  /**
+   * Dispose the paint engine when the studio really unmounts. The engine is
+   * created in a useState initializer, so React 19 StrictMode's dev-only
+   * mount -> cleanup -> effect re-run cycle does not re-create it; disposing
+   * synchronously in cleanup would leave the re-attached tree with a dead
+   * engine. Dispose on the next task instead and cancel that timer when the
+   * effect mounts again before it fires.
+   */
+  useEffect(() => {
+    if (disposeTimerRef.current !== null) {
+      window.clearTimeout(disposeTimerRef.current);
+      disposeTimerRef.current = null;
+    }
+    const engine = services.engine;
+    return () => {
+      disposeTimerRef.current = window.setTimeout(() => {
+        disposeTimerRef.current = null;
+        engine.dispose();
+      }, 0);
+    };
+  }, [services]);
 
   return (
     <EditorProvider engine={services.engine} viewState={services.viewState}>
