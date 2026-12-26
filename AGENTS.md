@@ -872,6 +872,9 @@ Run the app (`npm run dev`) and verify affected flows:
 
 - Branch from `main`; keep branches focused. Suggested prefixes:
   `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`.
+- Every change reaches `main` through a pull request, including the maintainer's
+  own work. Never push to `main` directly. The maintainer may merge their own
+  pull request right away; a separate review is not required.
 - Write imperative, concise commit messages; conventional commit prefixes are
   encouraged (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
 - Do not commit generated artifacts (`node_modules`, `.next`, `*.tsbuildinfo`,
