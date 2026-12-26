@@ -65,14 +65,14 @@ assets, fonts, dependencies, or documentation.
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | Framework        | Next.js 16 (App Router, client-only studio loaded via `next/dynamic`)                         |
 | UI runtime       | React 19                                                                                      |
-| Language         | TypeScript 5 (`strict: true`)                                                                 |
+| Language         | TypeScript 6 (`strict: true`)                                                                 |
 | Styling          | Tailwind CSS 4 (via `@tailwindcss/turbopack`), CSS custom properties in `src/app/globals.css` |
 | 3D               | Three.js, `@react-three/fiber`, `@react-three/drei`                                           |
 | Animation        | Framer Motion (`MotionConfig` with reduced-motion support)                                    |
 | Motion utilities | GSAP (present in dependencies; use sparingly and intentionally)                               |
 | Icons            | Local SVG components in `src/components/icons.tsx`                                            |
 | Fonts            | `Geist` / `Geist_Mono` via `next/font/google`                                                 |
-| Lint             | ESLint 9 + `eslint-config-next` (`core-web-vitals` and TypeScript configs)                    |
+| Lint             | ESLint 10 + `eslint-config-next` (`core-web-vitals` and TypeScript configs)                   |
 | Formatting       | Prettier 3 + `prettier-plugin-tailwindcss` (`.prettierrc.json`, `.prettierignore`)            |
 | Package manager  | npm (lockfile v3 is committed)                                                                |
 
@@ -188,6 +188,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── layer-transform.ts# Gizmo/layer/panel coordinate transforms
         ├── text-metrics.ts   # Text layer measurement and bounding boxes
         ├── textures.ts       # Procedural leather roughness texture
+        ├── ambient-fill.ts   # Diffuse-only fill light for the 3D viewport
         ├── color.ts          # HEX/RGB/HSV conversion and manipulation helpers
         ├── tool-cursors.ts   # SVG cursors matching the active tool
         ├── shape-mode.ts     # External store for stroke/fill shape mode
@@ -393,6 +394,9 @@ meta: { phoneModelId, variant, caseColor } }` (ordered layers including all
 - `src/components/Viewport3D.tsx` owns the R3F `<Canvas>`, camera rig,
   environment/lighting, quality presets (`low`/`medium`/`high` control DPR,
   shadows, shadow map size), auto-rotate, grid, and the snapshot bridge.
+- The fill light comes from `createAmbientFill()` (`src/lib/ambient-fill.ts`), not
+  `<ambientLight>`: since three.js r188 ambient light is also reflected by
+  physical materials, which turns glossy cases and dark artwork gray.
 - `preserveDrawingBuffer: true` is required on the R3F `<Canvas>` for PNG
   export: the snapshot bridge renders the scene explicitly, hides the
   `editor-gizmo` object before `toDataURL()`, and restores it afterwards.
