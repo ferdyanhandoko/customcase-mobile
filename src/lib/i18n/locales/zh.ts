@@ -99,7 +99,7 @@ export const zh: Record<TranslationKey, string> = {
   "shell.panel.right.open": "打开图层面板与颜色面板",
   "shell.panel.right.close": "关闭图层面板与颜色面板",
   "shell.hint.touch": "单指：绘制 · 双指：旋转与缩放",
-  "shell.hint.mouse": "拖动：旋转 · 滚轮：缩放 · 右键：旋转",
+  "shell.hint.mouse": "拖动：绘制 · 滚轮：缩放 · 右键：旋转",
   "shell.hint.move": "在手机壳上拖动图片以移动 · 拖动角点调整大小 · 拖动顶点旋转",
   "shell.hint.shape":
     "在手机壳上拖动以放置并调整形状大小 · 按住 Shift 绘制正方形 / 圆形 / 45° · Esc 取消",

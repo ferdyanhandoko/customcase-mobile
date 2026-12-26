@@ -279,10 +279,19 @@ eraser, `shape` for line/rect/ellipse, and `effect` (`"spray" | "smudge" |
 on the internal stroke canvas (spray scatters soft random dots along the drag)
 and merge at stroke end; eraser, smudge and blur edit the target paint raster
 directly, snapshotting it into `eraseBackup` at stroke start so `cancelStroke`
-restores the exact pre-stroke pixels. Smudge/blur capture a square patch from
-the raster into small `EFFECT_PATCH_SIZE` scratch canvases (smudge drags the
-previous patch along, blur draws a `ctx.filter = "blur(...)"` patch) and stamp it
-back through the active mask clip.
+restores the exact pre-stroke pixels. Smudge/blur work in dabs on small
+`EFFECT_PATCH_SIZE` scratch canvases: capture a patch, extend it past the canvas
+edges and the camera cutout (`extendPatch`), then mix it into the raster with
+`stampPatch`. The mix must stay a true lerp (`destination-out` + `lighter` with
+the same quantized `brushMask`): plain source-over can only add paint, and two
+separately rounded masks make solid areas fade over repeated dabs. Both effects
+mirror their dabs when symmetry is on, and blur falls back to resampling where
+`ctx.filter` is unavailable (Safari).
+
+The tool that starts a stroke stays in charge until the stroke ends
+(`strokeTool` in `PainterOverlay`), even if a shortcut switches tools meanwhile.
+Undo/redo are ignored while a stroke is active. Strokes are followed past the
+panel edges so leaving and re-entering the case never draws a connecting line.
 
 `PaintEngine` (`src/lib/paint-engine.ts`) manages these offscreen canvases:
 
@@ -492,6 +501,8 @@ When adding a case variant:
   runs after `EditorProvider` registers engine callbacks and skips if the user
   already made engine edits; it validates draft version/base/layers through
   `PaintEngine.loadFromProject` and applies `meta` via `sanitizeProjectMeta`.
+  Drafts load with `resetHistory`, so undo cannot step back past the restored
+  design to a blank canvas.
 - Settings → Data exposes **Replay tutorial**, which calls `resetTutorial()`
   (clears `ccs.tutorial` and seen flags in memory) and immediately shows the
   `workspace` tip again.
@@ -499,7 +510,9 @@ When adding a case variant:
 Exports (`ExportDialog` in `src/components/ExportDialog.tsx`; helpers in
 `src/lib/export.ts`):
 
-- **Design PNG**: flattened canvas output (`PaintEngine.exportDataUrl`).
+- **Design PNG**: flattened output (`PaintEngine.exportDataUrl`). Layers are drawn
+  again at the target size, so text and images stay sharp in 2×/print exports;
+  only paint rasters are limited to the `CANVAS` resolution.
   - Standard preset: 1× (800×1920) or 2× (1600×3840).
   - Print-ready presets 300/600 DPI compute pixel dimensions from the active
     case's physical `CaseSpec.panel` mm size (5:12 ratio) and embed a PNG
@@ -589,7 +602,8 @@ treat the namespaces as organizational boundaries, not as forbidden files.
 - Breakpoints:
   - Mobile: `< 768px` — top toolbar remains visible and horizontally
     scrollable; panels are accessed through bottom navigation
-    (`casing`, `color`, `layers`, `sticker`, `view`).
+    (`casing`, `color`, `layers`, `sticker`, `view`). The `casing` sheet also
+    holds the Project panel (save/load/clear).
   - Tablet: `768px–1279px` — left and right panels open through header drawer
     buttons; drawers close on Escape.
   - Desktop: `>= 1280px` — three-column editor layout.

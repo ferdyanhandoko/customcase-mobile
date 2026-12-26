@@ -7,6 +7,7 @@ import { TEXT_FONT_SIZE } from "@/lib/constants";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import { paintLayerLabel } from "@/lib/paint-layer";
+import { autoTextLayerName } from "@/lib/text-metrics";
 import type { Layer, TextAlign } from "@/lib/types";
 import { BrushIcon } from "./icons";
 import { Panel, Slider } from "./ui";
@@ -32,8 +33,6 @@ function PlusIcon(props: SVGProps<SVGSVGElement>) {
 
 /** Batas panjang nama layer. */
 const MAX_NAME_LENGTH = 40;
-/** Panjang nama otomatis yang diturunkan dari isi teks. */
-const AUTO_TEXT_NAME_LENGTH = 18;
 
 const FONT_FAMILIES: { value: string; system?: boolean }[] = [
   { value: "system-ui, sans-serif", system: true },
@@ -197,9 +196,11 @@ function LayerThumb({ layer }: { layer: Layer }) {
 function LayerProperties({ layer }: { layer: Layer }) {
   const { t } = useI18n();
   const { engine, updateLayer, commitLayerChange } = useEditor();
-  const textDirtyRef = useRef(false);
-  // Latest commit function for the unmount cleanup below (avoids stale closures).
-  const commitTextRef = useRef<() => void>(() => {});
+  // True while live text/color edits still have to be committed to history.
+  const pendingEditRef = useRef(false);
+  // Latest commit function for the listeners below (avoids stale closures).
+  const commitPendingRef = useRef<() => void>(() => {});
+  const colorInputRef = useRef<HTMLInputElement | null>(null);
 
   const isText = layer.kind === "text";
   const fontSize = layer.fontSize ?? 64;
@@ -217,20 +218,22 @@ function LayerProperties({ layer }: { layer: Layer }) {
   ];
 
   function handleTextChange(value: string) {
-    textDirtyRef.current = true;
+    pendingEditRef.current = true;
     const patch: Partial<Layer> = { text: value };
-    const previousAutoName = (layer.text ?? "").slice(0, AUTO_TEXT_NAME_LENGTH);
     // A blank stored name has no custom label yet, so it follows the text too.
-    const autoNamed = !layer.name.trim() || layer.name === previousAutoName;
-    if (autoNamed && value.trim()) {
-      patch.name = value.replace(/\s+/g, " ").trim().slice(0, AUTO_TEXT_NAME_LENGTH);
-    }
+    const autoNamed = !layer.name.trim() || layer.name === autoTextLayerName(layer.text ?? "");
+    if (autoNamed) patch.name = autoTextLayerName(value);
     updateLayer(layer.id, patch);
   }
 
-  function commitText() {
-    if (!textDirtyRef.current) return;
-    textDirtyRef.current = false;
+  function handleColorChange(value: string) {
+    pendingEditRef.current = true;
+    updateLayer(layer.id, { color: value });
+  }
+
+  function commitPending() {
+    if (!pendingEditRef.current) return;
+    pendingEditRef.current = false;
     // A layer removed while editing (e.g. deletion, undo, load) must not get
     // a no-op history entry. Read the engine's live layers rather than the
     // render closure, which can still contain the layer during the unmount
@@ -240,15 +243,25 @@ function LayerProperties({ layer }: { layer: Layer }) {
   }
 
   useEffect(() => {
-    commitTextRef.current = commitText;
+    commitPendingRef.current = commitPending;
   });
 
+  // React's onChange fires for every color the picker passes through while
+  // dragging; only the native "change" event marks the final choice.
+  useEffect(() => {
+    const input = colorInputRef.current;
+    if (!input) return;
+    const commit = () => commitPendingRef.current();
+    input.addEventListener("change", commit);
+    return () => input.removeEventListener("change", commit);
+  }, []);
+
   // Closing the tablet drawer or mobile sheet unmounts this panel without
-  // firing blur on the textarea, so flush pending live text edits to history
-  // here. commitText() clears the dirty flag, keeping blur + unmount idempotent.
+  // firing blur on the fields, so flush pending live edits to history here.
+  // commitPending() clears the flag, keeping blur + unmount idempotent.
   useEffect(() => {
     return () => {
-      commitTextRef.current();
+      commitPendingRef.current();
     };
   }, []);
 
@@ -270,7 +283,7 @@ function LayerProperties({ layer }: { layer: Layer }) {
               rows={2}
               maxLength={500}
               onChange={(event) => handleTextChange(event.target.value)}
-              onBlur={commitText}
+              onBlur={commitPending}
               aria-label={t("panels.properties.text")}
               className={`${FIELD_CLASS} resize-y leading-relaxed`}
             />
@@ -335,9 +348,11 @@ function LayerProperties({ layer }: { layer: Layer }) {
                 {t("panels.properties.color")}
               </span>
               <input
+                ref={colorInputRef}
                 type="color"
                 value={color}
-                onChange={(event) => commitLayerChange(layer.id, { color: event.target.value })}
+                onChange={(event) => handleColorChange(event.target.value)}
+                onBlur={commitPending}
                 aria-label={t("panels.properties.color")}
                 title={t("panels.properties.color")}
                 className="h-7 w-9 cursor-pointer rounded-md border border-line bg-surface p-0.5"

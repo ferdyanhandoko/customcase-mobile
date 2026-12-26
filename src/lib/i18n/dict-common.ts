@@ -118,7 +118,7 @@ export const commonDict: NamespaceDict = {
 
     /* Petunjuk gestur di viewport */
     "shell.hint.touch": "Satu jari: lukis · Dua jari: putar & zoom",
-    "shell.hint.mouse": "Seret: putar · Roda: zoom · Klik kanan: orbit",
+    "shell.hint.mouse": "Seret: lukis · Roda: zoom · Klik kanan: putar",
     "shell.hint.move":
       "Seret gambar di casing untuk memindah · Titik sudut: ubah ukuran · Titik atas: putar",
     "shell.hint.shape":
@@ -240,7 +240,7 @@ export const commonDict: NamespaceDict = {
 
     /* Viewport gesture hints */
     "shell.hint.touch": "One finger: paint · Two fingers: orbit & zoom",
-    "shell.hint.mouse": "Drag: orbit · Wheel: zoom · Right-click: orbit",
+    "shell.hint.mouse": "Drag: paint · Wheel: zoom · Right-click: orbit",
     "shell.hint.move": "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
     "shell.hint.shape":
       "Drag on the case to place & size the shape · Hold Shift for square / circle / 45° · Esc to cancel",

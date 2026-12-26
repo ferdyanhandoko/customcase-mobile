@@ -1,17 +1,21 @@
 import { clamp } from "./id";
 import { VIEW } from "./constants";
 
+/** Default camera angles (radians), also used by `reset()`. */
+const HOME_THETA = -0.16;
+const HOME_PHI = Math.PI / 2 - 0.07;
+
 /**
  * State kamera orbit yang dipakai bersama oleh kontrol interaksi dan render.
  * Disimpan di luar React agar bisa diubah 60x/detik tanpa memicu re-render.
  */
 export class ViewState {
-  theta: number = -0.16;
-  phi: number = Math.PI / 2 - 0.07;
+  theta: number = HOME_THETA;
+  phi: number = HOME_PHI;
   radius: number = VIEW.radius;
 
-  targetTheta: number = -0.16;
-  targetPhi: number = Math.PI / 2 - 0.07;
+  targetTheta: number = HOME_THETA;
+  targetPhi: number = HOME_PHI;
   targetRadius: number = VIEW.radius;
 
   locked = false;
@@ -53,8 +57,12 @@ export class ViewState {
   }
 
   reset() {
-    this.targetTheta = -0.16;
-    this.targetPhi = Math.PI / 2 - 0.07;
+    // Auto-rotate and orbiting accumulate full turns; drop them so the camera
+    // returns the short way instead of unwinding every turn.
+    const turn = Math.PI * 2;
+    this.theta -= Math.round((this.theta - HOME_THETA) / turn) * turn;
+    this.targetTheta = HOME_THETA;
+    this.targetPhi = HOME_PHI;
     this.targetRadius = VIEW.radius;
     if (this.radiusListeners.size > 0) this.notifyRadius();
   }

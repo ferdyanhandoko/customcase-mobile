@@ -30,6 +30,7 @@ import {
   PAINT_LAYER_ID,
   paintLayerLabel,
 } from "./paint-layer";
+import { autoTextLayerName } from "./text-metrics";
 import type { ViewState } from "./view-state";
 import { useI18n } from "./i18n";
 
@@ -329,7 +330,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const layer: Layer = {
         id,
         kind: "text",
-        name: text.slice(0, 18),
+        name: autoTextLayerName(text),
         visible: true,
         locked: false,
         x: 0.5,

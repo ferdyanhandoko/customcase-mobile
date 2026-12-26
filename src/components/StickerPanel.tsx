@@ -19,6 +19,9 @@ const SVG_HEAD =
 /** Warna stiker saat dirender ke PNG (aksen merek, terbaca di tema gelap & terang). */
 const STICKER_COLOR = "#c026d3";
 
+/** Rasterized edge length (px); large enough to stay sharp in print exports. */
+const STICKER_SIZE = 1024;
+
 type Sticker = {
   /** Penanda stabil, dipakai untuk state "sedang menambah". */
   id: string;
@@ -110,7 +113,7 @@ const dataUrlCache = new Map<string, Promise<string>>();
  * Alur: data URL SVG (charset utf-8 + encodeURIComponent, tidak men-taint
  * canvas) -> Image -> canvas -> toDataURL("image/png").
  */
-function stickerToDataUrl(svgMarkup: string, size = 256): Promise<string> {
+function stickerToDataUrl(svgMarkup: string, size = STICKER_SIZE): Promise<string> {
   const cached = dataUrlCache.get(svgMarkup);
   if (cached) return cached;
 
@@ -147,7 +150,7 @@ function stickerToDataUrl(svgMarkup: string, size = 256): Promise<string> {
 
 /**
  * Panel stiker: grid 4 kolom berisi 12 stiker grafik. Klik menambahkan
- * stiker sebagai layer gambar baru (PNG 256x256) lalu menampilkan toast.
+ * stiker sebagai layer gambar baru (PNG persegi) lalu menampilkan toast.
  */
 export function StickerPanel() {
   const { t } = useI18n();

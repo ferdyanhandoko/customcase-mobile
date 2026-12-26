@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
-import { CANVAS, TEXT_FONT_SIZE } from "@/lib/constants";
+import { CANVAS, LAYER_BOUNDS, TEXT_FONT_SIZE } from "@/lib/constants";
+import { clamp } from "@/lib/id";
 import { resizeCursorForCornerRotation } from "@/lib/layer-transform";
 import { layerBoxPx } from "@/lib/text-metrics";
 import type { Layer } from "@/lib/types";
@@ -222,8 +223,9 @@ export function PrintAreaEditor() {
     const point = pointerToNorm(event);
 
     if (drag.mode === "move") {
-      const x = Math.min(1.25, Math.max(-0.25, drag.origin.x + (point.x - drag.startX)));
-      const y = Math.min(1.25, Math.max(-0.25, drag.origin.y + (point.y - drag.startY)));
+      const { minPosition, maxPosition } = LAYER_BOUNDS;
+      const x = clamp(drag.origin.x + (point.x - drag.startX), minPosition, maxPosition);
+      const y = clamp(drag.origin.y + (point.y - drag.startY), minPosition, maxPosition);
       updateLayer(drag.id, { x, y });
       dragRef.current = { ...drag, last: { ...drag.last, x, y } };
       return;
@@ -248,7 +250,7 @@ export function PrintAreaEditor() {
     if (drag.startDistance < 0.0001) return;
     const currentDistance = Math.hypot(pointerPx.x - centerPx.x, pointerPx.y - centerPx.y);
     const factor = currentDistance / drag.startDistance;
-    const width = Math.min(1.4, Math.max(0.04, drag.origin.width * factor));
+    const width = clamp(drag.origin.width * factor, LAYER_BOUNDS.minWidth, LAYER_BOUNDS.maxWidth);
     if (drag.origin.fontSize !== undefined) {
       const fontSize = Math.round(
         Math.min(TEXT_FONT_SIZE.max, Math.max(TEXT_FONT_SIZE.min, drag.origin.fontSize * factor)),

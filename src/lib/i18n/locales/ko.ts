@@ -100,7 +100,7 @@ export const ko: Record<TranslationKey, string> = {
   "shell.panel.right.open": "레이어 및 색상 패널 열기",
   "shell.panel.right.close": "레이어 및 색상 패널 닫기",
   "shell.hint.touch": "한 손가락: 그리기 · 두 손가락: 회전 및 확대/축소",
-  "shell.hint.mouse": "드래그: 회전 · 휠: 확대/축소 · 오른쪽 클릭: 회전",
+  "shell.hint.mouse": "드래그: 그리기 · 휠: 확대/축소 · 오른쪽 클릭: 회전",
   "shell.hint.move": "케이스 위 이미지를 드래그해 이동 · 모서리 점으로 크기 조절 · 위 점으로 회전",
   "shell.hint.shape":
     "케이스 위를 드래그해 도형 배치 및 크기 조절 · Shift로 정사각형 / 원 / 45° · Esc로 취소",

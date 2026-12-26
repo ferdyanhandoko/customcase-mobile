@@ -101,7 +101,7 @@ export const pt: Record<TranslationKey, string> = {
   "shell.panel.right.open": "Abrir painel de camadas e cor",
   "shell.panel.right.close": "Fechar painel de camadas e cor",
   "shell.hint.touch": "Um dedo: pintar · Dois dedos: girar e zoom",
-  "shell.hint.mouse": "Arrastar: girar · Roda: zoom · Clique direito: girar",
+  "shell.hint.mouse": "Arrastar: pintar · Roda: zoom · Clique direito: girar",
   "shell.hint.move":
     "Arraste a imagem na capinha para mover · Pontos de canto: redimensionar · Ponto superior: girar",
   "shell.hint.shape":

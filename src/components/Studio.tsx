@@ -150,7 +150,14 @@ function ViewSheetContent() {
 }
 
 function MobileSheetContent({ tab }: { tab: MobileTabId }) {
-  if (tab === "casing") return <VariantPicker />;
+  if (tab === "casing") {
+    return (
+      <div className="space-y-4">
+        <VariantPicker />
+        <ProjectPanel />
+      </div>
+    );
+  }
   if (tab === "color") return <ColorPanel />;
   if (tab === "layers") return <LayerPanel />;
   if (tab === "sticker") return <StickerPanel />;
@@ -253,6 +260,16 @@ const TOOL_KEYS: Record<string, ToolId> = {
   o: "ellipse",
 };
 
+/** Input types that do not take typed text, so letter shortcuts stay available. */
+const NON_TEXT_INPUTS = new Set(["range", "color", "checkbox", "radio", "button", "file"]);
+
+/** Whether a key press belongs to a field the user is typing or selecting in. */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type);
+  return target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable;
+}
+
 /**
  * Pintasan global studio (satu-satunya tempat shortcut didaftarkan):
  * V/B/S/U/K/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
@@ -265,17 +282,7 @@ function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
     if (!enabled) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.isComposing) return;
+      if (isTypingTarget(event.target) || event.isComposing) return;
 
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();

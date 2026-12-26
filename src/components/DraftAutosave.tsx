@@ -142,7 +142,9 @@ export function DraftAutosave() {
       if (draft && !engine.canUndo() && !latestRef.current.hasUnsavedChanges) {
         const version = getProjectVersion(draft.project);
         if (version !== null) {
-          const ok = await engine.loadFromProject(draft.project);
+          // The draft is the starting point of this session, so undo must not be
+          // able to step back to the blank canvas and wipe it.
+          const ok = await engine.loadFromProject(draft.project, { resetHistory: true });
           if (cancelled) return;
           if (ok) {
             if (hasProjectMeta(version)) {

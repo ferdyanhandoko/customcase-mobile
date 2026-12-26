@@ -101,7 +101,7 @@ export const de: Record<TranslationKey, string> = {
   "shell.panel.right.open": "Ebenen- und Farbpanel öffnen",
   "shell.panel.right.close": "Ebenen- und Farbpanel schließen",
   "shell.hint.touch": "Ein Finger: malen · Zwei Finger: drehen & zoomen",
-  "shell.hint.mouse": "Ziehen: drehen · Rad: zoomen · Rechtsklick: drehen",
+  "shell.hint.mouse": "Ziehen: malen · Rad: zoomen · Rechtsklick: drehen",
   "shell.hint.move":
     "Bild auf der Hülle ziehen zum Verschieben · Eckpunkte: Größe ändern · Oberer Punkt: drehen",
   "shell.hint.shape":

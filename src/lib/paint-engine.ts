@@ -67,8 +67,24 @@ type PaintRaster = {
 /** Batas langkah undo agar pemakaian memori tetap wajar. */
 const MAX_HISTORY = 24;
 
-/** Maximum edge length of the scratch patches used by blur/smudge effects. */
+/**
+ * Edge length of the scratch patches used by blur/smudge. Must hold the largest
+ * brush plus the blur margin: 2 * (80 + 3 * 80 * BLUR_SIGMA_RATIO) < 256.
+ */
 const EFFECT_PATCH_SIZE = 256;
+/** Gaussian sigma of one blur dab, relative to the brush radius. */
+const BLUR_SIGMA_RATIO = 0.16;
+/**
+ * Strength of one smudge dab at 100% opacity. Below 1 the dragged paint lags
+ * behind the pointer by the missing share of the distance, so the trail runs
+ * out; at exactly 1 the tool would stamp the same copy forever.
+ */
+const SMUDGE_CARRY = 0.85;
+/** Pixels skipped around the camera cutout, where clipping left soft edges. */
+const CUTOUT_EDGE_GUARD = 1.5;
+
+/** Square scratch region in canvas pixels, centred on a blur/smudge dab. */
+type PatchRegion = { x: number; y: number; side: number };
 
 /**
  * Clone the layer list with fresh layer objects so callers/history cannot
@@ -108,11 +124,19 @@ export class PaintEngine {
   private readonly abovePaint: HTMLCanvasElement;
   /** Backup dasar cat sebelum goresan langsung (penghapus/blur/smudge) untuk cancelStroke. */
   private readonly eraseBackup: HTMLCanvasElement;
-  /** Small scratch canvases for region based raster effects (blur / smudge). */
+  /**
+   * Small scratch canvases for blur/smudge. Smudge carries paint in `patchA`
+   * (and `patchB` for the mirrored side); blur captures into `patchA` and
+   * filters into `patchB`. `patchC` is a CPU-side buffer for pixel access.
+   */
   private readonly patchA: HTMLCanvasElement;
   private readonly patchB: HTMLCanvasElement;
-  /** Size of the active smudge patch (0 when no smudge stroke is running). */
-  private smudgeSize = 0;
+  private readonly patchC: HTMLCanvasElement;
+  /** Feathered round brush mask shared by blur/smudge dabs, keyed by its settings. */
+  private readonly brushMask: HTMLCanvasElement;
+  private brushMaskKey = "";
+  /** Whether the smudge patches (main, mirrored) currently hold paint to drag. */
+  private smudgeLoaded: [boolean, boolean] = [false, false];
 
   private readonly flatCtx: CanvasRenderingContext2D;
   private readonly strokeCtx: CanvasRenderingContext2D;
@@ -123,6 +147,8 @@ export class PaintEngine {
   private readonly eraseBackupCtx: CanvasRenderingContext2D;
   private readonly patchACtx: CanvasRenderingContext2D;
   private readonly patchBCtx: CanvasRenderingContext2D;
+  private readonly patchCCtx: CanvasRenderingContext2D;
+  private readonly brushMaskCtx: CanvasRenderingContext2D;
 
   private layers: Layer[] = [createPaintLayer()];
   private readonly images = new Map<string, HTMLImageElement>();
@@ -156,6 +182,8 @@ export class PaintEngine {
   private strokeActive = false;
   private strokeOpacity = 1;
   private strokeErasing = false;
+  /** True once the active stroke was extended past its starting point. */
+  private strokeMoved = false;
   /** True while `eraseBackup` holds the base state before an active eraser stroke. */
   private eraseBackupActive = false;
   private lastPoint: { x: number; y: number } | null = null;
@@ -222,7 +250,9 @@ export class PaintEngine {
 
     this.patchA = document.createElement("canvas");
     this.patchB = document.createElement("canvas");
-    for (const patch of [this.patchA, this.patchB]) {
+    this.patchC = document.createElement("canvas");
+    this.brushMask = document.createElement("canvas");
+    for (const patch of [this.patchA, this.patchB, this.patchC, this.brushMask]) {
       patch.width = EFFECT_PATCH_SIZE;
       patch.height = EFFECT_PATCH_SIZE;
     }
@@ -236,6 +266,8 @@ export class PaintEngine {
     this.eraseBackupCtx = this.getCtx(this.eraseBackup);
     this.patchACtx = this.getCtx(this.patchA);
     this.patchBCtx = this.getCtx(this.patchB);
+    this.patchCCtx = this.getCtx(this.patchC, { willReadFrequently: true });
+    this.brushMaskCtx = this.getCtx(this.brushMask);
 
     for (const layer of this.layers) {
       if (layer.kind === "paint") this.ensurePaintRaster(layer.id);
@@ -253,8 +285,11 @@ export class PaintEngine {
 
   // ---------------------------------------------------------------- helpers
 
-  private getCtx(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-    const ctx = canvas.getContext("2d");
+  private getCtx(
+    canvas: HTMLCanvasElement,
+    settings?: CanvasRenderingContext2DSettings,
+  ): CanvasRenderingContext2D {
+    const ctx = canvas.getContext("2d", settings);
     if (!ctx) throw new Error("Canvas 2D context tidak tersedia di browser ini.");
     return ctx;
   }
@@ -350,15 +385,16 @@ export class PaintEngine {
     ctx.clip("evenodd");
   }
 
-  private isInMaskShapes(x: number, y: number): boolean {
+  /** Whether a canvas pixel lies inside the camera cutout, optionally grown by `grow` px. */
+  private isInMaskShapes(x: number, y: number, grow = 0): boolean {
     const sx = this.width / this.panelWidth;
     const sy = this.height / this.panelHeight;
     for (const s of this.maskShapes) {
       const cx = (s.x / this.panelWidth + 0.5) * this.width;
       const cy = (0.5 - s.y / this.panelHeight) * this.height;
-      const hw = (s.width * sx) / 2;
-      const hh = (s.height * sy) / 2;
-      const r = Math.min(s.radius * sx, hw, hh);
+      const hw = (s.width * sx) / 2 + grow;
+      const hh = (s.height * sy) / 2 + grow;
+      const r = Math.min(s.radius * sx + grow, hw, hh);
       const dx = Math.abs(x - cx);
       const dy = Math.abs(y - cy);
       if (dx > hw || dy > hh) continue;
@@ -792,6 +828,10 @@ export class PaintEngine {
     // the index.
     if (this.disposed || token !== this.restoreToken) return false;
 
+    // A stroke started while the snapshot was decoding would keep painting on
+    // (and could later restore a backup of) pixels that are replaced below.
+    if (this.strokeActive) this.cancelStroke();
+
     this.index = targetIndex;
     this.pendingIndex = null;
     for (const [id, image] of decoded) {
@@ -810,6 +850,9 @@ export class PaintEngine {
   }
 
   async undo() {
+    // The running stroke is not in history yet; undoing underneath it would
+    // desync the raster from the snapshots.
+    if (this.strokeActive) return false;
     const from = this.pendingIndex ?? this.index;
     if (from <= 0) return false;
     const targetIndex = from - 1;
@@ -819,6 +862,7 @@ export class PaintEngine {
   }
 
   async redo() {
+    if (this.strokeActive) return false;
     const from = this.pendingIndex ?? this.index;
     if (from >= this.history.length - 1) return false;
     const targetIndex = from + 1;
@@ -974,39 +1018,195 @@ export class PaintEngine {
     }
   }
 
-  /** Copy a square (2*radius) around (x, y) from the raster into a scratch patch. */
+  /** Region of `radius` + `margin` around a dab, or null when the dab misses the canvas. */
+  private patchRegion(x: number, y: number, radius: number, margin: number): PatchRegion | null {
+    const half = Math.min(EFFECT_PATCH_SIZE / 2, Math.ceil(radius + margin));
+    // Whole pixels keep repeated captures from resampling (and thus blurring).
+    const region = { x: Math.round(x) - half, y: Math.round(y) - half, side: half * 2 };
+    const misses =
+      x + radius <= 0 || y + radius <= 0 || x - radius >= this.width || y - radius >= this.height;
+    return misses ? null : region;
+  }
+
+  /**
+   * Copy a region of the raster into a scratch patch, extending paint past its
+   * borders. Returns false when the region holds no paintable pixel at all.
+   */
   private capturePatch(
     ctx: CanvasRenderingContext2D,
     raster: PaintRaster,
-    x: number,
-    y: number,
-    radius: number,
-  ) {
-    const side = Math.max(2, Math.min(EFFECT_PATCH_SIZE, Math.ceil(radius * 2)));
-    ctx.save();
+    region: PatchRegion,
+  ): boolean {
+    const x0 = Math.max(0, region.x);
+    const y0 = Math.max(0, region.y);
+    const w = Math.min(this.width, region.x + region.side) - x0;
+    const h = Math.min(this.height, region.y + region.side) - y0;
     ctx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
-    ctx.drawImage(raster.canvas, x - radius, y - radius, side, side, 0, 0, side, side);
-    ctx.restore();
-    return side;
+    if (w <= 0 || h <= 0) return false;
+    ctx.drawImage(raster.canvas, x0, y0, w, h, x0 - region.x, y0 - region.y, w, h);
+    return this.extendPatch(ctx, region);
   }
 
-  /** Soft circular stamp: draws a patch centered at (x, y) with a feathered mask. */
+  /**
+   * Fill patch pixels that have no paintable surface (outside the canvas or in
+   * the camera cutout) with the nearest paintable pixel. Without this, blur and
+   * smudge would pull transparency in and fade paint next to those borders.
+   */
+  private extendPatch(ctx: CanvasRenderingContext2D, region: PatchRegion): boolean {
+    const { x: x0, y: y0, side } = region;
+    const insideCanvas = x0 >= 0 && y0 >= 0 && x0 + side <= this.width && y0 + side <= this.height;
+    const nearCutout = this.maskShapes.some((s) => {
+      const cx = (s.x / this.panelWidth + 0.5) * this.width;
+      const cy = (0.5 - s.y / this.panelHeight) * this.height;
+      const hw = (s.width / this.panelWidth / 2) * this.width + CUTOUT_EDGE_GUARD;
+      const hh = (s.height / this.panelHeight / 2) * this.height + CUTOUT_EDGE_GUARD;
+      return cx + hw > x0 && cx - hw < x0 + side && cy + hh > y0 && cy - hh < y0 + side;
+    });
+    if (insideCanvas && !nearCutout) return true;
+
+    const scratch = this.patchCCtx;
+    scratch.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    scratch.drawImage(ctx.canvas, 0, 0);
+    const image = scratch.getImageData(0, 0, side, side);
+    const pixels = new Uint32Array(image.data.buffer);
+
+    // Index of the nearest paintable pixel, propagated in two sweeps.
+    const nearest = new Int32Array(side * side).fill(-1);
+    let paintable = false;
+    for (let y = 0; y < side; y += 1) {
+      for (let x = 0; x < side; x += 1) {
+        const px = x0 + x;
+        const py = y0 + y;
+        if (px < 0 || py < 0 || px >= this.width || py >= this.height) continue;
+        if (nearCutout && this.isInMaskShapes(px + 0.5, py + 0.5, CUTOUT_EDGE_GUARD)) continue;
+        nearest[y * side + x] = y * side + x;
+        paintable = true;
+      }
+    }
+    if (!paintable) return false;
+    const distance = (source: number, x: number, y: number) =>
+      Math.hypot((source % side) - x, Math.floor(source / side) - y);
+    const adopt = (x: number, y: number, nx: number, ny: number) => {
+      if (nx < 0 || ny < 0 || nx >= side || ny >= side) return;
+      const candidate = nearest[ny * side + nx];
+      if (candidate === -1) return;
+      const at = y * side + x;
+      const current = nearest[at];
+      if (current === -1 || distance(candidate, x, y) < distance(current, x, y)) {
+        nearest[at] = candidate;
+      }
+    };
+    for (let y = 0; y < side; y += 1) {
+      for (let x = 0; x < side; x += 1) {
+        if (nearest[y * side + x] === y * side + x) continue;
+        adopt(x, y, x - 1, y);
+        adopt(x, y, x, y - 1);
+      }
+      for (let x = side - 1; x >= 0; x -= 1) {
+        if (nearest[y * side + x] !== y * side + x) adopt(x, y, x + 1, y);
+      }
+    }
+    for (let y = side - 1; y >= 0; y -= 1) {
+      for (let x = side - 1; x >= 0; x -= 1) {
+        if (nearest[y * side + x] === y * side + x) continue;
+        adopt(x, y, x + 1, y);
+        adopt(x, y, x, y + 1);
+      }
+      for (let x = 0; x < side; x += 1) {
+        if (nearest[y * side + x] !== y * side + x) adopt(x, y, x - 1, y);
+      }
+    }
+    for (let i = 0; i < nearest.length; i += 1) {
+      if (nearest[i] !== i && nearest[i] !== -1) pixels[i] = pixels[nearest[i]];
+    }
+
+    scratch.putImageData(image, 0, 0);
+    ctx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    ctx.drawImage(this.patchC, 0, 0);
+    return true;
+  }
+
+  /** Render the feathered round brush mask for a dab, centred in its canvas. */
+  private updateBrushMask(radius: number, alpha: number) {
+    const strength = Math.max(0, Math.min(1, alpha));
+    const key = `${radius}/${strength}`;
+    if (key === this.brushMaskKey) return;
+    this.brushMaskKey = key;
+    const ctx = this.brushMaskCtx;
+    const center = EFFECT_PATCH_SIZE / 2;
+    const gradient = ctx.createRadialGradient(center, center, 0, center, center, radius);
+    gradient.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+    gradient.addColorStop(0.55, `rgba(0, 0, 0, ${strength})`);
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+  }
+
+  /**
+   * Blend a patch into the raster through a feathered round brush. This is a
+   * true mix (old * (1 - k) + patch * k), so transparency in the patch thins
+   * paint out; plain source-over could only ever add paint.
+   *
+   * Both halves use the same 8-bit mask as `k`, so their rounding cancels out
+   * and solid areas stay solid no matter how often they are brushed over.
+   */
   private stampPatch(
-    ctx: CanvasRenderingContext2D,
-    patch: HTMLCanvasElement,
-    x: number,
-    y: number,
+    raster: PaintRaster,
+    patch: CanvasRenderingContext2D,
+    region: PatchRegion,
     radius: number,
     alpha: number,
   ) {
-    const side = Math.max(2, Math.min(EFFECT_PATCH_SIZE, Math.ceil(radius * 2)));
+    const { x, y, side } = region;
+    const maskOffset = (side - EFFECT_PATCH_SIZE) / 2;
+    this.updateBrushMask(radius, alpha);
+
+    patch.save();
+    patch.globalCompositeOperation = "destination-in";
+    patch.drawImage(this.brushMask, maskOffset, maskOffset);
+    patch.restore();
+
+    const ctx = raster.ctx;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(patch, 0, 0, side, side, x - radius, y - radius, side, side);
+    this.applyClip(ctx);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.drawImage(this.brushMask, x + maskOffset, y + maskOffset);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(patch.canvas, 0, 0, side, side, x, y, side, side);
     ctx.restore();
+  }
+
+  /** Visit evenly spaced dab centres along a segment, excluding its start. */
+  private forEachDab(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    step: number,
+    visit: (x: number, y: number) => void,
+  ) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / step));
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      visit(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
+    }
+  }
+
+  /** Smudge dabs at (x, y): the main one plus its mirror when symmetry is on. */
+  private smudgeSides(x: number, y: number) {
+    const sides = [{ slot: 0 as 0 | 1, patch: this.patchACtx, x, y }];
+    if (this.symmetry === "mirror-x") {
+      sides.push({ slot: 1, patch: this.patchBCtx, x: this.width - x, y });
+    }
+    return sides;
+  }
+
+  /** Pick up the paint under the pointer so the next smudge dabs can drag it. */
+  private loadSmudge(raster: PaintRaster, x: number, y: number, radius: number) {
+    for (const side of this.smudgeSides(x, y)) {
+      const region = this.patchRegion(side.x, side.y, radius, 1);
+      this.smudgeLoaded[side.slot] =
+        region !== null && this.capturePatch(side.patch, raster, region);
+    }
   }
 
   /** Smudge: pull the pixels under the pointer along the stroke. */
@@ -1018,28 +1218,39 @@ export class PaintEngine {
   ) {
     const raster = this.strokeRaster();
     if (!raster) return;
-    const ctx = raster.ctx;
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const step = Math.max(1.5, radius * 0.45);
-    const steps = Math.max(1, Math.ceil(dist / step));
-    for (let i = 1; i <= steps; i += 1) {
-      const t = i / steps;
-      const px = from.x + (to.x - from.x) * t;
-      const py = from.y + (to.y - from.y) * t;
-      ctx.save();
-      this.applyClip(ctx);
-      this.stampPatch(ctx, this.patchA, px, py, radius, alpha);
-      ctx.restore();
-      this.capturePatch(
-        this.patchACtx,
-        raster,
-        Math.min(this.width - radius, Math.max(radius, px)),
-        Math.min(this.height - radius, Math.max(radius, py)),
-        radius,
-      );
-    }
+    // Dabs sit close together because each one shifts the paint by its spacing.
+    this.forEachDab(from, to, Math.max(1.5, radius * 0.12), (x, y) => {
+      for (const side of this.smudgeSides(x, y)) {
+        const region = this.patchRegion(side.x, side.y, radius, 1);
+        if (region && this.smudgeLoaded[side.slot]) {
+          this.stampPatch(raster, side.patch, region, radius, alpha * SMUDGE_CARRY);
+        }
+      }
+      // Leaving the paintable area drops the carried paint; re-entering picks up anew.
+      this.loadSmudge(raster, x, y, radius);
+    });
     this.invalidatePaintRaster(this.strokePaintId);
     this.rebuildFlat();
+  }
+
+  /** Gaussian-blur `patchA` into `patchB`. */
+  private blurPatch(side: number, sigma: number) {
+    const ctx = this.patchBCtx;
+    ctx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    if (typeof ctx.filter === "string") {
+      ctx.save();
+      ctx.filter = `blur(${sigma.toFixed(2)}px)`;
+      ctx.drawImage(this.patchA, 0, 0);
+      ctx.restore();
+      return;
+    }
+    // Safari has no canvas filters: resample through a tiny copy instead.
+    const small = Math.max(2, Math.round(side / (sigma * 1.6)));
+    const scratch = this.patchCCtx;
+    scratch.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    scratch.imageSmoothingQuality = "high";
+    scratch.drawImage(this.patchA, 0, 0, side, side, 0, 0, small, small);
+    ctx.drawImage(this.patchC, 0, 0, small, small, 0, 0, side, side);
   }
 
   /** Blur: soften the pixels under the pointer with a blurred patch. */
@@ -1051,28 +1262,17 @@ export class PaintEngine {
   ) {
     const raster = this.strokeRaster();
     if (!raster) return;
-    const ctx = raster.ctx;
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const step = Math.max(1.5, radius * 0.5);
-    const steps = Math.max(1, Math.ceil(dist / step));
-    for (let i = 1; i <= steps; i += 1) {
-      const t = i / steps;
-      const px = from.x + (to.x - from.x) * t;
-      const py = from.y + (to.y - from.y) * t;
-      const cx = Math.min(this.width - radius, Math.max(radius, px));
-      const cy = Math.min(this.height - radius, Math.max(radius, py));
-      const side = this.capturePatch(this.patchACtx, raster, cx, cy, radius);
-      const patchCtx = this.patchBCtx;
-      patchCtx.save();
-      patchCtx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
-      patchCtx.filter = `blur(${Math.max(1, radius * 0.16).toFixed(2)}px)`;
-      patchCtx.drawImage(this.patchA, 0, 0, side, side, 0, 0, side, side);
-      patchCtx.restore();
-      ctx.save();
-      this.applyClip(ctx);
-      this.stampPatch(ctx, this.patchB, px, py, radius, alpha);
-      ctx.restore();
-    }
+    const sigma = Math.max(1, radius * BLUR_SIGMA_RATIO);
+    this.forEachDab(from, to, Math.max(1.5, radius * 0.5), (x, y) => {
+      const centers = this.symmetry === "mirror-x" ? [x, this.width - x] : [x];
+      for (const cx of centers) {
+        const region = this.patchRegion(cx, y, radius, sigma * 3);
+        if (!region) continue;
+        if (!this.capturePatch(this.patchACtx, raster, region)) continue;
+        this.blurPatch(region.side, sigma);
+        this.stampPatch(raster, this.patchBCtx, region, radius, alpha);
+      }
+    });
     this.invalidatePaintRaster(this.strokePaintId);
     this.rebuildFlat();
   }
@@ -1085,6 +1285,7 @@ export class PaintEngine {
     this.strokeActive = true;
     this.strokeOpacity = options.opacity;
     this.strokeErasing = options.erase;
+    this.strokeMoved = false;
     this.eraseBackupActive = false;
     this.strokeShape = options.shape ?? null;
     this.strokeEffect = options.effect ?? null;
@@ -1120,9 +1321,7 @@ export class PaintEngine {
         this.eraseBackupCtx.drawImage(raster.canvas, 0, 0);
         this.eraseBackupActive = true;
         if (this.strokeEffect === "smudge") {
-          const cx = Math.min(this.width - radius, Math.max(radius, x));
-          const cy = Math.min(this.height - radius, Math.max(radius, y));
-          this.capturePatch(this.patchACtx, raster, cx, cy, radius);
+          this.loadSmudge(raster, x, y, radius);
         } else if (this.strokeEffect === "blur") {
           this.blurSegment({ x, y }, { x, y }, radius, options.opacity);
         } else {
@@ -1151,6 +1350,7 @@ export class PaintEngine {
 
   extendStroke(x: number, y: number, options: StrokeOptions) {
     if (!this.strokeActive) return;
+    this.strokeMoved = true;
     const last = this.lastPoint ?? { x, y };
 
     if (this.strokeShape && this.strokeStart) {
@@ -1229,6 +1429,11 @@ export class PaintEngine {
 
   endStroke() {
     if (!this.strokeActive) return;
+    if (this.strokeEffect === "smudge" && !this.strokeMoved) {
+      // Smudge only moves paint when dragged; a click must not add history.
+      this.cancelStroke();
+      return;
+    }
     this.strokeActive = false;
     this.eraseBackupActive = false;
     this.lastPoint = null;
@@ -1242,7 +1447,8 @@ export class PaintEngine {
     const raster = this.strokeRaster();
     this.strokePaintId = null;
 
-    if (!this.strokeErasing && targetId) this.paintMarks.add(targetId);
+    // Eraser, smudge and blur cannot add paint to an empty layer.
+    if (!directEffect && targetId) this.paintMarks.add(targetId);
     this.invalidatePaintRaster(targetId);
 
     if (raster) {
@@ -1508,8 +1714,14 @@ export class PaintEngine {
    * (leaving the canvas and layers unchanged) for invalid structure. Versions
    * 1, 2, 3 and 4 are supported; casing metadata (`meta`) is validated by the
    * caller for versions 3 and 4.
+   *
+   * With `resetHistory` the loaded state becomes the oldest undo step, so undo
+   * cannot go back to whatever was on the canvas before (used for drafts).
    */
-  async loadFromProject(data: unknown): Promise<boolean> {
+  async loadFromProject(
+    data: unknown,
+    { resetHistory = false }: { resetHistory?: boolean } = {},
+  ): Promise<boolean> {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
     const version = getProjectVersion(data);
     if (version === null) return false;
@@ -1599,11 +1811,20 @@ export class PaintEngine {
     this.assignLayers(layers);
     this.rebuildFlat();
     this.composite();
+    if (resetHistory) {
+      this.history = [];
+      this.index = -1;
+    }
     this.commit();
     this.callbacks.onLayers?.(cloneLayers(this.layers));
     return true;
   }
 
+  /**
+   * Flattened design as a PNG data URL. Layers are drawn again at the output
+   * size instead of enlarging the preview, so text and images stay sharp in
+   * 2x and print exports; only paint rasters are limited to canvas resolution.
+   */
   exportDataUrl(options: DesignExportOptions = {}): string {
     const scale = options.scale && options.scale > 0 ? options.scale : 1;
     const width = Math.max(1, Math.round(options.width ?? this.width * scale));
@@ -1619,10 +1840,13 @@ export class PaintEngine {
     }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(this.output, 0, 0, width, height);
+    ctx.save();
+    ctx.scale(width / this.width, height / this.height);
+    for (const layer of this.layers) this.drawLayer(ctx, layer);
+    ctx.restore();
 
-    // A solid export background must not cover the physical camera cutout.
-    if (options.background && this.maskShapes.length > 0) {
+    // Neither the artwork nor a solid background may cover the camera cutout.
+    if (this.maskShapes.length > 0) {
       const sx = width / this.panelWidth;
       const sy = height / this.panelHeight;
       ctx.save();
@@ -1694,7 +1918,7 @@ export class PaintEngine {
       canvas.width = 0;
       canvas.height = 0;
     }
-    for (const patch of [this.patchA, this.patchB]) {
+    for (const patch of [this.patchA, this.patchB, this.patchC, this.brushMask]) {
       patch.width = 0;
       patch.height = 0;
     }

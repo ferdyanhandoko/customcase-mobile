@@ -43,6 +43,14 @@ export const BRUSH = {
   default: 22,
 } as const;
 
+/** Image/text layer bounds (normalized canvas units), shared by the 3D gizmo and the 2D editor. */
+export const LAYER_BOUNDS = {
+  minPosition: -0.25,
+  maxPosition: 1.25,
+  minWidth: 0.04,
+  maxWidth: 1.6,
+} as const;
+
 /** Text layer font size bounds (canvas pixels), shared by scaling, properties, and project loading. */
 export const TEXT_FONT_SIZE = {
   min: 10,

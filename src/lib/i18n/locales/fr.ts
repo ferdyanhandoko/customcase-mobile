@@ -100,7 +100,7 @@ export const fr: Record<TranslationKey, string> = {
   "shell.panel.right.open": "Ouvrir le panneau calques et couleur",
   "shell.panel.right.close": "Fermer le panneau calques et couleur",
   "shell.hint.touch": "Un doigt : peindre · Deux doigts : pivoter et zoomer",
-  "shell.hint.mouse": "Glisser : pivoter · Molette : zoom · Clic droit : pivoter",
+  "shell.hint.mouse": "Glisser : peindre · Molette : zoom · Clic droit : pivoter",
   "shell.hint.move":
     "Faites glisser l’image sur la coque pour la déplacer · Points d’angle : redimensionner · Point supérieur : pivoter",
   "shell.hint.shape":

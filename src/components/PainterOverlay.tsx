@@ -10,7 +10,13 @@ import type { ViewState } from "@/lib/view-state";
 import type { PaintEngine, StrokeOptions } from "@/lib/paint-engine";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { getShapeMode } from "@/lib/shape-mode";
-import { BRUSH, PANEL_SURFACE_OFFSET, SCENE_PER_MM, TEXT_FONT_SIZE } from "@/lib/constants";
+import {
+  BRUSH,
+  LAYER_BOUNDS,
+  PANEL_SURFACE_OFFSET,
+  SCENE_PER_MM,
+  TEXT_FONT_SIZE,
+} from "@/lib/constants";
 import {
   GIZMO_HIT_RADIUS,
   gizmoHandles,
@@ -40,11 +46,8 @@ type TransformDrag = {
   last: Partial<Layer>;
 };
 
-/** Batas posisi & ukuran layer (konsisten dengan PrintAreaEditor). */
-const MIN_LAYER_POS = -0.25;
-const MAX_LAYER_POS = 1.25;
-const MIN_LAYER_WIDTH = 0.04;
-const MAX_LAYER_WIDTH = 1.6;
+/** How far (in panel sizes) a stroke is still followed beyond the panel edges. */
+const STROKE_OVERSHOOT = 0.5;
 
 /** Alat bentuk yang dibuat dengan menarik dari titik awal ke ukuran yang diinginkan. */
 const SHAPE_TOOLS = new Set<ToolId>(["line", "rect", "ellipse"]);
@@ -112,6 +115,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
   const activePointers = useRef(new Map<number, { x: number; y: number }>());
   const painting = useRef(false);
+  /** Tool that started the running stroke; shortcuts may switch tools mid-stroke. */
+  const strokeTool = useRef<ToolId>("brush");
   const rotating = useRef(false);
   const transformDrag = useRef<TransformDrag | null>(null);
   const paintStart = useRef<{ x: number; y: number } | null>(null);
@@ -348,20 +353,35 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       return { x: start.x + dx, y: start.y + dy, dx, dy };
     };
 
+    /**
+     * Stroke position for a pointer that may have left the panel. Following it
+     * past the edges keeps the path intact, so re-entering elsewhere does not
+     * connect the exit and entry points with a line across the case.
+     */
+    const strokeUV = (clientX: number, clientY: number) => {
+      const uv = toUV(clientX, clientY) ?? pointerToPanel(clientX, clientY);
+      if (!uv) return null;
+      return {
+        u: clampValue(uv.u, -STROKE_OVERSHOOT, 1 + STROKE_OVERSHOOT),
+        v: clampValue(uv.v, -STROKE_OVERSHOOT, 1 + STROKE_OVERSHOOT),
+      };
+    };
+
     /** Opsi goresan untuk event pointer: tool, tekanan, dan bentuk. */
     const strokeOptions = (event: PointerEvent): StrokeOptions => {
       const current = settings.current;
+      const tool = strokeTool.current;
       const options: StrokeOptions = {
         color: current.brushColor,
         size: pressureSize(event, current.brushSize),
         opacity: current.brushOpacity,
-        erase: current.tool === "eraser",
+        erase: tool === "eraser",
       };
-      if (current.tool === "line" || current.tool === "rect" || current.tool === "ellipse") {
-        options.shape = { kind: current.tool, mode: getShapeMode() };
+      if (tool === "line" || tool === "rect" || tool === "ellipse") {
+        options.shape = { kind: tool, mode: getShapeMode() };
       }
-      if (current.tool === "spray" || current.tool === "smudge" || current.tool === "blur") {
-        options.effect = current.tool;
+      if (tool === "spray" || tool === "smudge" || tool === "blur") {
+        options.effect = tool;
       }
       return options;
     };
@@ -549,6 +569,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       const point = toCanvas(uv.u, uv.v);
       painting.current = true;
+      strokeTool.current = current.tool;
       if (SHAPE_TOOLS.has(current.tool)) {
         // Bentuk dimulai dari titik ini; belum digambar sampai pointer menarik.
         paintStart.current = { x: point.x, y: point.y };
@@ -597,7 +618,8 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       }
 
       if (rotating.current) {
-        if (activePointers.current.size === 1 && event.pointerType === "mouse") {
+        // One remaining finger after a two-finger gesture must not keep orbiting.
+        if (activePointers.current.size === 1 && event.pointerType !== "touch") {
           const dx = event.clientX - lastPointer.current.x;
           const dy = event.clientY - lastPointer.current.y;
           // Inverted vs the old camera-follow drag so the case rotates with
@@ -619,13 +641,13 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         if (drag.mode === "move") {
           const x = clampValue(
             drag.origin.x + (pane.lx - drag.startPanel.lx) / panelW,
-            MIN_LAYER_POS,
-            MAX_LAYER_POS,
+            LAYER_BOUNDS.minPosition,
+            LAYER_BOUNDS.maxPosition,
           );
           const y = clampValue(
             drag.origin.y - (pane.ly - drag.startPanel.ly) / panelH,
-            MIN_LAYER_POS,
-            MAX_LAYER_POS,
+            LAYER_BOUNDS.minPosition,
+            LAYER_BOUNDS.maxPosition,
           );
           drag.last = { x, y };
           current.updateLayer(drag.id, { x, y });
@@ -636,7 +658,11 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
           if (drag.startDist < 1e-5) return;
           const factor =
             Math.hypot(pane.lx - drag.center.lx, pane.ly - drag.center.ly) / drag.startDist;
-          const width = clampValue(drag.origin.width * factor, MIN_LAYER_WIDTH, MAX_LAYER_WIDTH);
+          const width = clampValue(
+            drag.origin.width * factor,
+            LAYER_BOUNDS.minWidth,
+            LAYER_BOUNDS.maxWidth,
+          );
           const layer = current.layers.find((item) => item.id === drag.id);
           const patch: Partial<Layer> = { width };
           if (layer?.kind === "text") {
@@ -663,11 +689,11 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       if (!painting.current) return;
 
-      const uv = toUV(event.clientX, event.clientY);
+      const uv = strokeUV(event.clientX, event.clientY);
       if (!uv) return;
 
       const point = toCanvas(uv.u, uv.v);
-      const tool = settings.current.tool;
+      const tool = strokeTool.current;
 
       if (SHAPE_TOOLS.has(tool)) {
         const start = paintStart.current;
@@ -723,8 +749,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       if (painting.current && activePointers.current.size === 0) {
         painting.current = false;
-        const tool = settings.current.tool;
-        if (SHAPE_TOOLS.has(tool)) {
+        if (SHAPE_TOOLS.has(strokeTool.current)) {
           // Klik tanpa tarik (atau pointer dibatalkan) tidak menaruh bentuk.
           const place = shapeMoved.current && event.type !== "pointercancel";
           paintStart.current = null;
