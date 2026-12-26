@@ -3,13 +3,14 @@
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Grid, Lightformer } from "@react-three/drei";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CasingModel } from "./CasingModel";
 import { PainterOverlay } from "./PainterOverlay";
 import { TransformGizmo } from "./TransformGizmo";
 import { useEditor } from "@/lib/editor-context";
 import { useSettings } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
+import { createAmbientFill } from "@/lib/ambient-fill";
 import { computeCaseSpec } from "@/lib/case-spec";
 import { VIEW } from "@/lib/constants";
 import { renderExportSize } from "@/lib/export";
@@ -151,6 +152,14 @@ function CameraRig() {
   return null;
 }
 
+/** Diffuse-only fill light; see `createAmbientFill` for why this is not an ambientLight. */
+function AmbientFill({ intensity }: { intensity: number }) {
+  const fill = useMemo(() => createAmbientFill(), []);
+  // Free only the GPU copy so the light keeps working if the effect runs again.
+  useEffect(() => () => fill.texture?.dispose(), [fill]);
+  return <primitive object={fill} intensity={intensity} />;
+}
+
 /** Lantai studio + grid tipis (dipakai bila lingkungan ditampilkan). */
 function StudioFloor({
   dark,
@@ -228,7 +237,7 @@ export function Viewport3D() {
       style={{ touchAction: "none", cursor: toolCursor(tool) }}
     >
       {/* Pencahayaan adaptif tema: light mode lebih terang & bernuansa netral */}
-      <ambientLight intensity={dark ? 0.35 : 0.55} />
+      <AmbientFill intensity={dark ? 0.35 : 0.55} />
       <Environment resolution={256} frames={1}>
         <color attach="background" args={[dark ? "#0b0c11" : "#dfe3ee"]} />
         <Lightformer
