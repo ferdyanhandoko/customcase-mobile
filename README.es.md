@@ -47,9 +47,18 @@ Three.js / @react-three/fiber / @react-three/drei.
 El diseño del editor sigue el patrón de Adobe Photoshop:
 
 - **Barra de herramientas superior** (`src/components/PaintToolbar.tsx`): todas
-  las herramientas de pintura (mover, pincel, borrador, rellenar área, cuentagotas,
-  línea, rectángulo, elipse), simetría, modo de forma, tamaño de pincel, opacidad
-  y botones para añadir imagen/texto.
+  las herramientas de pintura (mover, pincel, aerógrafo, dedo, desenfocar,
+  borrador, rellenar área, cuentagotas, línea, rectángulo, elipse), simetría, modo
+  de forma, tamaño de pincel, opacidad y botones para añadir capa/imagen/texto.
+- **Capas de pintura** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`):
+  añade tantas capas de pintura al estilo Photoshop como necesites desde la barra
+  de herramientas o el panel de capas. Cada capa de pintura tiene su propio lienzo
+  ráster, así que el pincel, el borrador, el relleno, las formas y la simetría solo
+  afectan a la capa de pintura seleccionada, mientras que el orden de capas decide
+  cómo se mezcla con imágenes y texto. Las capas de pintura se pueden seleccionar,
+  renombrar, reordenar, duplicar, ocultar, bloquear o eliminar (la última capa de
+  pintura permanece); pintar se bloquea con un aviso cuando la capa de pintura
+  seleccionada está oculta o bloqueada.
 - **Imágenes y texto directamente sobre la funda 3D**
   (`src/components/TransformGizmo.tsx`, `src/components/PainterOverlay.tsx`,
   `src/lib/layer-transform.ts`): tras pulsar **Imagen** (o **Texto** / pegatina),
@@ -62,11 +71,18 @@ El diseño del editor sigue el patrón de Adobe Photoshop:
   no se exporta en el PNG del render 3D.
 - **Cursor del lienzo** (`src/lib/tool-cursors.ts`): el cursor en el viewport 3D
   cambia al icono de la herramienta activa (con el punto activo en la punta de
-  trabajo) para pincel, borrador, rellenar área, cuentagotas y mover; las
-  herramientas de forma (línea, rectángulo, elipse) usan un cursor **en cruz**.
-  Se aplica tanto al seleccionar desde la barra como con los atajos de teclado
-  V/B/E/F/I/L/R/O. Mientras se orbita la cámara (clic derecho / Shift+arrastrar)
-  el cursor se vuelve `grabbing` y vuelve tras soltar.
+  trabajo) para pincel, aerógrafo, dedo, desenfocar, borrador, rellenar área,
+  cuentagotas y mover; las herramientas de forma (línea, rectángulo, elipse) usan
+  un cursor **en cruz**. Se aplica tanto al seleccionar desde la barra como con
+  los atajos de teclado V/B/S/U/K/E/F/I/L/R/O. Mientras se orbita la cámara (clic
+  derecho / Shift+arrastrar) el cursor se vuelve `grabbing` y vuelve tras soltar.
+- **Aerógrafo, dedo y desenfocar** (`spray`, `smudge`, `blur`): el aerógrafo
+  dispersa puntos de pintura suaves (más densos con pinceles grandes), el dedo
+  arrastra el color existente a lo largo del trazo y desenfocar suaviza los
+  píxeles bajo el pincel. Respetan la simetría, la opacidad, el tamaño del pincel
+  y la máscara del recorte de cámara, pintan en la capa de pintura activa
+  (bloqueado con aviso si está oculta o bloqueada) y admiten deshacer/rehacer y
+  Esc para cancelar.
 - **Herramientas de forma** (`line`, `rect`, `ellipse`): las formas nunca se
   colocan automáticamente en el centro. El usuario arrastra desde un punto
   inicial en la superficie de la funda para colocarlas y dimensionarlas, con

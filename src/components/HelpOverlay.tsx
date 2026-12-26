@@ -19,6 +19,9 @@ const GESTURES = [
 const SHORTCUTS = [
   { descKey: "shell.help.desc.move", keys: ["V"] },
   { descKey: "shell.help.desc.brush", keys: ["B"] },
+  { descKey: "shell.help.desc.spray", keys: ["S"] },
+  { descKey: "shell.help.desc.smudge", keys: ["U"] },
+  { descKey: "shell.help.desc.blur", keys: ["K"] },
   { descKey: "shell.help.desc.eraser", keys: ["E"] },
   { descKey: "shell.help.desc.fill", keys: ["F"] },
   { descKey: "shell.help.desc.picker", keys: ["I"] },

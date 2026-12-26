@@ -46,8 +46,17 @@ Three.js / @react-three/fiber / @react-three/drei.
 The editor layout follows Adobe Photoshop patterns:
 
 - **Top toolbar** (`src/components/PaintToolbar.tsx`): all painting tools (move,
-  brush, eraser, fill area, eyedropper, line, rectangle, ellipse), symmetry,
-  shape mode, brush size, opacity, and add image/text buttons.
+  brush, spray, smudge, blur, eraser, fill area, eyedropper, line, rectangle,
+  ellipse), symmetry, shape mode, brush size, opacity, and add layer / image /
+  text buttons.
+- **Paint layers** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`):
+  add as many Photoshop-style paint layers as needed from the toolbar or Layers
+  panel. Each paint layer has its own raster canvas, so brush, eraser, fill,
+  shapes, and symmetry only affect the selected paint layer while layer order
+  decides how it stacks with images and text. Paint layers can be selected,
+  renamed, reordered, duplicated, hidden, locked, or deleted (the last paint
+  layer stays); painting is blocked with a message when the selected paint
+  layer is hidden or locked.
 - **Images & text directly on the 3D case** (`src/components/TransformGizmo.tsx`,
   `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): after
   clicking **Image** (or **Text** / sticker), the layer appears directly on the
@@ -58,11 +67,17 @@ The editor layout follows Adobe Photoshop patterns:
   and the gizmo is not exported in the 3D render PNG.
 - **Canvas cursor** (`src/lib/tool-cursors.ts`): the cursor in the 3D viewport
   changes to the active tool icon (with the hotspot at the working tip) for
-  brush, eraser, fill area, eyedropper, and move tools; shape tools (line,
-  rectangle, ellipse) use a **crosshair** cursor. Applies both when selected via
-  the toolbar and via keyboard shortcuts V/B/E/F/I/L/R/O. While orbiting the
-  camera (right-click / Shift+drag) the cursor becomes `grabbing` and returns
-  after release.
+  brush, spray, smudge, blur, eraser, fill area, eyedropper, and move tools;
+  shape tools (line, rectangle, ellipse) use a **crosshair** cursor. Applies both
+  when selected via the toolbar and via keyboard shortcuts V/B/S/U/K/E/F/I/L/R/O.
+  While orbiting the camera (right-click / Shift+drag) the cursor becomes
+  `grabbing` and returns after release.
+- **Spray, smudge & blur** (`spray`, `smudge`, `blur`): spray scatters soft paint
+  dots (denser as the brush size grows), smudge pulls existing color along the
+  drag, and blur softens the pixels under the brush. They respect symmetry,
+  opacity, brush size, and the camera-cutout mask, paint on the active paint
+  layer (blocked with a message when hidden or locked), and support undo/redo
+  and Esc cancel.
 - **Shape tools** (`line`, `rect`, `ellipse`): shapes are never placed
   automatically at the center. The user drags from a starting point on the case
   surface to place and size them, with a live preview and an **mm** size readout

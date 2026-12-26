@@ -73,9 +73,9 @@ The app is a fully client-side Next.js 16 / React 19 / TypeScript studio:
 - `src/lib/phone-models.ts` — real-device geometry and camera profiles.
 - `src/lib/case-spec.ts`, `case-geometry.ts`, `outline.ts` — procedural case
   geometry in millimeters and scene conversion.
-- `src/lib/paint-engine.ts` — canvas paint pipeline, layer compositing, history,
-  fill/picker, project serialization.
-- `src/lib/project.ts` — project v3 metadata validation and defaults;
+- `src/lib/paint-engine.ts` — canvas paint pipeline (one raster per paint
+  layer), layer compositing, history, fill/picker, project serialization.
+- `src/lib/project.ts` — project v4 metadata validation and defaults;
   `src/lib/draft.ts` — IndexedDB draft autosave with localStorage fallback;
   `src/lib/export.ts` — export sizing, background compositing, PNG DPI metadata.
 - `src/lib/editor-context.tsx` — shared editor state and actions.
@@ -224,20 +224,25 @@ requesting review.
 
 Then exercise the affected flows manually in the browser. At minimum check:
 
-- Painting tools, undo/redo, shape tools (drag-to-place, Shift constrain, Esc
-  cancel), symmetry, and camera cutout masking.
+- Painting tools (brush, spray, smudge, blur, eraser, fill, shapes, undo/redo,
+  shape tools drag-to-place with Shift constrain and Esc cancel, symmetry, and
+  camera cutout masking).
 - Image/text layers: add, select, edit text content/font/size/weight/color/
   alignment and layer opacity/flip, move/resize/rotate on the 3D case and 2D
   print area, drag-reorder layers (mouse + touch); gizmo must not appear in
   exported 3D render PNGs.
-- Hiding the Painting layer blocks painting and shows a toast; showing it allows
-  painting again.
+- Multiple paint layers: add from the toolbar or Layers panel, paint
+  independently on the selected paint layer, reorder, rename, duplicate, delete
+  (the last paint layer cannot be deleted), and undo/redo.
+- Hiding or locking the selected paint layer blocks painting and shows a
+  translated toast; showing or unlocking it allows painting again.
 - Phone model picker search/brand filter/grouping and case material changes.
 - Design PNG (1×/2×, transparent/color background with camera cutout
   preserved, print-ready 300/600 DPI with `pHYs` metadata) and 3D render PNG
   (1×/2×/4× resolution, transparent/color background).
-- Project JSON save/load (v3 metadata + legacy v1/v2), draft autosave/restore
-  and beforeunload warning, including invalid/missing file handling.
+- Project JSON save/load (v4 multiple paint layers + legacy v1/v2/v3), draft
+  autosave/restore and beforeunload warning, including invalid/missing file
+  handling.
 - Replay tutorial from Settings and contextual tips after reset.
 - Language switching and `<html lang>`, with no raw translation keys shown.
 - Light and dark themes, mobile/tablet/desktop layouts, keyboard shortcuts, and

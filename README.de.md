@@ -46,9 +46,18 @@ Three.js / @react-three/fiber / @react-three/drei.
 Das Editor-Layout folgt dem Muster von Adobe Photoshop:
 
 - **Obere Symbolleiste** (`src/components/PaintToolbar.tsx`): alle Malwerkzeuge
-  (Verschieben, Pinsel, Radiergummi, Bereich füllen, Pipette, Linie, Rechteck,
-  Ellipse), Symmetrie, Formmodus, Pinselgröße, Deckkraft sowie Schaltflächen zum
-  Hinzufügen von Bild/Text.
+  (Verschieben, Pinsel, Sprühdose, Wischfinger, Weichzeichner, Radiergummi,
+  Bereich füllen, Pipette, Linie, Rechteck, Ellipse), Symmetrie, Formmodus,
+  Pinselgröße, Deckkraft sowie Schaltflächen zum Hinzufügen von Ebene/Bild/Text.
+- **Malebenen** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`):
+  Füge beliebig viele Photoshop-artige Malebenen über die Symbolleiste oder das
+  Ebenen-Panel hinzu. Jede Malebene besitzt eine eigene Raster-Leinwand, sodass
+  Pinsel, Radiergummi, Füllung, Formen und Symmetrie nur die ausgewählte
+  Malebene bearbeiten, während die Ebenenreihenfolge die Überlagerung mit Bildern
+  und Text bestimmt. Malebenen lassen sich auswählen, umbenennen, umordnen,
+  duplizieren, ausblenden, sperren oder löschen (die letzte Malebene bleibt
+  erhalten); ist die ausgewählte Malebene ausgeblendet oder gesperrt, wird das
+  Malen mit einem Hinweis blockiert.
 - **Bilder & Text direkt auf der 3D-Hülle** (`src/components/TransformGizmo.tsx`,
   `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): Nach dem
   Klick auf **Bild** (oder **Text** / Aufkleber) erscheint die Ebene direkt auf
@@ -60,11 +69,19 @@ Das Editor-Layout folgt dem Muster von Adobe Photoshop:
   Gizmo wird nicht in das 3D-Render-PNG exportiert.
 - **Canvas-Cursor** (`src/lib/tool-cursors.ts`): Der Cursor im 3D-Viewport wird
   zum Symbol des aktiven Werkzeugs (mit Hotspot an der Arbeitskante) für Pinsel,
-  Radiergummi, Bereich füllen, Pipette und Verschieben; Formwerkzeuge (Linie,
-  Rechteck, Ellipse) verwenden einen **Fadenkreuz**-Cursor. Gilt sowohl bei
-  Auswahl über die Symbolleiste als auch über die Tastenkürzel V/B/E/F/I/L/R/O.
-  Beim Drehen der Kamera (Rechtsklick / Umschalt+Ziehen) wird der Cursor zu
-  `grabbing` und kehrt nach dem Loslassen zurück.
+  Sprühdose, Wischfinger, Weichzeichner, Radiergummi, Bereich füllen, Pipette und
+  Verschieben; Formwerkzeuge (Linie, Rechteck, Ellipse) verwenden einen
+  **Fadenkreuz**-Cursor. Gilt sowohl bei Auswahl über die Symbolleiste als auch
+  über die Tastenkürzel V/B/S/U/K/E/F/I/L/R/O. Beim Drehen der Kamera (Rechtsklick
+  / Umschalt+Ziehen) wird der Cursor zu `grabbing` und kehrt nach dem Loslassen
+  zurück.
+- **Sprühdose, Wischfinger & Weichzeichner** (`spray`, `smudge`, `blur`): Die
+  Sprühdose streut weiche Farbpunkte (dichter bei größerem Pinsel), der
+  Wischfinger zieht bestehende Farbe entlang des Zugs mit und der Weichzeichner
+  glättet Pixel unter dem Pinsel. Alle drei beachten Symmetrie, Deckkraft,
+  Pinselgröße und die Kameraausschnitt-Maske, malen auf die aktive Malebene
+  (blockiert mit Hinweis bei ausgeblendet/gesperrt) und unterstützen
+  Rückgängig/Wiederholen sowie Esc zum Abbrechen.
 - **Formwerkzeuge** (`line`, `rect`, `ellipse`): Formen werden nie automatisch
   in der Mitte platziert. Der Benutzer zieht von einem Startpunkt auf der
   Hüllenoberfläche, um sie zu platzieren und zu dimensionieren, mit Live-Vorschau

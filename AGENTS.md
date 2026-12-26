@@ -33,14 +33,18 @@ here in the same pull request.
 **Custom Case Studio** is a client-side web application for designing custom
 phone cases on a 3D model. Users can:
 
-- paint directly on the back of a 3D phone case (brush, eraser, fill, picker,
-  line, rectangle, ellipse, symmetry);
+- paint directly on the back of a 3D phone case (brush, spray, smudge, blur,
+  eraser, fill, picker, line, rectangle, ellipse, symmetry);
 - add and manipulate image/text layers directly on the 3D case or in a 2D
   print-area editor;
+- add multiple Photoshop-style paint layers, each with its own raster canvas,
+  and paint on the selected paint layer;
 - choose a phone model (11 real-device profiles across Apple, Samsung, Xiaomi,
   Redmi and Google) and a case material variant (5 variants);
 - export a flattened design PNG (1×/2× scale, transparent or solid background, print-ready 300/600 DPI presets) or a high-resolution 3D viewport render PNG (1×/2×/4×, transparent or solid background);
-- save/load projects as JSON (current file format `version: 3`, including casing metadata, with backwards-compatible loading of legacy `version: 1` and `version: 2`);
+- save/load projects as JSON (current file format `version: 4`, with per-layer
+  paint rasters plus casing metadata, and backwards-compatible loading of
+  legacy `version: 1`, `version: 2`, and `version: 3`);
 - use the interface in 10 languages, with English as the default;
 - switch between light, dark, and system themes;
 - work across desktop, tablet, and mobile viewports.
@@ -156,7 +160,7 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
     │   ├── ColorPanel.tsx    # HSV picker, HEX/RGB inputs, quick palette, color bank
     │   ├── VariantPicker.tsx # Phone model picker (search/brand filter) + case variant selection
     │   ├── StickerPanel.tsx  # Built-in SVG stickers added as image layers
-    │   ├── ProjectPanel.tsx  # Project JSON save/load (v3 + legacy) and clear-all
+    │   ├── ProjectPanel.tsx  # Project JSON save/load (v4 + legacy) and clear-all
     │   ├── DraftAutosave.tsx # Draft autosave/restore + beforeunload guard
     │   ├── ExportDialog.tsx  # Export options: design PNG presets + 3D render scale
     │   ├── ViewControls.tsx  # Grid/guides/zoom/camera reset controls
@@ -170,10 +174,10 @@ Use npm only. Do not commit `node_modules/`, `.next/`, `out/`, `build/`,
         ├── types.ts          # Shared domain types (Locale, Layer, PhoneModel, ...)
         ├── constants.ts      # SCENE_PER_MM, CANVAS, VIEW, BRUSH, toScene()
         ├── editor-context.tsx# EditorProvider + useEditor(): editor state and actions
-        ├── project.ts       # Project v3 format, casing metadata validation, defaults
+        ├── project.ts       # Project v4 format, casing metadata validation, defaults
         ├── draft.ts         # IndexedDB draft storage with localStorage fallback
         ├── export.ts        # Export sizes, backgrounds, PNG pHYs DPI metadata helpers
-        ├── paint-layer.ts   # PAINT_LAYER_ID + createPaintLayer() for the reorderable paint layer
+        ├── paint-layer.ts   # PAINT_LAYER_ID, paint layer factories and labels
         ├── paint-engine.ts   # Canvas paint pipeline, layers, history, fill, picker, export
         ├── view-state.ts     # Orbit camera state kept outside React
         ├── case-spec.ts      # Computes CaseSpec in mm from phone model + variant
@@ -269,21 +273,44 @@ Rules:
 
 ### 5.3 Paint Engine and Canvas Pipeline
 
-`PaintEngine` (`src/lib/paint-engine.ts`) manages four offscreen canvases:
+`PainterOverlay` maps the active `ToolId` to `StrokeOptions`: `erase` for the
+eraser, `shape` for line/rect/ellipse, and `effect` (`"spray" | "smudge" |
+"blur"`) for the special tools. In `PaintEngine`, brush/spray strokes accumulate
+on the internal stroke canvas (spray scatters soft random dots along the drag)
+and merge at stroke end; eraser, smudge and blur edit the target paint raster
+directly, snapshotting it into `eraseBackup` at stroke start so `cancelStroke`
+restores the exact pre-stroke pixels. Smudge/blur work in dabs on small
+`EFFECT_PATCH_SIZE` scratch canvases: capture a patch, extend it past the canvas
+edges and the camera cutout (`extendPatch`), then mix it into the raster with
+`stampPatch`. The mix must stay a true lerp (`destination-out` + `lighter` with
+the same quantized `brushMask`): plain source-over can only add paint, and two
+separately rounded masks make solid areas fade over repeated dabs. Both effects
+mirror their dabs when symmetry is on, and blur falls back to resampling where
+`ctx.filter` is unavailable (Safari).
 
-- `base`: raster brush/eraser/fill/shape content owned by the always-present
-  paint layer (`kind: "paint"`, `PAINT_LAYER_ID` from `src/lib/paint-layer.ts`).
-  It is drawn at the paint layer's position in the `layers` stack, so strokes
-  can be reordered above or below image/text layers.
-- `flat`: cached static composite of all layers in order (including `base` at
-  its paint-layer position), used for color picking.
-- `output`: composite of layers with the in-progress stroke inserted at the
-  paint layer's position; backs the `THREE.CanvasTexture` applied to the 3D case
-  panel.
+The tool that starts a stroke stays in charge until the stroke ends
+(`strokeTool` in `PainterOverlay`), even if a shortcut switches tools meanwhile.
+Undo/redo are ignored while a stroke is active. Strokes are followed past the
+panel edges so leaving and re-entering the case never draws a connecting line.
+
+`PaintEngine` (`src/lib/paint-engine.ts`) manages these offscreen canvases:
+
+- one raster canvas per paint layer (`kind: "paint"`), keyed by layer id in a
+  `Map<string, PaintRaster>`; the built-in layer uses `PAINT_LAYER_ID` from
+  `src/lib/paint-layer.ts` and extra layers use generated ids. Each raster is
+  drawn at its layer's position in the `layers` stack, so paint layers and
+  image/text layers interleave freely. At least one paint layer always exists.
+- `flat`: cached static composite of all layers in order, used for color
+  picking.
+- `output`: composite of layers with the in-progress stroke inserted at its
+  target paint layer's position; backs the `THREE.CanvasTexture` applied to the
+  3D case panel.
 - internal stroke canvas: holds the current stroke so opacity is applied once
   per stroke instead of per segment.
+- `strokeLayer`: scratch canvas that merges the live stroke into the target
+  paint layer at full alpha so the preview matches the committed result.
 - `belowPaint` / `abovePaint`: cached rendering of layers below and above the
-  paint layer so live stroke previews stay correctly interleaved.
+  stroke's target paint layer so live stroke previews stay interleaved.
 
 Key behaviors to preserve:
 
@@ -296,27 +323,44 @@ Key behaviors to preserve:
   cutout (`setExclusionRect`, `setPanelMask`, `setPanelSize`). If you change
   case geometry or camera cutouts, verify that paint cannot leak into cutouts
   and that the 3D panel mask still matches.
-- Undo/redo history stores `{ base snapshot, layers, hasPaint }` entries, capped
-  by `MAX_HISTORY` (24). Layer edits go through `syncLayers` while dragging and
-  `commitLayers` (or the editor context equivalent) at the end of a gesture so
-  history does not fill with intermediate frames. Visibility and lock toggles
-  must use `commitLayerChange` so they participate in undo history.
-- Painting tools (brush, eraser, fill, shapes) are blocked while the paint layer
-  is hidden: `PainterOverlay` shows the translated `tools.paintHidden` toast and
-  `PaintEngine.beginStroke` / `fill` refuse to modify the base as defense in
-  depth. `hasPaintContent()` tracks whether the raster base may contain marks
-  for draft autosave decisions.
+- The active paint layer is tracked by `setActivePaintLayer` /
+  `getActivePaintLayer`; `EditorProvider` selects the built-in paint layer at
+  startup and keeps the engine target on the selected paint layer. Selecting an
+  image/text layer or empty space leaves the last paint layer active so raster
+  tools keep working on the same target.
+- Undo/redo history stores `{ paints: Record<layerId, PNG>, layers,
+marks: Record<layerId, boolean> }` entries, capped by `MAX_HISTORY` (24).
+  Layer edits go through `syncLayers` while dragging and `commitLayers` (or the
+  editor context equivalent) at the end of a gesture so history does not fill
+  with intermediate frames. Visibility and lock toggles must use
+  `commitLayerChange` so they participate in undo history.
+- Painting tools (brush, spray, smudge, blur, eraser, fill, shapes) are blocked
+  while the active paint layer is hidden or locked: `PainterOverlay` shows the
+  translated `tools.paintHidden` or `tools.paintLocked` toast and
+  `PaintEngine.beginStroke` / `fill` refuse to modify a hidden or locked target as
+  defense in depth.
+  `hasPaintContent()` tracks whether any paint layer may contain marks for
+  draft autosave decisions. `isPaintLayerVisible` / `isPaintLayerLocked` report
+  the active paint layer.
 - `clearPaint`, `serializeProject`, `loadFromProject`, `exportDataUrl`,
   `getPreviewCanvas`, and `dispose` are the public lifecycle/export API.
-  Project data format is
-  `{ version: 3, base: string, layers: Layer[], meta: { phoneModelId, variant, caseColor } }`
-  (ordered layers including the paint layer); loading must remain
-  backward-compatible with `version: 1` (insert a paint layer at the bottom)
-  and `version: 2` (no casing metadata; leave current casing unchanged).
+  `clearPaint()` without an argument clears every paint layer's raster;
+  `clearPaint(layerId)` clears one paint layer. Project data format is
+  `{ version: 4, base: string, layers: Layer[], paints: Record<layerId, PNG>,
+meta: { phoneModelId, variant, caseColor } }` (ordered layers including all
+  paint layers). `base` mirrors the primary paint layer PNG for older readers.
+  Loading must remain backward-compatible with `version: 1` (insert a paint
+  layer at the bottom), `version: 2` (no casing metadata; leave current casing
+  unchanged), and `version: 3` (casing metadata, single paint layer raster in
+  `base`). Legacy v1–v3 projects keep only the first paint layer normalized to
+  `PAINT_LAYER_ID`; v4 projects load each paint layer's PNG from `paints`
+  (validated as PNG data URLs with matching dimensions, bad entries skipped,
+  extra paint layers without an entry start empty).
   `src/lib/project.ts` validates metadata field by field against
-  `PHONE_MODELS`, `CASE_VARIANTS`, and `isHexColor`. Validate structure and
-  version before loading. If you change the format, bump the version and keep
-  backward-compatible loading or reject cleanly.
+  `PHONE_MODELS`, `CASE_VARIANTS`, and `isHexColor`; `hasProjectMeta(version)`
+  gates metadata for v3+. Validate structure and version before loading. If you
+  change the format, bump the version and keep backward-compatible loading or
+  reject cleanly.
 - Texture color space and filtering are configured in the constructor
   (`SRGBColorSpace`, mipmaps, linear mag filter). Do not change casually; it
   affects color fidelity between 2D and 3D.
@@ -385,25 +429,36 @@ When adding a case variant:
 
 - Layer types: `image`, `text`, and `paint` (`Layer` in `src/lib/types.ts`).
   Image layers store `src` and native `aspect`; text layers store text, font
-  size, family, weight, color, and alignment. The single paint layer represents
-  all raster strokes and must always exist in the layer stack.
+  size, family, weight, color, and alignment. Paint layers each own a separate
+  raster canvas; multiple paint layers are supported and at least one must
+  always exist in the layer stack. Extra paint layers store a blank name and
+  are labeled/numbered by `paintLayerLabel()` (for example `Painting 2`,
+  `Painting 3`); the built-in layer keeps the stored `"Paint"` literal and is
+  localized in the UI.
 - Layer order runs bottom (`index 0`) to top (`length - 1`) and controls
-  compositing for **all** layers, including paint. `LayerPanel` renders the list
-  top-first and exposes move up/down plus a pointer drag handle (`moveLayerTo`)
-  for every layer. Row action controls are hover-revealed on desktop, shown for
-  the active row, and always visible on coarse-pointer/touch devices via the
-  `.layer-actions` media rule. Paint layer is reorderable and
-  visibility-toggleable, but is not selectable for transform,
-  rename/duplicate/delete, or lock. New image/text layers append above paint by
-  default (preserving the historical look); moving paint above an image makes
-  strokes paint over it. Keep paint-layer operations guarded by
-  `layer.kind === "paint"`.
-- Selecting a non-paint layer opens the inline **Layer properties** editor in
-  `LayerPanel`: text content (live edit committed on blur, auto-generated layer
-  name follows content), font family, weight, font size, text color, alignment
-  for text layers; opacity and horizontal flip for both text and image layers.
-  Live changes use `updateLayer`; slider/commit gestures use `commitLayerChange`
-  so one history step is recorded per gesture.
+  compositing for **all** layers, including every paint layer. `LayerPanel`
+  renders the list top-first and exposes move up/down plus a pointer drag
+  handle (`moveLayerTo`) for every layer. Row action controls are
+  hover-revealed on desktop, shown for the active row, and always visible on
+  coarse-pointer/touch devices via the `.layer-actions` media rule. Paint
+  layers are selectable, reorderable, renameable, duplicatable,
+  visibility-toggleable, lockable, and deletable; delete is disabled for the
+  last remaining paint layer. New image/text layers append above the current
+  top layer by default (preserving the historical look); moving a paint layer
+  above an image makes its strokes paint over it. Keep paint-layer operations
+  guarded by `layer.kind === "paint"`.
+- **Add Layer** (`tools.addLayer`) is available in both the `LayerPanel` header
+  and the `PaintToolbar`. It inserts a blank paint layer above the selected
+  paint layer (or the topmost paint layer when none is selected), selects it,
+  and switches an active Move tool back to Brush.
+- Selecting any layer opens the inline **Layer properties** editor in
+  `LayerPanel`: paint layers show opacity only; text layers show text content
+  (live edit committed on blur, auto-generated layer name follows content),
+  font family, weight, font size, text color, alignment; image layers show
+  opacity and horizontal flip. Live changes use `updateLayer`; slider/commit
+  gestures use `commitLayerChange` so one history step is recorded per gesture.
+  Visibility, lock, center, and flip are hidden/disabled where they do not
+  apply to paint layers.
 - Text rendering uses `measureTextLayer` for both `PaintEngine.drawLayer` and
   `layerBoxPx` (capped by `layer.width * CANVAS.width`) so alignment, gizmo
   bounds, and the 2D selection box stay consistent.
@@ -430,15 +485,15 @@ When adding a case variant:
 
 ### 5.6 Persistence, Projects, and Exports
 
-| Key / format                | Location                                | Notes                                                                                                                                                                                                                                                                 |
-| --------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                                                                                                                                                                                                                     |
-| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                                                                                                                                                                                                                          |
-| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                                                                                                                                                                                                                  |
-| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                                                                                                                                                                                                              |
-| Project JSON (`version: 3`) | `ProjectPanel` / `PaintEngine`          | `{ version: 3, base, layers, meta: { phoneModelId, variant, caseColor } }`; legacy `version: 1` inserts paint layer at the bottom and `version: 2` loads layers without casing metadata                                                                               |
-| Draft autosave              | `DraftAutosave` / `src/lib/draft.ts`    | IndexedDB database `custom-case-studio`, store `drafts`, key `current` (`{ savedAt, project }`); falls back to `localStorage` key `ccs.draft`. Debounced 700 ms while editing, restored on startup if the engine is untouched, and cleared for an empty default draft |
-| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load                                                                                                                                                                                            |
+| Key / format                | Location                                | Notes                                                                                                                                                                                                                                                                          |
+| --------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ccs.locale`                | `I18nProvider`, `page.tsx` loader       | Must be a supported locale code; fallback English                                                                                                                                                                                                                              |
+| `ccs.theme`                 | `ThemeProvider`, `layout.tsx` bootstrap | `light`, `dark`, or `system`; default `dark`                                                                                                                                                                                                                                   |
+| `ccs.settings`              | `SettingsProvider`                      | JSON object validated field-by-field                                                                                                                                                                                                                                           |
+| `ccs.colorBank`             | `ColorPanel`                            | JSON array of hex colors                                                                                                                                                                                                                                                       |
+| Project JSON (`version: 4`) | `ProjectPanel` / `PaintEngine`          | `{ version: 4, base, layers, paints: Record<layerId, PNG>, meta: { phoneModelId, variant, caseColor } }`; legacy `version: 1` inserts a paint layer at the bottom, `version: 2` loads layers without casing metadata, and `version: 3` loads a single paint raster from `base` |
+| Draft autosave              | `DraftAutosave` / `src/lib/draft.ts`    | IndexedDB database `custom-case-studio`, store `drafts`, key `current` (`{ savedAt, project }`); falls back to `localStorage` key `ccs.draft`. Debounced 700 ms while editing, restored on startup if the engine is untouched, and cleared for an empty default draft          |
+| `ccs.tutorial`              | `TutorialProvider`                      | JSON map of seen tip IDs (e.g. `{ "workspace": true }`); validated on load                                                                                                                                                                                                     |
 
 - `DraftAutosave` installs a `beforeunload` warning whenever
   `hasUnsavedChanges` is true (set by layer/paint/casing edits; cleared by
@@ -446,6 +501,8 @@ When adding a case variant:
   runs after `EditorProvider` registers engine callbacks and skips if the user
   already made engine edits; it validates draft version/base/layers through
   `PaintEngine.loadFromProject` and applies `meta` via `sanitizeProjectMeta`.
+  Drafts load with `resetHistory`, so undo cannot step back past the restored
+  design to a blank canvas.
 - Settings → Data exposes **Replay tutorial**, which calls `resetTutorial()`
   (clears `ccs.tutorial` and seen flags in memory) and immediately shows the
   `workspace` tip again.
@@ -453,7 +510,9 @@ When adding a case variant:
 Exports (`ExportDialog` in `src/components/ExportDialog.tsx`; helpers in
 `src/lib/export.ts`):
 
-- **Design PNG**: flattened canvas output (`PaintEngine.exportDataUrl`).
+- **Design PNG**: flattened output (`PaintEngine.exportDataUrl`). Layers are drawn
+  again at the target size, so text and images stay sharp in 2×/print exports;
+  only paint rasters are limited to the `CANVAS` resolution.
   - Standard preset: 1× (800×1920) or 2× (1600×3840).
   - Print-ready presets 300/600 DPI compute pixel dimensions from the active
     case's physical `CaseSpec.panel` mm size (5:12 ratio) and embed a PNG
@@ -543,7 +602,8 @@ treat the namespaces as organizational boundaries, not as forbidden files.
 - Breakpoints:
   - Mobile: `< 768px` — top toolbar remains visible and horizontally
     scrollable; panels are accessed through bottom navigation
-    (`casing`, `color`, `layers`, `sticker`, `view`).
+    (`casing`, `color`, `layers`, `sticker`, `view`). The `casing` sheet also
+    holds the Project panel (save/load/clear).
   - Tablet: `768px–1279px` — left and right panels open through header drawer
     buttons; drawers close on Escape.
   - Desktop: `>= 1280px` — three-column editor layout.
@@ -566,8 +626,8 @@ treat the namespaces as organizational boundaries, not as forbidden files.
 - Global shortcuts are registered in one place: `KeyboardShortcuts` in
   `src/components/Studio.tsx`, and disabled while overlays/drawers/sheets are
   open. Do not add duplicate global listeners.
-  - Tools: `V` move, `B` brush, `E` eraser, `F` fill, `I` picker, `L` line,
-    `R` rectangle, `O` ellipse.
+  - Tools: `V` move, `B` brush, `S` spray, `U` smudge, `K` blur, `E` eraser,
+    `F` fill, `I` picker, `L` line, `R` rectangle, `O` ellipse.
   - Undo/redo: `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y`.
   - View: `G` toggle grid, `+`/`-` zoom, `0` reset camera.
   - `Esc` cancels an active shape drag, closes dropdowns/drawers/modals.
@@ -762,8 +822,9 @@ Run the app (`npm run dev`) and verify affected flows:
 
 - [ ] Prettier `format:check`, type-check, lint, and production build succeed.
 - [ ] No React hydration errors or unexpected console warnings.
-- [ ] Painting (brush, eraser, fill, picker, line/rect/ellipse), symmetry,
-      opacity, brush size, and cursor behavior work.
+- [ ] Painting (brush, spray, smudge, blur, eraser, fill, picker,
+      line/rect/ellipse), symmetry, opacity, brush size, and cursor behavior
+      work.
 - [ ] Shape tools: drag-to-place only, live mm readout, Shift constrain, Esc
       cancel, no history entry on bare click; shapes stay out of camera cutout.
 - [ ] Image/text layers: add, select, edit text content/font/size/weight/color/
@@ -771,8 +832,14 @@ Run the app (`npm run dev`) and verify affected flows:
       print area, drag-reorder layers (mouse + touch), rename, duplicate,
       visibility/lock undo, delete; undo/redo works and gizmo is absent from 3D
       render PNG.
-- [ ] Hiding the Painting layer blocks brush/eraser/fill/shape with a translated
-      toast and does not modify the paint base; showing it restores painting.
+- [ ] Multiple paint layers: add from toolbar and panel, select, paint
+      independently, reorder, hide/lock blocking with translated toast, rename,
+      duplicate, delete (last paint layer delete disabled), undo/redo.
+- [ ] Hiding or locking the selected paint layer blocks brush/eraser/fill/shape
+      with a translated toast and does not modify its raster; showing/unlocking
+      it restores painting.
+- [ ] `clearPaint()` (Clear painting in Project/Settings) clears every paint
+      layer's raster while keeping layers and casing intact.
 - [ ] Draft autosave/restore across reload, beforeunload warning while dirty,
       Save Project clears warning, malformed draft handled gracefully.
 - [ ] Settings → Replay tutorial closes the modal and replays the workspace tip,
@@ -786,8 +853,9 @@ Run the app (`npm run dev`) and verify affected flows:
       cutout, print-ready 300/600 DPI with correct dimensions + `pHYs` metadata)
       and 3D render PNG (1×/2×/4× resolution, transparent/color background,
       renderer restored, gizmo absent) download with expected content.
-- [ ] Project save/load round-trips a design; invalid JSON/version shows a
-      translated error toast and does not corrupt state.
+- [ ] Project save/load round-trips a multi-paint-layer design (v4); legacy
+      v1/v2/v3 files still load; invalid JSON/version shows a translated error
+      toast and does not corrupt state.
 - [ ] Language dropdown switches all visible strings and `<html lang>`; choice
       persists after reload; missing keys produce no raw keys in UI.
 - [ ] Light/dark/system themes work with no unreadable contrast.
@@ -804,6 +872,9 @@ Run the app (`npm run dev`) and verify affected flows:
 
 - Branch from `main`; keep branches focused. Suggested prefixes:
   `feat/`, `fix/`, `docs/`, `refactor/`, `chore/`.
+- Every change reaches `main` through a pull request, including the maintainer's
+  own work. Never push to `main` directly. The maintainer may merge their own
+  pull request right away; a separate review is not required.
 - Write imperative, concise commit messages; conventional commit prefixes are
   encouraged (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`).
 - Do not commit generated artifacts (`node_modules`, `.next`, `*.tsbuildinfo`,

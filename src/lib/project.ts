@@ -3,12 +3,12 @@ import { isHexColor, normalizeHex } from "./color";
 import { PHONE_MODELS } from "./phone-models";
 import type { CaseVariantId, Layer } from "./types";
 
-/** Current project file version. Older version 1 and 2 files remain loadable. */
-export const PROJECT_VERSION = 3;
+/** Current project file version. Older v1, v2 and v3 files remain loadable. */
+export const PROJECT_VERSION = 4;
 
-export type ProjectVersion = 1 | 2 | 3;
+export type ProjectVersion = 1 | 2 | 3 | 4;
 
-/** Casing state stored alongside the canvas and layers in version 3 projects. */
+/** Casing state stored alongside the canvas and layers in version 3+ projects. */
 export type ProjectMeta = {
   phoneModelId: string;
   variant: CaseVariantId;
@@ -16,9 +16,12 @@ export type ProjectMeta = {
 };
 
 export type ProjectFile = {
-  version: 3;
+  version: 4;
+  /** PNG of the primary paint layer (backward compatible with v3 readers). */
   base: string;
   layers: Layer[];
+  /** PNG data URL per paint layer id (multi-paint-layer projects). */
+  paints: Record<string, string>;
   meta: ProjectMeta;
 };
 
@@ -33,7 +36,12 @@ export const DEFAULT_PROJECT_META: ProjectMeta = {
 export function getProjectVersion(data: unknown): ProjectVersion | null {
   if (typeof data !== "object" || data === null || Array.isArray(data)) return null;
   const version = (data as { version?: unknown }).version;
-  return version === 1 || version === 2 || version === 3 ? version : null;
+  return version === 1 || version === 2 || version === 3 || version === 4 ? version : null;
+}
+
+/** Whether a project version stores casing metadata (`meta`). */
+export function hasProjectMeta(version: ProjectVersion): boolean {
+  return version >= 3;
 }
 
 /**

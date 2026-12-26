@@ -18,8 +18,8 @@ function base(props: IconProps) {
 export function BrushIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M14.5 4.5l5 5-9 9c-1.2 1.2-4.6 1.9-6.2.3C2.7 17.2 3.4 13.8 4.6 12.6l9.9-8.1z" />
-      <path d="M12 7l5 5" />
+      <path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08" />
+      <path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z" />
     </svg>
   );
 }
@@ -27,9 +27,9 @@ export function BrushIcon(props: IconProps) {
 export function EraserIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M20 20H8.5" />
-      <path d="M18.3 8.2l-8.5 8.5a2 2 0 01-2.8 0l-3-3a2 2 0 010-2.8l8.5-8.5a2 2 0 012.8 0l3 3a2 2 0 010 2.8z" />
-      <path d="M9.5 5.4l6 6" />
+      <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
+      <path d="M22 21H7" />
+      <path d="m5 11 9 9" />
     </svg>
   );
 }
@@ -37,8 +37,10 @@ export function EraserIcon(props: IconProps) {
 export function FillIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M7 3l10 10-5.6 5.6a2 2 0 01-2.8 0L4 14a2 2 0 010-2.8L9.5 5.5" />
-      <path d="M18.5 14s2 2.2 2 3.5a2 2 0 11-4 0c0-1.3 2-3.5 2-3.5z" />
+      <path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z" />
+      <path d="m5 2 5 5" />
+      <path d="M2 13h15" />
+      <path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z" />
     </svg>
   );
 }
@@ -46,8 +48,45 @@ export function FillIcon(props: IconProps) {
 export function PickerIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M4 20l4.5-1 9.7-9.7a1.8 1.8 0 000-2.5l-1-1a1.8 1.8 0 00-2.5 0L5 15.5 4 20z" />
-      <path d="M13 4.5l6.5 6.5" />
+      <path d="m2 22 1-1h3l9-9" />
+      <path d="M3 21v-3l9-9" />
+      <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
+    </svg>
+  );
+}
+
+export function SprayIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M3 3h.01" />
+      <path d="M7 5h.01" />
+      <path d="M11 7h.01" />
+      <path d="M3 7h.01" />
+      <path d="M7 9h.01" />
+      <path d="M3 11h.01" />
+      <path d="M15 5h4v4h-4z" />
+      <path d="m19 9 2 2v10a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V11l2-2" />
+      <path d="m13 14 8-2" />
+      <path d="m13 19 8-2" />
+    </svg>
+  );
+}
+
+export function SmudgeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M10.5 4.2a1.8 1.8 0 0 1 3.6 0V11" />
+      <path d="M14.1 8.6V7a1.8 1.8 0 0 1 3.6 0v5.4a6.2 6.2 0 0 1-6.2 6.2h-1.1a5 5 0 0 1-3.8-1.8l-2.7-2.9a1.7 1.7 0 0 1 2.5-2.3l3.8 3.6Z" />
+    </svg>
+  );
+}
+
+export function BlurIcon(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3.2c3 3.6 5.5 6.2 5.5 9.4a5.5 5.5 0 0 1-11 0c0-3.2 2.5-5.8 5.5-9.4Z" />
+      <path d="M10 13.4a2.6 2.6 0 0 0 2.6 2.6" />
+      <path d="M3 4c.8 0 1.2.5 2 .5M3 8c.8 0 1.2.5 2 .5" />
     </svg>
   );
 }

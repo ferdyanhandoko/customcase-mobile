@@ -117,7 +117,10 @@ export function TutorialTriggers() {
   const { tool, layers } = useEditor();
   const { showTip } = useTutorial();
   const prevTool = useRef<ToolId>(tool);
-  const prevLayerCount = useRef(layers.length);
+  // Count only transformable content layers so adding a paint layer does not
+  // trigger the image/text transform tip.
+  const contentCount = layers.filter((layer) => layer.kind !== "paint").length;
+  const prevLayerCount = useRef(contentCount);
 
   useEffect(() => {
     if (prevTool.current === tool) return;
@@ -131,9 +134,9 @@ export function TutorialTriggers() {
   }, [tool, showTip]);
 
   useEffect(() => {
-    if (layers.length > prevLayerCount.current) showTip("transform");
-    prevLayerCount.current = layers.length;
-  }, [layers.length, showTip]);
+    if (contentCount > prevLayerCount.current) showTip("transform");
+    prevLayerCount.current = contentCount;
+  }, [contentCount, showTip]);
 
   return null;
 }

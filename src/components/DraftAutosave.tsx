@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef } from "react";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
-import { DEFAULT_PROJECT_META, getProjectVersion, sanitizeProjectMeta } from "@/lib/project";
+import {
+  DEFAULT_PROJECT_META,
+  getProjectVersion,
+  hasProjectMeta,
+  sanitizeProjectMeta,
+} from "@/lib/project";
 import { useToast } from "@/lib/toast";
 
 /** Debounce so rapid slider/paint updates write a single draft. */
@@ -87,7 +92,16 @@ export function DraftAutosave() {
       meta.phoneModelId === DEFAULT_PROJECT_META.phoneModelId &&
       meta.variant === DEFAULT_PROJECT_META.variant &&
       meta.caseColor === DEFAULT_PROJECT_META.caseColor;
-    const hasContentLayers = project.layers.some((layer) => layer.kind !== "paint");
+    const hasContentLayers =
+      project.layers.length > 1 ||
+      project.layers.some(
+        (layer) =>
+          layer.kind !== "paint" ||
+          layer.name !== "Paint" ||
+          !layer.visible ||
+          layer.locked ||
+          layer.opacity !== 1,
+      );
     if (!isDefaultMeta || hasContentLayers || latestRef.current.engine.hasPaintContent()) {
       void saveDraft(project);
     } else {
@@ -128,10 +142,12 @@ export function DraftAutosave() {
       if (draft && !engine.canUndo() && !latestRef.current.hasUnsavedChanges) {
         const version = getProjectVersion(draft.project);
         if (version !== null) {
-          const ok = await engine.loadFromProject(draft.project);
+          // The draft is the starting point of this session, so undo must not be
+          // able to step back to the blank canvas and wipe it.
+          const ok = await engine.loadFromProject(draft.project, { resetHistory: true });
           if (cancelled) return;
           if (ok) {
-            if (version === 3) {
+            if (hasProjectMeta(version)) {
               const meta = sanitizeProjectMeta((draft.project as { meta?: unknown }).meta);
               if (meta.phoneModelId) actionsRef.current.setPhoneModelId(meta.phoneModelId);
               if (meta.variant) actionsRef.current.setVariant(meta.variant);

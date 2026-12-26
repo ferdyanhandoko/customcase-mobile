@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
-import { getProjectVersion, sanitizeProjectMeta } from "@/lib/project";
+import { hasProjectMeta, getProjectVersion, sanitizeProjectMeta } from "@/lib/project";
 import { useToast } from "@/lib/toast";
 import { Panel } from "./ui";
 
 /**
  * Project panel: saves the painting, ordered layers, and casing metadata as
- * JSON, loads projects (v1/v2/v3), or clears the painting.
+ * JSON, loads projects (v1-v4), or clears the painting.
  */
 export function ProjectPanel() {
   const { t } = useI18n();
@@ -76,7 +76,7 @@ export function ProjectPanel() {
         return;
       }
 
-      if (version === 3) {
+      if (hasProjectMeta(version)) {
         const meta = sanitizeProjectMeta((parsed as { meta?: unknown }).meta);
         if (meta.phoneModelId) setPhoneModelId(meta.phoneModelId);
         if (meta.variant) setVariant(meta.variant);

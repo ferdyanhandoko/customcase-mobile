@@ -24,7 +24,13 @@ import type {
   ToolId,
 } from "./types";
 import type { PaintEngine } from "./paint-engine";
-import { createPaintLayer } from "./paint-layer";
+import {
+  createNewPaintLayer,
+  createPaintLayer,
+  PAINT_LAYER_ID,
+  paintLayerLabel,
+} from "./paint-layer";
+import { autoTextLayerName } from "./text-metrics";
 import type { ViewState } from "./view-state";
 import { useI18n } from "./i18n";
 
@@ -93,6 +99,8 @@ type EditorContextValue = {
 
   addImageLayer: (src: string, aspect: number, name?: string) => string;
   addTextLayer: (text?: string) => string;
+  /** Add a blank paint layer above the active paint layer and select it. */
+  addPaintLayer: () => string;
   updateLayer: (id: string, patch: Partial<Layer>) => void;
   commitLayerChange: (id: string, patch: Partial<Layer>) => void;
   removeLayer: (id: string) => void;
@@ -136,7 +144,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const [caseColor, setCaseColorState] = useState(INITIAL_CASE_COLOR);
   const [phoneModelId, setPhoneModelIdState] = useState<string>(DEFAULT_PROJECT_META.phoneModelId);
   const [layers, setLayers] = useState<Layer[]>(() => [createPaintLayer()]);
-  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null);
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(PAINT_LAYER_ID);
 
   const [tool, setTool] = useState<ToolId>("brush");
   const [brushColor, setBrushColor] = useState("#ff4d8d");
@@ -175,14 +183,25 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       onLayers: (nextLayers) => {
         layersRef.current = nextLayers;
         setLayers(nextLayers);
-        setSelectedLayerId((current) =>
-          nextLayers.some((layer) => layer.id === current) ? current : null,
-        );
+        setSelectedLayerId((current) => {
+          if (current && nextLayers.some((layer) => layer.id === current)) return current;
+          // Undo/redo or load can remove the selected layer; keep a paint
+          // layer active so brush/fill always show their target row.
+          return engine.getActivePaintLayerId();
+        });
       },
     });
   }, [engine]);
 
   useEffect(() => viewState.onRadiusChange((value) => setZoomState(value)), [viewState]);
+
+  // Keep the engine's paint target on the selected paint layer. Selecting an
+  // image/text layer or clicking empty space leaves the last paint layer
+  // active so raster tools keep working on the same target.
+  useEffect(() => {
+    const selected = layers.find((layer) => layer.id === selectedLayerId);
+    if (selected?.kind === "paint") engine.setActivePaintLayer(selected.id);
+  }, [engine, layers, selectedLayerId]);
 
   /* ------------------------------ setters ------------------------------- */
 
@@ -311,7 +330,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       const layer: Layer = {
         id,
         kind: "text",
-        name: text.slice(0, 18),
+        name: autoTextLayerName(text),
         visible: true,
         locked: false,
         x: 0.5,
@@ -336,6 +355,26 @@ export function EditorProvider({ engine, viewState, children }: Props) {
     [applyCommittedLayers, t],
   );
 
+  const addPaintLayer = useCallback(() => {
+    const id = nextId("paint");
+    const layer = createNewPaintLayer(id);
+    const prev = layersRef.current;
+    // Insert above the selected/active paint layer, or on top when none.
+    const selectedPaint =
+      selectedLayerId && prev.some((item) => item.id === selectedLayerId && item.kind === "paint")
+        ? selectedLayerId
+        : null;
+    const anchorId = selectedPaint ?? engine.getActivePaintLayerId();
+    const anchorIndex = anchorId ? prev.findIndex((item) => item.id === anchorId) : -1;
+    const insertAt = anchorIndex === -1 ? prev.length : anchorIndex + 1;
+    const next = [...prev.slice(0, insertAt), layer, ...prev.slice(insertAt)];
+    applyCommittedLayers(next);
+    engine.setActivePaintLayer(id);
+    setSelectedLayerId(id);
+    setTool((current) => (current === "move" ? "brush" : current));
+    return id;
+  }, [applyCommittedLayers, engine, selectedLayerId]);
+
   const updateLayer = useCallback(
     (id: string, patch: Partial<Layer>) => {
       const next = layersRef.current.map((layer) =>
@@ -359,10 +398,22 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const removeLayer = useCallback(
     (id: string) => {
       const target = layersRef.current.find((layer) => layer.id === id);
-      if (!target || target.kind === "paint") return;
+      if (!target) return;
+      if (target.kind === "paint") {
+        // Keep at least one paint layer so raster tools always have a target.
+        const paintCount = layersRef.current.filter((layer) => layer.kind === "paint").length;
+        if (paintCount <= 1) return;
+      }
       const next = layersRef.current.filter((layer) => layer.id !== id);
       applyCommittedLayers(next);
-      setSelectedLayerId((current) => (current === id ? null : current));
+      setSelectedLayerId((current) => {
+        if (target.kind !== "paint") return current === id ? null : current;
+        // Keep a paint layer selected after deleting one so brush tools still
+        // show their target layer highlighted.
+        if (current !== null && current !== id) return current;
+        const paints = next.filter((layer) => layer.kind === "paint");
+        return paints.length > 0 ? paints[paints.length - 1].id : null;
+      });
     },
     [applyCommittedLayers],
   );
@@ -370,10 +421,12 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   const duplicateLayer = useCallback(
     (id: string) => {
       const source = layersRef.current.find((layer) => layer.id === id);
-      if (!source || source.kind === "paint") return;
+      if (!source) return;
       // Blank names fall back to the localized kind label instead of a stray suffix.
       const baseName =
-        source.name.trim() || t(source.kind === "text" ? "tools.addText" : "tools.addImage");
+        source.kind === "paint"
+          ? paintLayerLabel(source, layersRef.current, t("panels.layers.paint"))
+          : source.name.trim() || t(source.kind === "text" ? "tools.addText" : "tools.addImage");
       const copy: Layer = {
         ...source,
         id: nextId(source.kind),
@@ -381,11 +434,17 @@ export function EditorProvider({ engine, viewState, children }: Props) {
         x: Math.min(0.9, source.x + 0.05),
         y: Math.min(0.9, source.y + 0.05),
       };
+      if (source.kind === "paint") {
+        // Paint layers carry their own raster; copy the pixels into the new id
+        // before committing so undo restores both layers and rasters cleanly.
+        engine.copyPaintRaster(source.id, copy.id);
+      }
       const next = [...layersRef.current, copy];
       applyCommittedLayers(next);
+      if (source.kind === "paint") engine.setActivePaintLayer(copy.id);
       setSelectedLayerId(copy.id);
     },
-    [applyCommittedLayers, t],
+    [applyCommittedLayers, engine, t],
   );
 
   const moveLayer = useCallback(
@@ -427,18 +486,22 @@ export function EditorProvider({ engine, viewState, children }: Props) {
     [applyCommittedLayers],
   );
 
-  const selectLayer = useCallback((id: string | null) => {
-    if (!id) {
-      setSelectedLayerId(null);
-      return;
-    }
-    const layer = layersRef.current.find((item) => item.id === id);
-    if (!layer || layer.kind === "paint") {
-      setSelectedLayerId(null);
-      return;
-    }
-    setSelectedLayerId(id);
-  }, []);
+  const selectLayer = useCallback(
+    (id: string | null) => {
+      if (!id) {
+        setSelectedLayerId(null);
+        return;
+      }
+      const layer = layersRef.current.find((item) => item.id === id);
+      if (!layer) {
+        setSelectedLayerId(null);
+        return;
+      }
+      setSelectedLayerId(id);
+      if (layer.kind === "paint") engine.setActivePaintLayer(id);
+    },
+    [engine],
+  );
 
   const undo = useCallback(() => {
     void engine.undo();
@@ -475,7 +538,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
   );
 
   const selectedLayer = useMemo(
-    () => layers.find((layer) => layer.id === selectedLayerId && layer.kind !== "paint") ?? null,
+    () => layers.find((layer) => layer.id === selectedLayerId) ?? null,
     [layers, selectedLayerId],
   );
 
@@ -524,6 +587,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       markProjectSaved,
       addImageLayer,
       addTextLayer,
+      addPaintLayer,
       updateLayer,
       commitLayerChange,
       removeLayer,
@@ -577,6 +641,7 @@ export function EditorProvider({ engine, viewState, children }: Props) {
       redo,
       addImageLayer,
       addTextLayer,
+      addPaintLayer,
       updateLayer,
       commitLayerChange,
       removeLayer,

@@ -53,6 +53,14 @@ export function measureTextLayer(layer: Layer): TextMetrics2D {
   };
 }
 
+/** Longest automatic layer name derived from text content. */
+const AUTO_TEXT_NAME_LENGTH = 18;
+
+/** Automatic name of a text layer; empty for blank text so the UI shows its localized label. */
+export function autoTextLayerName(text: string): string {
+  return text.replace(/\s+/g, " ").trim().slice(0, AUTO_TEXT_NAME_LENGTH);
+}
+
 /** Lebar kotak layer dalam piksel kanvas (gambar maupun teks). */
 export function layerBoxPx(layer: Layer, canvasWidth: number): { width: number; height: number } {
   if (layer.kind === "image") {
