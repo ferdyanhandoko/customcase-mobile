@@ -47,9 +47,19 @@ Three.js / @react-three/fiber / @react-three/drei.
 La disposition de l'éditeur suit le modèle d'Adobe Photoshop :
 
 - **Barre d'outils supérieure** (`src/components/PaintToolbar.tsx`) : tous les
-  outils de peinture (déplacer, pinceau, gomme, remplir une zone, pipette,
-  ligne, rectangle, ellipse), symétrie, mode forme, taille du pinceau, opacité,
-  ainsi que les boutons d'ajout d'image/de texte.
+  outils de peinture (déplacer, pinceau, aérographe, doigt, flou, gomme, remplir
+  une zone, pipette, ligne, rectangle, ellipse), symétrie, mode forme, taille du
+  pinceau, opacité, ainsi que les boutons d'ajout de calque/d'image/de texte.
+- **Calques de peinture** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`) :
+  ajoutez autant de calques de peinture de type Photoshop que nécessaire depuis
+  la barre d'outils ou le panneau Calques. Chaque calque de peinture possède son
+  propre canevas raster : pinceau, gomme, remplissage, formes et symétrie
+  n'affectent que le calque de peinture sélectionné, tandis que l'ordre des
+  calques détermine la composition avec les images et le texte. Les calques de
+  peinture peuvent être sélectionnés, renommés, réordonnés, dupliqués, masqués,
+  verrouillés ou supprimés (le dernier calque de peinture est conservé) ; le
+  dessin est bloqué avec un message lorsque le calque de peinture sélectionné
+  est masqué ou verrouillé.
 - **Images et texte directement sur la coque 3D**
   (`src/components/TransformGizmo.tsx`, `src/components/PainterOverlay.tsx`,
   `src/lib/layer-transform.ts`) : après avoir appuyé sur **Image** (ou **Texte**
@@ -63,11 +73,18 @@ La disposition de l'éditeur suit le modèle d'Adobe Photoshop :
   rendu 3D.
 - **Curseur du canevas** (`src/lib/tool-cursors.ts`) : le curseur dans la vue 3D
   devient l'icône de l'outil actif (avec le point actif à l'extrémité de travail)
-  pour pinceau, gomme, remplir une zone, pipette et déplacer ; les outils de
-  forme (ligne, rectangle, ellipse) utilisent un curseur **en croix**. S'applique
-  aussi bien via la barre d'outils que via les raccourcis clavier V/B/E/F/I/L/R/O.
-  Pendant l'orbite de la caméra (clic droit / Maj+glisser), le curseur devient
-  `grabbing` puis revient au relâchement.
+  pour pinceau, aérographe, doigt, flou, gomme, remplir une zone, pipette et
+  déplacer ; les outils de forme (ligne, rectangle, ellipse) utilisent un curseur
+  **en croix**. S'applique aussi bien via la barre d'outils que via les raccourcis
+  clavier V/B/S/U/K/E/F/I/L/R/O. Pendant l'orbite de la caméra (clic droit /
+  Maj+glisser), le curseur devient `grabbing` puis revient au relâchement.
+- **Aérographe, doigt et flou** (`spray`, `smudge`, `blur`) : l'aérographe disperse
+  des points de peinture doux (plus denses avec un grand pinceau), le doigt étire
+  la couleur existante le long du tracé et le flou adoucit les pixels sous le
+  pinceau. Ils respectent la symétrie, l'opacité, la taille du pinceau et le
+  masque de découpe caméra, peignent sur le calque de peinture actif (bloqué avec
+  un message s'il est masqué ou verrouillé) et prennent en charge
+  annuler/rétablir ainsi qu'Échap pour annuler.
 - **Outils de forme** (`line`, `rect`, `ellipse`) : les formes ne sont jamais
   placées automatiquement au centre. L'utilisateur glisse depuis un point de
   départ sur la surface de la coque pour les placer et les dimensionner, avec un

@@ -86,6 +86,9 @@ export const commonDict: NamespaceDict = {
     "shell.help.gesture.wheel": "Roda mouse — zoom masuk / keluar",
     "shell.help.desc.move": "Alat pindah & ubah ukuran layer",
     "shell.help.desc.brush": "Alat kuas",
+    "shell.help.desc.spray": "Alat semprot cat (titik-titik)",
+    "shell.help.desc.smudge": "Alat usap (tarik warna)",
+    "shell.help.desc.blur": "Alat buramkan",
     "shell.help.desc.eraser": "Alat penghapus",
     "shell.help.desc.fill": "Alat isi area",
     "shell.help.desc.picker": "Alat ambil warna",
@@ -120,6 +123,8 @@ export const commonDict: NamespaceDict = {
       "Seret gambar di casing untuk memindah · Titik sudut: ubah ukuran · Titik atas: putar",
     "shell.hint.shape":
       "Seret di casing untuk meletakkan & mengatur ukuran bentuk · Tahan Shift untuk persegi / lingkaran / 45° · Esc untuk batal",
+    "shell.hint.effect":
+      "Seret di permukaan casing untuk memoles · Klik satu titik untuk satu semprotan / sapuan",
   },
   en: {
     /* Common */
@@ -203,6 +208,9 @@ export const commonDict: NamespaceDict = {
     "shell.help.gesture.wheel": "Mouse wheel — zoom in / out",
     "shell.help.desc.move": "Move / resize layer tool",
     "shell.help.desc.brush": "Brush tool",
+    "shell.help.desc.spray": "Spray paint tool (dots)",
+    "shell.help.desc.smudge": "Smudge tool (drag paint)",
+    "shell.help.desc.blur": "Blur tool",
     "shell.help.desc.eraser": "Eraser tool",
     "shell.help.desc.fill": "Fill tool",
     "shell.help.desc.picker": "Color picker tool",
@@ -236,5 +244,6 @@ export const commonDict: NamespaceDict = {
     "shell.hint.move": "Drag image on the case to move · Corner dots: resize · Top dot: rotate",
     "shell.hint.shape":
       "Drag on the case to place & size the shape · Hold Shift for square / circle / 45° · Esc to cancel",
+    "shell.hint.effect": "Drag on the case surface to blend · Click a spot to spray or dab once",
   },
 };

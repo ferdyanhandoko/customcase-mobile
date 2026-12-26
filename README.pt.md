@@ -46,9 +46,18 @@ Three.js / @react-three/fiber / @react-three/drei.
 O layout do editor segue o padrão do Adobe Photoshop:
 
 - **Barra de ferramentas superior** (`src/components/PaintToolbar.tsx`): todas as
-  ferramentas de pintura (mover, pincel, borracha, preencher área, conta-gotas,
-  linha, retângulo, elipse), simetria, modo de forma, tamanho do pincel,
-  opacidade e botões de adicionar imagem/texto.
+  ferramentas de pintura (mover, pincel, aerógrafo, dedo, desfocar, borracha,
+  preencher área, conta-gotas, linha, retângulo, elipse), simetria, modo de forma,
+  tamanho do pincel, opacidade e botões de adicionar camada/imagem/texto.
+- **Camadas de pintura** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`):
+  adicione quantas camadas de pintura no estilo Photoshop precisar pela barra de
+  ferramentas ou pelo painel de camadas. Cada camada de pintura tem sua própria
+  tela raster, então pincel, borracha, preenchimento, formas e simetria afetam
+  apenas a camada de pintura selecionada, enquanto a ordem das camadas decide a
+  composição com imagens e texto. Camadas de pintura podem ser selecionadas,
+  renomeadas, reordenadas, duplicadas, ocultadas, bloqueadas ou excluídas (a
+  última camada de pintura permanece); pintar fica bloqueado com um aviso quando
+  a camada de pintura selecionada está oculta ou bloqueada.
 - **Imagens e texto diretamente na capa 3D** (`src/components/TransformGizmo.tsx`,
   `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): após
   pressionar **Imagem** (ou **Texto** / adesivo), a camada aparece diretamente na
@@ -60,11 +69,17 @@ O layout do editor segue o padrão do Adobe Photoshop:
   exportado no PNG da renderização 3D.
 - **Cursor da tela** (`src/lib/tool-cursors.ts`): o cursor na viewport 3D muda
   para o ícone da ferramenta ativa (com o ponto de ação na ponta de trabalho)
-  para pincel, borracha, preencher área, conta-gotas e mover; ferramentas de forma
-  (linha, retângulo, elipse) usam cursor **em cruz**. Aplica-se tanto pela barra
-  de ferramentas quanto pelos atalhos de teclado V/B/E/F/I/L/R/O. Ao orbitar a
-  câmera (clique direito / Shift+arrastar) o cursor vira `grabbing` e volta após
-  soltar.
+  para pincel, aerógrafo, dedo, desfocar, borracha, preencher área, conta-gotas e
+  mover; ferramentas de forma (linha, retângulo, elipse) usam cursor **em cruz**.
+  Aplica-se tanto pela barra de ferramentas quanto pelos atalhos de teclado
+  V/B/S/U/K/E/F/I/L/R/O. Ao orbitar a câmera (clique direito / Shift+arrastar) o
+  cursor vira `grabbing` e volta após soltar.
+- **Aerógrafo, dedo e desfocar** (`spray`, `smudge`, `blur`): o aerógrafo espalha
+  pontos de tinta suaves (mais densos com pincel grande), o dedo arrasta a cor
+  existente ao longo do traço e desfocar suaviza os pixels sob o pincel. Eles
+  respeitam simetria, opacidade, tamanho do pincel e a máscara de recorte da
+  câmera, pintam na camada de pintura ativa (bloqueado com aviso se oculta ou
+  travada) e suportam desfazer/refazer e Esc para cancelar.
 - **Ferramentas de forma** (`line`, `rect`, `ellipse`): as formas nunca são
   colocadas automaticamente no centro. O usuário arrasta a partir de um ponto
   inicial na superfície da capa para posicioná-las e dimensioná-las, com prévia

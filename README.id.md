@@ -46,8 +46,17 @@ Three.js / @react-three/fiber / @react-three/drei.
 Tata letak editor mengikuti pola Adobe Photoshop:
 
 - **Toolbar atas** (`src/components/PaintToolbar.tsx`): semua alat lukis (pindah,
-  kuas, penghapus, isi area, tetes warna, garis, persegi, elips), simetri, mode
-  bentuk, ukuran kuas, opasitas, serta tombol tambah gambar/teks.
+  kuas, semprot, usap, buram, penghapus, isi area, tetes warna, garis, persegi,
+  elips), simetri, mode bentuk, ukuran kuas, opasitas, serta tombol tambah
+  layer/gambar/teks.
+- **Layer cat** (`src/components/LayerPanel.tsx`, `src/lib/paint-engine.ts`):
+  tambahkan layer cat bergaya Photoshop dari toolbar atau panel Layer. Setiap
+  layer cat punya kanvas raster sendiri sehingga kuas, penghapus, isi area,
+  bentuk, dan simetri hanya memengaruhi layer cat yang dipilih, sementara
+  urutan layer menentukan hasil gabungan dengan gambar dan teks. Layer cat bisa
+  dipilih, diganti nama, disusun ulang, diduplikasi, disembunyikan, dikunci,
+  atau dihapus (minimal satu layer cat tetap ada); melukis diblokir dengan
+  pesan bila layer cat terpilih disembunyikan atau dikunci.
 - **Gambar & teks langsung di casing 3D** (`src/components/TransformGizmo.tsx`,
   `src/components/PainterOverlay.tsx`, `src/lib/layer-transform.ts`): setelah
   menekan **Gambar** (atau **Teks** / stiker), layer langsung muncul di casing
@@ -57,12 +66,18 @@ Tata letak editor mengikuti pola Adobe Photoshop:
   tersinkron dengan panel Layer & Area Cetak 2D, tersimpan di riwayat
   undo/redo, dan gizmo tidak ikut terekspor pada PNG render 3D.
 - **Kursor kanvas** (`src/lib/tool-cursors.ts`): kursor di viewport 3D berubah
-  menjadi ikon alat aktif (dengan titik panas di ujung kerja) untuk kuas,
-  penghapus, isi area, tetes warna, dan alat pindah; alat bentuk (garis,
-  persegi, elips) memakai kursor **crosshair**. Berlaku baik saat dipilih lewat
-  toolbar maupun lewat pintasan keyboard V/B/E/F/I/L/R/O. Saat memutar kamera
-  (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali setelah
+  menjadi ikon alat aktif (dengan titik panas di ujung kerja) untuk kuas, semprot,
+  usap, buram, penghapus, isi area, tetes warna, dan alat pindah; alat bentuk
+  (garis, persegi, elips) memakai kursor **crosshair**. Berlaku baik saat dipilih
+  lewat toolbar maupun lewat pintasan keyboard V/B/S/U/K/E/F/I/L/R/O. Saat memutar
+  kamera (klik kanan / Shift+seret) kursor menjadi `grabbing` lalu kembali setelah
   dilepas.
+- **Semprot, usap & buram** (`spray`, `smudge`, `blur`): semprot menyebarkan titik
+  cat lembut (makin rapat saat ukuran kuas makin besar), usap menarik warna yang
+  sudah ada mengikuti seretan, dan buram melembutkan piksel di bawah kuas.
+  Ketiganya mengikuti simetri, opasitas, ukuran kuas, dan masker lubang kamera,
+  melukis di layer cat aktif (diblokir dengan pesan bila disembunyikan atau
+  dikunci), serta mendukung undo/redo dan batal dengan Esc.
 - **Alat bentuk** (`line`, `rect`, `ellipse`): bentuk tidak pernah diletakkan
   otomatis di tengah. Pengguna menarik (drag) dari titik awal di permukaan
   casing untuk meletakkan dan menentukan ukurannya, dengan pratinjau langsung

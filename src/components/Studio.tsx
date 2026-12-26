@@ -242,6 +242,9 @@ function TabletDrawer({
 const TOOL_KEYS: Record<string, ToolId> = {
   v: "move",
   b: "brush",
+  s: "spray",
+  u: "smudge",
+  k: "blur",
   e: "eraser",
   f: "fill",
   i: "picker",
@@ -252,7 +255,7 @@ const TOOL_KEYS: Record<string, ToolId> = {
 
 /**
  * Pintasan global studio (satu-satunya tempat shortcut didaftarkan):
- * V/B/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
+ * V/B/S/U/K/E/F/I/L/R/O ganti alat, Ctrl+Z & Ctrl+Shift+Z/Ctrl+Y undo/redo,
  * G toggle grid, +/- zoom, 0 reset kamera.
  */
 function KeyboardShortcuts({ enabled }: { enabled: boolean }) {
@@ -333,6 +336,10 @@ function ViewportHint() {
 
   if (tool === "line" || tool === "rect" || tool === "ellipse") {
     return <div className={pill}>{t("shell.hint.shape")}</div>;
+  }
+
+  if (tool === "spray" || tool === "smudge" || tool === "blur") {
+    return <div className={pill}>{t("shell.hint.effect")}</div>;
   }
 
   return (

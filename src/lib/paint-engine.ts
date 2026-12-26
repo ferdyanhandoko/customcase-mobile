@@ -6,12 +6,16 @@ import { measureTextLayer } from "./text-metrics";
 import { getProjectVersion, PROJECT_VERSION, type ProjectFile, type ProjectMeta } from "./project";
 import type { Layer, ShapeMode, SymmetryMode } from "./types";
 
+export { PAINT_LAYER_ID };
+
 /** Bentuk geometris untuk alat line/rect/ellipse. */
 export type StrokeShape = {
   kind: "line" | "rect" | "ellipse";
   /** "stroke" = outline se tebal kuas, "fill" = terisi penuh warna. */
   mode: ShapeMode;
 };
+
+export type StrokeEffect = "spray" | "smudge" | "blur";
 
 export type StrokeOptions = {
   /** warna hex, dipakai saat `erase` false. */
@@ -23,6 +27,8 @@ export type StrokeOptions = {
   erase: boolean;
   /** Opsional: gambar bentuk geometris alih-alih goresan kuas bebas. */
   shape?: StrokeShape;
+  /** Opsional: efek khusus (titik semprotan, usap, atau buramkan). */
+  effect?: StrokeEffect;
 };
 
 export type DesignExportOptions = {
@@ -36,10 +42,11 @@ export type DesignExportOptions = {
 };
 
 type HistoryEntry = {
-  base: string;
+  /** PNG data URL per paint layer id (raster state of that layer). */
+  paints: Record<string, string>;
   layers: Layer[];
-  /** Whether the base canvas had any non-transparent pixels at snapshot time. */
-  hasPaint: boolean;
+  /** Conservative per-layer flag: true when that layer may contain raster marks. */
+  marks: Record<string, boolean>;
 };
 
 type EngineCallbacks = {
@@ -49,8 +56,19 @@ type EngineCallbacks = {
   onLayers?: (layers: Layer[]) => void;
 };
 
+/** Raster data owned by a single paint layer. */
+type PaintRaster = {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  /** Cached PNG data URL; cleared whenever the pixels change. */
+  cachedPng?: string;
+};
+
 /** Batas langkah undo agar pemakaian memori tetap wajar. */
 const MAX_HISTORY = 24;
+
+/** Maximum edge length of the scratch patches used by blur/smudge effects. */
+const EFFECT_PATCH_SIZE = 256;
 
 /**
  * Clone the layer list with fresh layer objects so callers/history cannot
@@ -65,44 +83,55 @@ function cloneLayers(layers: Layer[]): Layer[] {
 }
 
 /**
- * Mesin lukis untuk permukaan casing.
+ * Paint engine for the case surface.
  *
- * Arsitektur tiga lapis kanvas:
- *  - `base`  : coretan raster (kuas & penghapus) — sumber data fill/picker.
- *  - `flat`  : `base` + seluruh layer gambar/teks (cache, dihitung ulang
- *              hanya saat isi berubah).
- *  - `output`: `flat` + goresan yang sedang berjalan, dipakai sebagai
- *              `CanvasTexture` untuk model 3D.
- *
- * Dengan begitu, pratinjau goresan tidak perlu mengorbankan kualitas
- * (opasitas kuas diterapkan sekali per goresan, bukan per segmen).
+ * Architecture:
+ *  - one raster canvas per paint layer (each `kind: "paint"` layer owns its
+ *    own alpha-preserving pixels in `paintRasters`);
+ *  - `flat`: cached composite of every layer in stack order;
+ *  - `output`: `flat` with the in-progress stroke inserted at its target paint
+ *    layer position, bound to the 3D model as a `CanvasTexture`.
  */
 export class PaintEngine {
   readonly width: number;
   readonly height: number;
 
-  readonly base: HTMLCanvasElement;
   readonly output: HTMLCanvasElement;
   readonly texture: THREE.CanvasTexture;
 
   private readonly flat: HTMLCanvasElement;
   private readonly strokeCanvas: HTMLCanvasElement;
-  /** Cache layer di bawah & di atas layer cat agar urutan compositing akurat. */
+  /** Scratch canvas that merges a live stroke into its target paint layer at full alpha. */
+  private readonly strokeLayer: HTMLCanvasElement;
+  /** Cache layer di bawah & di atas layer cat aktif selama goresan berjalan. */
   private readonly belowPaint: HTMLCanvasElement;
   private readonly abovePaint: HTMLCanvasElement;
-  /** Backup dasar cat sebelum goresan penghapus mulai (untuk cancelStroke). */
+  /** Backup dasar cat sebelum goresan langsung (penghapus/blur/smudge) untuk cancelStroke. */
   private readonly eraseBackup: HTMLCanvasElement;
+  /** Small scratch canvases for region based raster effects (blur / smudge). */
+  private readonly patchA: HTMLCanvasElement;
+  private readonly patchB: HTMLCanvasElement;
+  /** Size of the active smudge patch (0 when no smudge stroke is running). */
+  private smudgeSize = 0;
 
-  private readonly baseCtx: CanvasRenderingContext2D;
   private readonly flatCtx: CanvasRenderingContext2D;
   private readonly strokeCtx: CanvasRenderingContext2D;
+  private readonly strokeLayerCtx: CanvasRenderingContext2D;
   private readonly outCtx: CanvasRenderingContext2D;
   private readonly belowCtx: CanvasRenderingContext2D;
   private readonly aboveCtx: CanvasRenderingContext2D;
   private readonly eraseBackupCtx: CanvasRenderingContext2D;
+  private readonly patchACtx: CanvasRenderingContext2D;
+  private readonly patchBCtx: CanvasRenderingContext2D;
 
   private layers: Layer[] = [createPaintLayer()];
   private readonly images = new Map<string, HTMLImageElement>();
+  /** Raster canvas per paint layer id; every paint layer in `layers` owns one. */
+  private readonly paintRasters = new Map<string, PaintRaster>();
+  /** Paint layer id targeted by brush/eraser/fill (null = default paint layer). */
+  private activePaintId: string | null = null;
+  /** Paint layer targeted by the stroke in progress (kept stable during a stroke). */
+  private strokePaintId: string | null = null;
 
   private history: HistoryEntry[] = [];
   private index = 0;
@@ -119,8 +148,8 @@ export class PaintEngine {
    * though `index` only moves once a restore succeeds.
    */
   private pendingIndex: number | null = null;
-  /** Conservative flag: true when the paint layer may contain raster content. */
-  private paintMarks = false;
+  /** Conservative set: ids of paint layers that may contain raster content. */
+  private paintMarks = new Set<string>();
   /** Set by `dispose()`; blocks late async image decodes/restores and re-disposal. */
   private disposed = false;
 
@@ -132,6 +161,8 @@ export class PaintEngine {
   private lastPoint: { x: number; y: number } | null = null;
   /** Bentuk yang sedang digambar (null = kuas bebas). */
   private strokeShape: StrokeShape | null = null;
+  /** Efek khusus goresan aktif (spray/smudge/blur) atau null untuk kuas biasa. */
+  private strokeEffect: StrokeEffect | null = null;
   /** Titik awal bentuk; pratinjau selalu digambar ulang dari titik ini. */
   private strokeStart: { x: number; y: number } | null = null;
 
@@ -168,19 +199,19 @@ export class PaintEngine {
     this.width = width;
     this.height = height;
 
-    this.base = document.createElement("canvas");
     this.flat = document.createElement("canvas");
     this.output = document.createElement("canvas");
     this.strokeCanvas = document.createElement("canvas");
+    this.strokeLayer = document.createElement("canvas");
     this.belowPaint = document.createElement("canvas");
     this.abovePaint = document.createElement("canvas");
     this.eraseBackup = document.createElement("canvas");
 
     for (const canvas of [
-      this.base,
       this.flat,
       this.output,
       this.strokeCanvas,
+      this.strokeLayer,
       this.belowPaint,
       this.abovePaint,
       this.eraseBackup,
@@ -189,13 +220,26 @@ export class PaintEngine {
       canvas.height = height;
     }
 
-    this.baseCtx = this.getCtx(this.base);
+    this.patchA = document.createElement("canvas");
+    this.patchB = document.createElement("canvas");
+    for (const patch of [this.patchA, this.patchB]) {
+      patch.width = EFFECT_PATCH_SIZE;
+      patch.height = EFFECT_PATCH_SIZE;
+    }
+
     this.flatCtx = this.getCtx(this.flat);
     this.outCtx = this.getCtx(this.output);
     this.strokeCtx = this.getCtx(this.strokeCanvas);
+    this.strokeLayerCtx = this.getCtx(this.strokeLayer);
     this.belowCtx = this.getCtx(this.belowPaint);
     this.aboveCtx = this.getCtx(this.abovePaint);
     this.eraseBackupCtx = this.getCtx(this.eraseBackup);
+    this.patchACtx = this.getCtx(this.patchA);
+    this.patchBCtx = this.getCtx(this.patchB);
+
+    for (const layer of this.layers) {
+      if (layer.kind === "paint") this.ensurePaintRaster(layer.id);
+    }
 
     this.texture = new THREE.CanvasTexture(this.output);
     this.texture.colorSpace = THREE.SRGBColorSpace;
@@ -345,21 +389,108 @@ export class PaintEngine {
     return this.layers;
   }
 
-  /** Whether the paint layer is currently visible in the layer stack. */
-  isPaintLayerVisible(): boolean {
-    const paint = this.layers.find((layer) => layer.kind === "paint");
-    return paint ? paint.visible : true;
+  /** Set the active paint layer targeted by brush/eraser/fill/clear. */
+  setActivePaintLayer(id: string | null) {
+    this.activePaintId =
+      id && this.layers.some((layer) => layer.kind === "paint" && layer.id === id) ? id : null;
   }
 
-  /** Whether the raster paint base may contain any strokes/fill content. */
+  /**
+   * Resolve the active paint layer: the explicitly selected paint layer when
+   * it still exists, otherwise the topmost paint layer in the stack.
+   */
+  getActivePaintLayer(): Layer | null {
+    if (this.activePaintId) {
+      const active = this.layers.find(
+        (layer) => layer.kind === "paint" && layer.id === this.activePaintId,
+      );
+      if (active) return active;
+    }
+    const paints = this.layers.filter((layer) => layer.kind === "paint");
+    return paints.length > 0 ? paints[paints.length - 1] : null;
+  }
+
+  getActivePaintLayerId(): string | null {
+    return this.getActivePaintLayer()?.id ?? null;
+  }
+
+  /** Whether the active paint layer is currently visible in the layer stack. */
+  isPaintLayerVisible(): boolean {
+    const paint = this.getActivePaintLayer();
+    return paint ? paint.visible : false;
+  }
+
+  /** Whether the active paint layer is locked against editing. */
+  isPaintLayerLocked(): boolean {
+    const paint = this.getActivePaintLayer();
+    return paint ? paint.locked : false;
+  }
+
+  /** Whether any paint layer may contain strokes/fill content. */
   hasPaintContent(): boolean {
-    return this.paintMarks;
+    return this.layers.some((layer) => layer.kind === "paint" && this.paintMarks.has(layer.id));
   }
 
   setLayers(layers: Layer[]) {
     this.assignLayers(layers);
     this.rebuildFlat();
     this.scheduleComposite();
+  }
+
+  private ensurePaintRaster(id: string): PaintRaster {
+    const existing = this.paintRasters.get(id);
+    if (existing) return existing;
+    const canvas = document.createElement("canvas");
+    canvas.width = this.width;
+    canvas.height = this.height;
+    const raster: PaintRaster = { canvas, ctx: this.getCtx(canvas) };
+    this.paintRasters.set(id, raster);
+    return raster;
+  }
+
+  /** Clear a raster's cached PNG after any pixel mutation. */
+  private invalidatePaintRaster(id: string | null) {
+    if (!id) return;
+    const raster = this.paintRasters.get(id);
+    if (raster) raster.cachedPng = undefined;
+  }
+
+  private rasterPng(id: string): string {
+    const raster = this.ensurePaintRaster(id);
+    if (raster.cachedPng === undefined) {
+      raster.cachedPng = raster.canvas.toDataURL("image/png");
+    }
+    return raster.cachedPng;
+  }
+
+  /**
+   * Copy one paint layer's pixels into another paint layer id (used when
+   * duplicating a paint layer). The target raster is created when missing.
+   */
+  copyPaintRaster(sourceId: string, targetId: string) {
+    const source = this.paintRasters.get(sourceId);
+    const target = this.ensurePaintRaster(targetId);
+    target.ctx.clearRect(0, 0, this.width, this.height);
+    if (source) target.ctx.drawImage(source.canvas, 0, 0);
+    target.cachedPng = undefined;
+    if (source && this.paintMarks.has(sourceId)) this.paintMarks.add(targetId);
+    else this.paintMarks.delete(targetId);
+  }
+
+  /**
+   * Drop raster canvases whose paint layer is no longer in the current stack.
+   * Undo/redo snapshots keep the PNG data for every paint layer, so a removed
+   * layer can recreate its canvas from history when restored.
+   */
+  private evictUnusedPaintRasters() {
+    if (this.paintRasters.size === 0) return;
+    const referenced = new Set<string>();
+    for (const layer of this.layers) {
+      if (layer.kind === "paint") referenced.add(layer.id);
+    }
+    for (const id of [...this.paintRasters.keys()]) {
+      if (!referenced.has(id)) this.paintRasters.delete(id);
+    }
   }
 
   private ensureImage(src: string) {
@@ -405,7 +536,16 @@ export class PaintEngine {
   }
 
   private drawLayer(ctx: CanvasRenderingContext2D, layer: Layer) {
-    if (!layer.visible || layer.kind === "paint") return;
+    if (!layer.visible) return;
+
+    if (layer.kind === "paint") {
+      const raster = this.ensurePaintRaster(layer.id);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, layer.opacity));
+      ctx.drawImage(raster.canvas, 0, 0);
+      ctx.restore();
+      return;
+    }
 
     const boxWidth = layer.width * this.width;
     const cx = layer.x * this.width;
@@ -462,10 +602,23 @@ export class PaintEngine {
 
   private assignLayers(layers: Layer[]) {
     this.layers = this.normalizeLayers(layers);
+    const paintIds = new Set<string>();
     for (const layer of this.layers) {
-      if (layer.kind === "image" && layer.src) this.ensureImage(layer.src);
+      if (layer.kind === "paint") {
+        paintIds.add(layer.id);
+        this.ensurePaintRaster(layer.id);
+      } else if (layer.kind === "image" && layer.src) {
+        this.ensureImage(layer.src);
+      }
     }
+    // Marks only describe layers still in the stack; snapshots restore their
+    // own marks map on undo/redo.
+    for (const id of [...this.paintMarks]) {
+      if (!paintIds.has(id)) this.paintMarks.delete(id);
+    }
+    if (this.activePaintId && !paintIds.has(this.activePaintId)) this.activePaintId = null;
     this.evictUnusedImages();
+    this.evictUnusedPaintRasters();
   }
 
   private rebuildFlat() {
@@ -474,24 +627,24 @@ export class PaintEngine {
     this.aboveCtx.clearRect(0, 0, width, height);
     this.flatCtx.clearRect(0, 0, width, height);
 
-    const paintIndex = this.layers.findIndex((layer) => layer.kind === "paint");
-    if (paintIndex === -1) {
-      // Pengaman untuk data lama: cat selalu berada di lapisan paling dasar.
-      this.flatCtx.drawImage(this.base, 0, 0);
-      for (const layer of this.layers) this.drawLayer(this.flatCtx, layer);
-      return;
-    }
+    for (const layer of this.layers) this.drawLayer(this.flatCtx, layer);
 
-    for (let i = 0; i < paintIndex; i += 1) {
-      this.drawLayer(this.belowCtx, this.layers[i]);
+    // While a brush/shape stroke is in progress, cache the stack below and
+    // above its target paint layer so the live stroke can be inserted at the
+    // exact layer position on every composite.
+    if (this.strokeActive && this.strokePaintId) {
+      const targetIndex = this.layers.findIndex(
+        (layer) => layer.kind === "paint" && layer.id === this.strokePaintId,
+      );
+      if (targetIndex !== -1) {
+        for (let i = 0; i < targetIndex; i += 1) {
+          this.drawLayer(this.belowCtx, this.layers[i]);
+        }
+        for (let i = targetIndex + 1; i < this.layers.length; i += 1) {
+          this.drawLayer(this.aboveCtx, this.layers[i]);
+        }
+      }
     }
-    for (let i = paintIndex + 1; i < this.layers.length; i += 1) {
-      this.drawLayer(this.aboveCtx, this.layers[i]);
-    }
-
-    this.flatCtx.drawImage(this.belowPaint, 0, 0);
-    if (this.layers[paintIndex].visible) this.flatCtx.drawImage(this.base, 0, 0);
-    this.flatCtx.drawImage(this.abovePaint, 0, 0);
   }
 
   // ------------------------------------------------------------- compositing
@@ -508,25 +661,33 @@ export class PaintEngine {
     const ctx = this.outCtx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    const paintLayer = this.layers.find((layer) => layer.kind === "paint");
-    if (paintLayer) {
+    const strokeTarget =
+      this.strokeActive && !this.isDirectStroke() && this.strokePaintId
+        ? (this.layers.find((layer) => layer.kind === "paint" && layer.id === this.strokePaintId) ??
+          null)
+        : null;
+
+    if (strokeTarget) {
       ctx.drawImage(this.belowPaint, 0, 0);
-      if (paintLayer.visible) {
-        ctx.drawImage(this.base, 0, 0);
-        if (this.strokeActive && !this.strokeErasing) {
-          ctx.globalAlpha = this.strokeOpacity;
-          ctx.drawImage(this.strokeCanvas, 0, 0);
-          ctx.globalAlpha = 1;
-        }
+      if (strokeTarget.visible) {
+        // Merge the live stroke into the target layer at full alpha, then draw
+        // that layer at its opacity so the preview matches the committed result.
+        const raster = this.ensurePaintRaster(strokeTarget.id);
+        const layerAlpha = Math.max(0, Math.min(1, strokeTarget.opacity));
+        this.strokeLayerCtx.clearRect(0, 0, this.width, this.height);
+        this.strokeLayerCtx.drawImage(raster.canvas, 0, 0);
+        this.strokeLayerCtx.save();
+        this.strokeLayerCtx.globalAlpha = this.strokeOpacity;
+        this.strokeLayerCtx.drawImage(this.strokeCanvas, 0, 0);
+        this.strokeLayerCtx.restore();
+        ctx.save();
+        ctx.globalAlpha = layerAlpha;
+        ctx.drawImage(this.strokeLayer, 0, 0);
+        ctx.restore();
       }
       ctx.drawImage(this.abovePaint, 0, 0);
     } else {
       ctx.drawImage(this.flat, 0, 0);
-      if (this.strokeActive && !this.strokeErasing) {
-        ctx.globalAlpha = this.strokeOpacity;
-        ctx.drawImage(this.strokeCanvas, 0, 0);
-        ctx.globalAlpha = 1;
-      }
     }
 
     // Potong area kamera secara transparan dari panel cetak.
@@ -557,10 +718,17 @@ export class PaintEngine {
   // ---------------------------------------------------------------- history
 
   private snapshot(): HistoryEntry {
+    const paints: Record<string, string> = {};
+    const marks: Record<string, boolean> = {};
+    for (const layer of this.layers) {
+      if (layer.kind !== "paint") continue;
+      paints[layer.id] = this.rasterPng(layer.id);
+      marks[layer.id] = this.paintMarks.has(layer.id);
+    }
     return {
-      base: this.base.toDataURL("image/png"),
+      paints,
       layers: cloneLayers(this.layers),
-      hasPaint: this.paintMarks,
+      marks,
     };
   }
 
@@ -603,9 +771,16 @@ export class PaintEngine {
    * stay untouched so the history never desyncs from the applied snapshot.
    */
   private async restore(entry: HistoryEntry, token: number, targetIndex: number) {
-    let image: HTMLImageElement;
+    // Only decode paint rasters whose cached PNG differs from the snapshot;
+    // unchanged layers already hold the exact pixels.
+    const ids = Object.keys(entry.paints).filter((id) => {
+      const raster = this.paintRasters.get(id);
+      return !raster || raster.cachedPng !== entry.paints[id];
+    });
+    let decoded: [string, HTMLImageElement][];
     try {
-      image = await this.decodeSnapshot(entry.base);
+      const images = await Promise.all(ids.map((id) => this.decodeSnapshot(entry.paints[id])));
+      decoded = ids.map((id, index) => [id, images[index]]);
     } catch {
       // Failed decode: keep index/state unchanged so history stays in sync.
       if (token === this.restoreToken) this.pendingIndex = null;
@@ -619,9 +794,13 @@ export class PaintEngine {
 
     this.index = targetIndex;
     this.pendingIndex = null;
-    this.baseCtx.clearRect(0, 0, this.width, this.height);
-    this.baseCtx.drawImage(image, 0, 0);
-    this.paintMarks = entry.hasPaint;
+    for (const [id, image] of decoded) {
+      const raster = this.ensurePaintRaster(id);
+      raster.ctx.clearRect(0, 0, this.width, this.height);
+      raster.ctx.drawImage(image, 0, 0);
+      raster.cachedPng = entry.paints[id];
+    }
+    this.paintMarks = new Set(Object.keys(entry.marks).filter((id) => entry.marks[id]));
     this.assignLayers(cloneLayers(entry.layers));
     this.rebuildFlat();
     this.scheduleComposite();
@@ -732,14 +911,183 @@ export class PaintEngine {
     else ctx.stroke();
   }
 
+  /** Paint layer targeted by this stroke; resolved once at stroke start. */
+  private strokeRaster(): PaintRaster | null {
+    return this.strokePaintId ? this.ensurePaintRaster(this.strokePaintId) : null;
+  }
+
+  /** True when the active stroke edits the raster directly instead of the preview canvas. */
+  private isDirectStroke(): boolean {
+    return this.strokeErasing || this.strokeEffect === "smudge" || this.strokeEffect === "blur";
+  }
+
+  /** Scatter airbrush dots around a point; mirrors horizontally when symmetry is on. */
+  private sprayAt(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    radius: number,
+    spacingBoost = 1,
+  ) {
+    // Dot count scales with the brush area so a large spray is visibly denser
+    // than a small one, while tiny brushes still leave a visible spatter.
+    const area = Math.max(4, Math.floor(radius * radius * 0.16 * spacingBoost));
+    const count = Math.max(4, Math.min(140, area));
+    const dotRadius = Math.max(0.55, radius * 0.055);
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      // Bias toward the centre with a soft falloff so edges look feathered.
+      const dist = radius * Math.pow(Math.random(), 0.65) * 0.95;
+      const px = x + Math.cos(angle) * dist;
+      const py = y + Math.sin(angle) * dist;
+      const r = dotRadius * (0.45 + Math.random() * 0.9);
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (this.symmetry === "mirror-x") {
+        ctx.beginPath();
+        ctx.arc(this.width - px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  /** Spray along a segment so fast pointer moves do not leave gaps. */
+  private spraySegment(
+    ctx: CanvasRenderingContext2D,
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    radius: number,
+  ) {
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = Math.max(1.5, radius * 0.35);
+    const steps = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      this.sprayAt(
+        ctx,
+        from.x + (to.x - from.x) * t,
+        from.y + (to.y - from.y) * t,
+        radius,
+        1 / steps,
+      );
+    }
+  }
+
+  /** Copy a square (2*radius) around (x, y) from the raster into a scratch patch. */
+  private capturePatch(
+    ctx: CanvasRenderingContext2D,
+    raster: PaintRaster,
+    x: number,
+    y: number,
+    radius: number,
+  ) {
+    const side = Math.max(2, Math.min(EFFECT_PATCH_SIZE, Math.ceil(radius * 2)));
+    ctx.save();
+    ctx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+    ctx.drawImage(raster.canvas, x - radius, y - radius, side, side, 0, 0, side, side);
+    ctx.restore();
+    return side;
+  }
+
+  /** Soft circular stamp: draws a patch centered at (x, y) with a feathered mask. */
+  private stampPatch(
+    ctx: CanvasRenderingContext2D,
+    patch: HTMLCanvasElement,
+    x: number,
+    y: number,
+    radius: number,
+    alpha: number,
+  ) {
+    const side = Math.max(2, Math.min(EFFECT_PATCH_SIZE, Math.ceil(radius * 2)));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(patch, 0, 0, side, side, x - radius, y - radius, side, side);
+    ctx.restore();
+  }
+
+  /** Smudge: pull the pixels under the pointer along the stroke. */
+  private smudgeSegment(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    radius: number,
+    alpha: number,
+  ) {
+    const raster = this.strokeRaster();
+    if (!raster) return;
+    const ctx = raster.ctx;
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = Math.max(1.5, radius * 0.45);
+    const steps = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      const px = from.x + (to.x - from.x) * t;
+      const py = from.y + (to.y - from.y) * t;
+      ctx.save();
+      this.applyClip(ctx);
+      this.stampPatch(ctx, this.patchA, px, py, radius, alpha);
+      ctx.restore();
+      this.capturePatch(
+        this.patchACtx,
+        raster,
+        Math.min(this.width - radius, Math.max(radius, px)),
+        Math.min(this.height - radius, Math.max(radius, py)),
+        radius,
+      );
+    }
+    this.invalidatePaintRaster(this.strokePaintId);
+    this.rebuildFlat();
+  }
+
+  /** Blur: soften the pixels under the pointer with a blurred patch. */
+  private blurSegment(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    radius: number,
+    alpha: number,
+  ) {
+    const raster = this.strokeRaster();
+    if (!raster) return;
+    const ctx = raster.ctx;
+    const dist = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = Math.max(1.5, radius * 0.5);
+    const steps = Math.max(1, Math.ceil(dist / step));
+    for (let i = 1; i <= steps; i += 1) {
+      const t = i / steps;
+      const px = from.x + (to.x - from.x) * t;
+      const py = from.y + (to.y - from.y) * t;
+      const cx = Math.min(this.width - radius, Math.max(radius, px));
+      const cy = Math.min(this.height - radius, Math.max(radius, py));
+      const side = this.capturePatch(this.patchACtx, raster, cx, cy, radius);
+      const patchCtx = this.patchBCtx;
+      patchCtx.save();
+      patchCtx.clearRect(0, 0, EFFECT_PATCH_SIZE, EFFECT_PATCH_SIZE);
+      patchCtx.filter = `blur(${Math.max(1, radius * 0.16).toFixed(2)}px)`;
+      patchCtx.drawImage(this.patchA, 0, 0, side, side, 0, 0, side, side);
+      patchCtx.restore();
+      ctx.save();
+      this.applyClip(ctx);
+      this.stampPatch(ctx, this.patchB, px, py, radius, alpha);
+      ctx.restore();
+    }
+    this.invalidatePaintRaster(this.strokePaintId);
+    this.rebuildFlat();
+  }
+
   beginStroke(x: number, y: number, options: StrokeOptions) {
     // Defense in depth: the overlay also blocks this and shows a toast.
-    if (!this.isPaintLayerVisible()) return;
+    const target = this.getActivePaintLayer();
+    if (!target || !target.visible || target.locked) return;
+    this.strokePaintId = target.id;
     this.strokeActive = true;
     this.strokeOpacity = options.opacity;
     this.strokeErasing = options.erase;
     this.eraseBackupActive = false;
     this.strokeShape = options.shape ?? null;
+    this.strokeEffect = options.effect ?? null;
     this.strokeStart = { x, y };
 
     const ctx = this.strokeCtx;
@@ -752,20 +1100,35 @@ export class PaintEngine {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // Alat bentuk dimulai dari titik pointer lalu ukurannya ditarik; jangan
-    // menggambar pratinjau berukuran nol (mis. titik pada garis) saat klik.
-    if (!this.strokeShape) {
-      this.paintDot(ctx, x, y, this.radiusFor(options.size));
+    const radius = this.radiusFor(options.size);
+
+    if (this.strokeEffect === "spray") {
+      this.sprayAt(ctx, x, y, radius);
+    } else if (!this.strokeShape && !this.strokeEffect) {
+      // Alat bentuk dimulai dari titik pointer lalu ukurannya ditarik; jangan
+      // menggambar pratinjau berukuran nol (mis. titik pada garis) saat klik.
+      this.paintDot(ctx, x, y, radius);
     }
     ctx.restore();
 
-    if (options.erase && !this.strokeShape) {
-      // Eraser modifies the base immediately; snapshot it first so cancelStroke
-      // can restore the exact pre-stroke state.
-      this.eraseBackupCtx.clearRect(0, 0, this.width, this.height);
-      this.eraseBackupCtx.drawImage(this.base, 0, 0);
-      this.eraseBackupActive = true;
-      this.eraseDot(x, y, options.size);
+    if (this.isDirectStroke() && !this.strokeShape) {
+      // Eraser/blur/smudge modify the raster immediately; snapshot it first so
+      // cancelStroke can restore the exact pre-stroke state.
+      const raster = this.strokeRaster();
+      if (raster) {
+        this.eraseBackupCtx.clearRect(0, 0, this.width, this.height);
+        this.eraseBackupCtx.drawImage(raster.canvas, 0, 0);
+        this.eraseBackupActive = true;
+        if (this.strokeEffect === "smudge") {
+          const cx = Math.min(this.width - radius, Math.max(radius, x));
+          const cy = Math.min(this.height - radius, Math.max(radius, y));
+          this.capturePatch(this.patchACtx, raster, cx, cy, radius);
+        } else if (this.strokeEffect === "blur") {
+          this.blurSegment({ x, y }, { x, y }, radius, options.opacity);
+        } else {
+          this.eraseDot(x, y, options.size);
+        }
+      }
     }
 
     this.lastPoint = { x, y };
@@ -774,13 +1137,16 @@ export class PaintEngine {
   }
 
   private eraseDot(x: number, y: number, size: number) {
-    const ctx = this.baseCtx;
+    const raster = this.strokeRaster();
+    if (!raster) return;
+    const ctx = raster.ctx;
     ctx.save();
     this.applyClip(ctx);
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "#000";
     this.paintDot(ctx, x, y, this.radiusFor(size));
     ctx.restore();
+    this.invalidatePaintRaster(this.strokePaintId);
   }
 
   extendStroke(x: number, y: number, options: StrokeOptions) {
@@ -806,8 +1172,34 @@ export class PaintEngine {
       return;
     }
 
+    if (this.strokeEffect === "smudge" || this.strokeEffect === "blur") {
+      const radius = this.radiusFor(options.size);
+      if (this.strokeEffect === "smudge") {
+        this.smudgeSegment(last, { x, y }, radius, options.opacity);
+      } else {
+        this.blurSegment(last, { x, y }, radius, options.opacity);
+      }
+      this.lastPoint = { x, y };
+      this.composite();
+      return;
+    }
+
+    if (this.strokeEffect === "spray") {
+      const ctx = this.strokeCtx;
+      ctx.save();
+      this.applyClip(ctx);
+      ctx.fillStyle = options.color;
+      this.spraySegment(ctx, last, { x, y }, this.radiusFor(options.size));
+      ctx.restore();
+      this.lastPoint = { x, y };
+      this.composite();
+      return;
+    }
+
     if (options.erase) {
-      const ctx = this.baseCtx;
+      const raster = this.strokeRaster();
+      if (!raster) return;
+      const ctx = raster.ctx;
       ctx.save();
       this.applyClip(ctx);
       ctx.globalCompositeOperation = "destination-out";
@@ -817,6 +1209,7 @@ export class PaintEngine {
       ctx.lineJoin = "round";
       this.drawSegment(ctx, last, { x, y });
       ctx.restore();
+      this.invalidatePaintRaster(this.strokePaintId);
       this.rebuildFlat();
     } else {
       const ctx = this.strokeCtx;
@@ -840,27 +1233,36 @@ export class PaintEngine {
     this.eraseBackupActive = false;
     this.lastPoint = null;
     const wasShape = this.strokeShape !== null;
+    const directEffect =
+      this.strokeErasing || this.strokeEffect === "smudge" || this.strokeEffect === "blur";
     this.strokeShape = null;
+    this.strokeEffect = null;
     this.strokeStart = null;
+    const targetId = this.strokePaintId;
+    const raster = this.strokeRaster();
+    this.strokePaintId = null;
 
-    if (!this.strokeErasing) this.paintMarks = true;
+    if (!this.strokeErasing && targetId) this.paintMarks.add(targetId);
+    this.invalidatePaintRaster(targetId);
 
-    if (this.strokeErasing) {
-      if (wasShape) {
-        // Bentuk penghapus: area pratinjau dihapus sekaligus di akhir goresan.
-        const ctx = this.baseCtx;
+    if (raster) {
+      if (directEffect) {
+        if (wasShape && this.strokeErasing) {
+          // Bentuk penghapus: area pratinjau dihapus sekaligus di akhir goresan.
+          const ctx = raster.ctx;
+          ctx.save();
+          this.applyClip(ctx);
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.drawImage(this.strokeCanvas, 0, 0);
+          ctx.restore();
+        }
+      } else {
+        const ctx = raster.ctx;
         ctx.save();
-        this.applyClip(ctx);
-        ctx.globalCompositeOperation = "destination-out";
+        ctx.globalAlpha = this.strokeOpacity;
         ctx.drawImage(this.strokeCanvas, 0, 0);
         ctx.restore();
       }
-    } else {
-      const ctx = this.baseCtx;
-      ctx.save();
-      ctx.globalAlpha = this.strokeOpacity;
-      ctx.drawImage(this.strokeCanvas, 0, 0);
-      ctx.restore();
     }
 
     this.strokeCtx.clearRect(0, 0, this.width, this.height);
@@ -876,11 +1278,16 @@ export class PaintEngine {
     this.eraseBackupActive = false;
     this.lastPoint = null;
     this.strokeShape = null;
+    this.strokeEffect = null;
     this.strokeStart = null;
+    const targetId = this.strokePaintId;
+    this.strokePaintId = null;
     this.strokeCtx.clearRect(0, 0, this.width, this.height);
-    if (restoreBase) {
-      this.baseCtx.clearRect(0, 0, this.width, this.height);
-      this.baseCtx.drawImage(this.eraseBackup, 0, 0);
+    if (restoreBase && targetId) {
+      const raster = this.ensurePaintRaster(targetId);
+      raster.ctx.clearRect(0, 0, this.width, this.height);
+      raster.ctx.drawImage(this.eraseBackup, 0, 0);
+      this.invalidatePaintRaster(targetId);
     }
     this.rebuildFlat();
     this.composite();
@@ -890,14 +1297,16 @@ export class PaintEngine {
 
   /** Isi area dengan warna. Koordinat UV (0..1, v=0 di bawah). */
   fill(u: number, v: number, color: string, tolerance = 40) {
-    if (!this.isPaintLayerVisible()) return false;
+    const targetLayer = this.getActivePaintLayer();
+    if (!targetLayer || !targetLayer.visible || targetLayer.locked) return false;
+    const targetRaster = this.ensurePaintRaster(targetLayer.id);
     const w = this.width;
     const h = this.height;
     const startX = Math.min(w - 1, Math.max(0, Math.floor(u * w)));
     const startY = Math.min(h - 1, Math.max(0, Math.floor((1 - v) * h)));
     if (this.isExcluded(startX, startY)) return false;
 
-    const imageData = this.baseCtx.getImageData(0, 0, w, h);
+    const imageData = targetRaster.ctx.getImageData(0, 0, w, h);
     const data = imageData.data;
     const startIndex = (startY * w + startX) * 4;
     const target = [
@@ -1000,8 +1409,9 @@ export class PaintEngine {
 
     if (!changed) return false;
 
-    this.baseCtx.putImageData(imageData, 0, 0);
-    this.paintMarks = true;
+    targetRaster.ctx.putImageData(imageData, 0, 0);
+    this.invalidatePaintRaster(targetLayer.id);
+    this.paintMarks.add(targetLayer.id);
     this.rebuildFlat();
     this.composite();
     this.commit();
@@ -1037,10 +1447,26 @@ export class PaintEngine {
     this.commit();
   }
 
-  /** Membuang semua coretan kuas, layer tetap dipertahankan. */
-  clearPaint() {
-    this.baseCtx.clearRect(0, 0, this.width, this.height);
-    this.paintMarks = false;
+  /**
+   * Clear raster paint. With no paint layer selected (the legacy "Clear
+   * Painting" action) every paint layer's raster is cleared; pass an id to
+   * clear just one layer.
+   */
+  clearPaint(layerId?: string) {
+    const clearId = (id: string) => {
+      const raster = this.ensurePaintRaster(id);
+      raster.ctx.clearRect(0, 0, this.width, this.height);
+      this.invalidatePaintRaster(id);
+      this.paintMarks.delete(id);
+    };
+    if (layerId) {
+      if (!this.layers.some((layer) => layer.kind === "paint" && layer.id === layerId)) return;
+      clearId(layerId);
+    } else {
+      for (const layer of this.layers) {
+        if (layer.kind === "paint") clearId(layer.id);
+      }
+    }
     this.rebuildFlat();
     this.composite();
     this.commit();
@@ -1048,29 +1474,40 @@ export class PaintEngine {
 
   // -------------------------------------------------------------- project IO
 
-  /** Detect non-transparent pixels in the base canvas (used after loading a project). */
-  private detectPaintMarks(): boolean {
-    const data = this.baseCtx.getImageData(0, 0, this.width, this.height).data;
+  /** Detect non-transparent pixels in a raster canvas (used after loading a project). */
+  private static hasRasterPixels(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const data = ctx.getImageData(0, 0, width, height).data;
     for (let i = 3; i < data.length; i += 4) {
       if (data[i] !== 0) return true;
     }
     return false;
   }
 
-  /** Serialize the current project (version 3): canvas, ordered layers, and casing meta. */
+  /** Serialize the current project: ordered layers, per-layer paint rasters, and casing meta. */
   serializeProject(meta: ProjectMeta): ProjectFile {
+    const paints: Record<string, string> = {};
+    for (const layer of this.layers) {
+      if (layer.kind === "paint") paints[layer.id] = this.rasterPng(layer.id);
+    }
+    // Keep `base` as the primary paint layer's PNG so older readers still see
+    // a valid v3 project with a single paint layer.
+    const primaryId =
+      this.layers.find((layer) => layer.kind === "paint" && layer.id === PAINT_LAYER_ID)?.id ??
+      this.layers.find((layer) => layer.kind === "paint")?.id;
     return {
       version: PROJECT_VERSION,
-      base: this.base.toDataURL("image/png"),
+      base: primaryId ? paints[primaryId] : "",
       layers: cloneLayers(this.layers),
+      paints,
       meta: { ...meta },
     };
   }
 
   /**
-   * Muat proyek dari data tak dikenal dengan validasi keras.
-   * Mengembalikan false (tanpa mengubah kanvas) bila struktur tidak valid.
-   * Versi 1, 2, dan 3 didukung; metadata casing versi 3 divalidasi pemanggil.
+   * Load a project from untrusted data with strict validation. Returns false
+   * (leaving the canvas and layers unchanged) for invalid structure. Versions
+   * 1, 2, 3 and 4 are supported; casing metadata (`meta`) is validated by the
+   * caller for versions 3 and 4.
    */
   async loadFromProject(data: unknown): Promise<boolean> {
     if (typeof data !== "object" || data === null || Array.isArray(data)) return false;
@@ -1083,18 +1520,82 @@ export class PaintEngine {
     if (!Array.isArray(obj.layers)) return false;
 
     // Versi 1 belum punya layer cat; sisipkan di dasar agar kompatibel.
-    const layers = sanitizeLayers(obj.layers, version >= 2);
+    const rawLayers = sanitizeLayers(obj.layers, version >= 2);
+    // Legacy v1-v3 projects only ever had one paint layer. Keep the first one,
+    // drop any extra paint entries, and normalize its id to the reserved
+    // default so `base` maps to it exactly as before. Version 4 supports
+    // multiple paint layers with their own ids.
+    let layers = rawLayers;
+    if (version < 4) {
+      let kept = false;
+      layers = [];
+      for (const layer of rawLayers) {
+        if (layer.kind !== "paint") {
+          layers.push(layer);
+          continue;
+        }
+        if (kept) continue;
+        kept = true;
+        layers.push({ ...layer, id: PAINT_LAYER_ID });
+      }
+      if (!kept) layers.unshift(createPaintLayer());
+    }
     const loaded = await loadImageElement(obj.base);
     if (!loaded || this.disposed) return false;
     // Semua versi memakai dimensi kanvas yang sama; tolak ukuran lain agar
     // mapping UV tetap benar.
     if (loaded.naturalWidth !== this.width || loaded.naturalHeight !== this.height) return false;
 
+    // Optional per-paint-layer PNG map (multi-paint-layer projects). Any
+    // paint layer without an entry falls back to `base` only for the primary
+    // layer; extra paint layers without an entry start empty.
+    const rawPaints = obj.paints;
+    const layerById = new Map(layers.filter((l) => l.kind === "paint").map((l) => [l.id, l]));
+    const decodedPaints = new Map<string, HTMLImageElement>();
+    const paintSources = new Map<string, string>();
+    if (typeof rawPaints === "object" && rawPaints !== null && !Array.isArray(rawPaints)) {
+      const record = rawPaints as Record<string, unknown>;
+      for (const id of Object.keys(record)) {
+        if (!layerById.has(id)) continue;
+        const src = record[id];
+        if (typeof src !== "string" || !src.startsWith("data:image/png;base64,")) continue;
+        paintSources.set(id, src);
+      }
+    }
+    // Legacy v1-v3 projects store a single paint raster in `base`; map it to
+    // the primary paint layer. Version 4+ projects store one PNG per paint
+    // layer id in `paints`, so any other paint layer without an entry starts
+    // empty instead of inheriting `base`.
+    const primaryPaint =
+      layers.find((l) => l.kind === "paint" && l.id === PAINT_LAYER_ID) ??
+      layers.find((l) => l.kind === "paint");
+    if (primaryPaint && !paintSources.has(primaryPaint.id)) {
+      paintSources.set(primaryPaint.id, obj.base);
+    }
+    for (const [id, src] of paintSources) {
+      const image = src === obj.base ? loaded : await loadImageElement(src);
+      if (!image || image.naturalWidth !== this.width || image.naturalHeight !== this.height) {
+        if (this.disposed) return false;
+        continue;
+      }
+      decodedPaints.set(id, image);
+    }
+    if (this.disposed) return false;
+
     if (this.strokeActive) this.cancelStroke();
 
-    this.baseCtx.clearRect(0, 0, this.width, this.height);
-    this.baseCtx.drawImage(loaded, 0, 0);
-    this.paintMarks = this.detectPaintMarks();
+    const nextMarks = new Set<string>();
+    for (const layer of layerById.values()) {
+      const raster = this.ensurePaintRaster(layer.id);
+      raster.ctx.clearRect(0, 0, this.width, this.height);
+      const image = decodedPaints.get(layer.id);
+      if (image) raster.ctx.drawImage(image, 0, 0);
+      raster.cachedPng = image ? paintSources.get(layer.id) : undefined;
+      if (PaintEngine.hasRasterPixels(raster.ctx, this.width, this.height)) {
+        nextMarks.add(layer.id);
+      }
+    }
+    this.paintMarks = nextMarks;
     this.assignLayers(layers);
     this.rebuildFlat();
     this.composite();
@@ -1176,17 +1677,26 @@ export class PaintEngine {
     this.index = 0;
     this.texture.dispose();
     // Zeroing the canvases releases their backing bitmaps immediately.
+    for (const raster of this.paintRasters.values()) {
+      raster.canvas.width = 0;
+      raster.canvas.height = 0;
+    }
+    this.paintRasters.clear();
     for (const canvas of [
-      this.base,
       this.flat,
       this.output,
       this.strokeCanvas,
+      this.strokeLayer,
       this.belowPaint,
       this.abovePaint,
       this.eraseBackup,
     ]) {
       canvas.width = 0;
       canvas.height = 0;
+    }
+    for (const patch of [this.patchA, this.patchB]) {
+      patch.width = 0;
+      patch.height = 0;
     }
   }
 }
@@ -1259,28 +1769,44 @@ function sanitizeLayer(
 
   const rawId = typeof r.id === "string" ? r.id.trim().slice(0, 80) : "";
 
-  // Invariant: the loaded stack has exactly one paint layer, and only that
-  // layer owns PAINT_LAYER_ID so the raster base always maps to it. Legacy
-  // v1/v2 files may already contain a non-paint layer using this id.
   if (kind === "paint") {
-    seenIds.add(PAINT_LAYER_ID);
+    // Multiple paint layers are supported. The reserved default id stays
+    // stable for the built-in paint layer; any extra paint layer keeps its own
+    // sanitized unique id so its raster maps to the right entry.
+    let id = rawId || PAINT_LAYER_ID;
+    if (seenIds.has(id)) {
+      let suffix = index;
+      id = `${(rawId || PAINT_LAYER_ID).slice(0, 72)}-${suffix}`;
+      while (seenIds.has(id)) {
+        suffix += 1;
+        id = `${(rawId || PAINT_LAYER_ID).slice(0, 72)}-${suffix}`;
+      }
+    }
+    seenIds.add(id);
     return {
-      id: PAINT_LAYER_ID,
+      id,
       kind: "paint",
-      name: typeof r.name === "string" && r.name.trim() ? r.name.slice(0, 80) : "Paint",
+      // Keep a blank stored name empty on extra layers so the UI localizes and
+      // numbers them; the legacy default keeps its historical "Paint" literal.
+      name:
+        typeof r.name === "string" && r.name.trim()
+          ? r.name.slice(0, 80)
+          : id === PAINT_LAYER_ID
+            ? "Paint"
+            : "",
       visible: safeBoolean(r.visible, true),
-      locked: false,
+      locked: safeBoolean(r.locked, false),
       x: 0.5,
       y: 0.5,
       width: 1,
       rotation: 0,
-      opacity: 1,
+      opacity: safeNumber(r.opacity, 0, 1, 1),
       flipX: false,
     };
   }
 
   if (!rawId) return null;
-  // Non-paint layers must not claim the reserved paint id; also keep every
+  // Non-paint layers must not claim a reserved paint id; also keep every
   // other id unique so React keys, selection, and history target one layer.
   let id = rawId;
   if (rawId === PAINT_LAYER_ID || seenIds.has(rawId)) {
@@ -1336,16 +1862,15 @@ function sanitizeLayer(
 function sanitizeLayers(raw: unknown[], allowPaint: boolean): Layer[] {
   const seenIds = new Set<string>();
   const layers: Layer[] = [];
-  let hasPaint = false;
+  let paintCount = 0;
   for (const item of raw.slice(0, MAX_PROJECT_LAYERS)) {
     const layer = sanitizeLayer(item, layers.length, seenIds, allowPaint);
     if (!layer) continue;
-    if (layer.kind === "paint") {
-      if (hasPaint) continue;
-      hasPaint = true;
-    }
+    if (layer.kind === "paint") paintCount += 1;
     layers.push(layer);
   }
-  if (!hasPaint) layers.unshift(createPaintLayer());
+  // Legacy v1 files (and any stack without a paint layer) get a default paint
+  // layer at the bottom.
+  if (paintCount === 0) layers.unshift(createPaintLayer());
   return layers;
 }

@@ -5,7 +5,18 @@ import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 import { getShapeMode, setShapeMode, subscribeShapeMode } from "@/lib/shape-mode";
-import { BrushIcon, EraserIcon, FillIcon, PickerIcon, ImageIcon, TextIcon } from "./icons";
+import {
+  BrushIcon,
+  EraserIcon,
+  FillIcon,
+  PickerIcon,
+  SmudgeIcon,
+  SprayIcon,
+  BlurIcon,
+  ImageIcon,
+  LayersIcon,
+  TextIcon,
+} from "./icons";
 import { BRUSH } from "@/lib/constants";
 import type { ToolId } from "@/lib/types";
 
@@ -29,12 +40,12 @@ function base(props: IconProps) {
 function MoveIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M12 2.5v19" />
-      <path d="M2.5 12h19" />
-      <path d="M9 5.5L12 2.5l3 3" />
-      <path d="M9 18.5l3 3 3-3" />
-      <path d="M5.5 9l-3 3 3 3" />
-      <path d="M18.5 9l3 3-3 3" />
+      <path d="M12 2v20" />
+      <path d="m15 19-3 3-3-3" />
+      <path d="m19 9 3 3-3 3" />
+      <path d="M2 12h20" />
+      <path d="m5 9-3 3 3 3" />
+      <path d="m9 5 3-3 3 3" />
     </svg>
   );
 }
@@ -42,7 +53,9 @@ function MoveIcon(props: IconProps) {
 function LineIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M5 19L19 5" />
+      <path d="M5 19 19 5" />
+      <circle cx="4.5" cy="19.5" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="19.5" cy="4.5" r="1.5" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -50,7 +63,7 @@ function LineIcon(props: IconProps) {
 function RectIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <rect x="4.5" y="6.5" width="15" height="11" rx="1" />
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
     </svg>
   );
 }
@@ -58,7 +71,7 @@ function RectIcon(props: IconProps) {
 function EllipseIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <ellipse cx="12" cy="12" rx="7.5" ry="5.5" />
+      <ellipse cx="12" cy="12" rx="8.5" ry="6.5" />
     </svg>
   );
 }
@@ -66,9 +79,12 @@ function EllipseIcon(props: IconProps) {
 function MirrorIcon(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M12 4v16" strokeDasharray="2 2.5" />
-      <path d="M9.5 6.5C6.2 8.4 4.6 11.3 5 15.8c2.2-.5 3.9-2 4.6-4.3" />
-      <path d="M14.5 6.5c3.3 1.9 4.9 4.8 4.5 9.3-2.2-.5-3.9-2-4.6-4.3" />
+      <path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3" />
+      <path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" />
+      <path d="M12 20v2" />
+      <path d="M12 14v2" />
+      <path d="M12 8v2" />
+      <path d="M12 2v2" />
     </svg>
   );
 }
@@ -78,6 +94,9 @@ function MirrorIcon(props: IconProps) {
 const TOOLS: { id: ToolId; Icon: ComponentType<IconProps>; shortcut: string }[] = [
   { id: "move", Icon: MoveIcon, shortcut: "V" },
   { id: "brush", Icon: BrushIcon, shortcut: "B" },
+  { id: "spray", Icon: SprayIcon, shortcut: "S" },
+  { id: "smudge", Icon: SmudgeIcon, shortcut: "U" },
+  { id: "blur", Icon: BlurIcon, shortcut: "K" },
   { id: "eraser", Icon: EraserIcon, shortcut: "E" },
   { id: "fill", Icon: FillIcon, shortcut: "F" },
   { id: "picker", Icon: PickerIcon, shortcut: "I" },
@@ -125,6 +144,7 @@ export function PaintToolbar() {
     setSymmetry,
     addImageLayer,
     addTextLayer,
+    addPaintLayer,
   } = useEditor();
 
   const shapeMode = useSyncExternalStore(subscribeShapeMode, getShapeMode, getShapeMode);
@@ -311,8 +331,18 @@ export function PaintToolbar() {
 
       <span className="h-6 w-px shrink-0 bg-line" aria-hidden="true" />
 
-      {/* Tambah layer gambar / teks */}
+      {/* Tambah layer gambar / teks / layer cat baru */}
       <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => addPaintLayer()}
+          className="btn-soft"
+          aria-label={t("tools.addLayer")}
+          title={t("tools.addLayer")}
+        >
+          <LayersIcon className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">{t("tools.addLayer")}</span>
+        </button>
         <button
           type="button"
           onClick={handleAddImage}

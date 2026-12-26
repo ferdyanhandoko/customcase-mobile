@@ -68,7 +68,8 @@ export function TransformGizmo() {
   }, [materials, geometries]);
 
   const handleRefs = useRef<Array<THREE.Group | null>>([]);
-  const visible = tool === "move" && !!selectedLayer && selectedLayer.visible;
+  const visible =
+    tool === "move" && !!selectedLayer && selectedLayer.visible && selectedLayer.kind !== "paint";
 
   // Skala handle mengikuti jarak kamera ke origin (radius orbit) agar ukuran
   // tampak di layar tetap konstan saat zoom.

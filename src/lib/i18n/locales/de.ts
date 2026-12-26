@@ -75,6 +75,9 @@ export const de: Record<TranslationKey, string> = {
   "shell.help.gesture.wheel": "Mausrad — hinein- / herauszoomen",
   "shell.help.desc.move": "Ebene verschieben / skalieren",
   "shell.help.desc.brush": "Pinselwerkzeug",
+  "shell.help.desc.spray": "Sprühdosenwerkzeug",
+  "shell.help.desc.smudge": "Wischfingerwerkzeug",
+  "shell.help.desc.blur": "Weichzeichnerwerkzeug",
   "shell.help.desc.eraser": "Radiererwerkzeug",
   "shell.help.desc.fill": "Füllwerkzeug",
   "shell.help.desc.picker": "Pipettenwerkzeug",
@@ -103,9 +106,14 @@ export const de: Record<TranslationKey, string> = {
     "Bild auf der Hülle ziehen zum Verschieben · Eckpunkte: Größe ändern · Oberer Punkt: drehen",
   "shell.hint.shape":
     "Auf der Hülle ziehen, um die Form zu platzieren und zu skalieren · Umschalt für Quadrat / Kreis / 45° · Esc zum Abbrechen",
+  "shell.hint.effect":
+    "Auf der Hülle ziehen zum Verblenden · Klicken für einen einzelnen Sprühstoß / Tupfer",
 
   "tools.title": "Malwerkzeuge",
   "tools.brush": "Pinsel",
+  "tools.spray": "Sprühdose",
+  "tools.smudge": "Wischfinger",
+  "tools.blur": "Weichzeichner",
   "tools.eraser": "Radierer",
   "tools.fill": "Fläche füllen",
   "tools.picker": "Pipette",
@@ -139,11 +147,15 @@ export const de: Record<TranslationKey, string> = {
   "tools.addImage": "Bild",
   "tools.addText": "Text",
   "tools.textPlaceholder": "Dein Text",
+  "tools.addLayer": "Ebene hinzufügen",
   "tools.upload.tooLarge": "Das Bild darf höchstens 5 MB groß sein.",
   "tools.upload.tooType": "Das Bild muss PNG, JPEG oder WebP sein.",
   "tools.upload.failed": "Bild konnte nicht gelesen werden. Versuche eine andere Datei.",
   "tools.project.draftRestored": "Vorheriger Entwurf wiederhergestellt.",
-  "tools.paintHidden": "Die Malschicht ist ausgeblendet. Zeige sie zuerst an, um zu malen.",
+  "tools.paintHidden":
+    "Die ausgewählte Malschicht ist ausgeblendet. Zeige sie zuerst an, um zu malen.",
+  "tools.paintLocked":
+    "Die ausgewählte Malschicht ist gesperrt. Entsperre sie zuerst, um zu malen.",
   "tools.project.title": "Projekt",
   "tools.project.save": "Projekt speichern",
   "tools.project.load": "Projekt laden",

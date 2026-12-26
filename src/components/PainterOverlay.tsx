@@ -55,10 +55,12 @@ function clampValue(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Whether the single paint layer is visible in the current stack. */
-function isPaintLayerVisible(layers: Layer[]): boolean {
-  const paint = layers.find((layer) => layer.kind === "paint");
-  return paint ? paint.visible : true;
+/** Whether the active paint layer can be edited (visible and unlocked). */
+function paintTargetBlocked(active: Layer | null): "hidden" | "locked" | null {
+  if (!active) return "hidden";
+  if (!active.visible) return "hidden";
+  if (active.locked) return "locked";
+  return null;
 }
 
 /**
@@ -93,9 +95,12 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
   const { showToast } = useToast();
   const { camera, gl } = useThree();
 
-  const notifyPaintHidden = useCallback(() => {
-    showToast(t("tools.paintHidden"), "error");
-  }, [showToast, t]);
+  const notifyPaintBlocked = useCallback(
+    (reason: "hidden" | "locked") => {
+      showToast(t(reason === "locked" ? "tools.paintLocked" : "tools.paintHidden"), "error");
+    },
+    [showToast, t],
+  );
 
   const spec = useMemo(
     () => computeCaseSpec(editor.phoneModel, editor.variantData),
@@ -126,7 +131,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     selectedLayerId: editor.selectedLayerId,
     updateLayer: editor.updateLayer,
     commitLayerChange: editor.commitLayerChange,
-    notifyPaintHidden,
+    notifyPaintBlocked,
   });
 
   useEffect(() => {
@@ -141,7 +146,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       selectedLayerId: editor.selectedLayerId,
       updateLayer: editor.updateLayer,
       commitLayerChange: editor.commitLayerChange,
-      notifyPaintHidden,
+      notifyPaintBlocked,
     };
     viewState.setLocked(editor.rotationLocked);
   }, [
@@ -155,7 +160,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     editor.selectedLayerId,
     editor.updateLayer,
     editor.commitLayerChange,
-    notifyPaintHidden,
+    notifyPaintBlocked,
     viewState,
   ]);
 
@@ -355,6 +360,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (current.tool === "line" || current.tool === "rect" || current.tool === "ellipse") {
         options.shape = { kind: current.tool, mode: getShapeMode() };
       }
+      if (current.tool === "spray" || current.tool === "smudge" || current.tool === "blur") {
+        options.effect = current.tool;
+      }
       return options;
     };
 
@@ -522,8 +530,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       if (current.tool === "fill") {
         const uv = toUV(event.clientX, event.clientY);
         if (!uv || blocked(uv.u, uv.v)) return;
-        if (!isPaintLayerVisible(current.layers)) {
-          current.notifyPaintHidden();
+        const blockedReason = paintTargetBlocked(engine.getActivePaintLayer());
+        if (blockedReason) {
+          current.notifyPaintBlocked(blockedReason);
           return;
         }
         engine.fill(uv.u, uv.v, current.brushColor);
@@ -532,8 +541,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
 
       const uv = toUV(event.clientX, event.clientY);
       if (!uv || blocked(uv.u, uv.v)) return;
-      if (!isPaintLayerVisible(current.layers)) {
-        current.notifyPaintHidden();
+      const blockedReason = paintTargetBlocked(engine.getActivePaintLayer());
+      if (blockedReason) {
+        current.notifyPaintBlocked(blockedReason);
         return;
       }
 
@@ -573,9 +583,11 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         if (pinchDistance.current > 0) {
           const ratio = pinchDistance.current / Math.max(1, distance);
           viewState.setRadius(viewState.targetRadius * ratio);
+          // Grab-the-case feel: drag left/right and up/down move the case
+          // with the cursor, so the camera orbits the opposite way.
           viewState.rotate(
-            (centroid.x - lastPointer.current.x) * 0.008,
-            (centroid.y - lastPointer.current.y) * 0.006,
+            -(centroid.x - lastPointer.current.x) * 0.008,
+            -(centroid.y - lastPointer.current.y) * 0.006,
           );
         }
 
@@ -588,7 +600,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
         if (activePointers.current.size === 1 && event.pointerType === "mouse") {
           const dx = event.clientX - lastPointer.current.x;
           const dy = event.clientY - lastPointer.current.y;
-          viewState.rotate(dx * 0.008, dy * 0.006);
+          // Inverted vs the old camera-follow drag so the case rotates with
+          // the pointer (right-click / Shift orbit, same as grabbing it).
+          viewState.rotate(-dx * 0.008, -dy * 0.006);
           lastPointer.current = { x: event.clientX, y: event.clientY };
         }
         return;
@@ -680,9 +694,9 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
       engine.extendStroke(point.x, point.y, strokeOptions(event));
     };
 
-    /** Batalkan bentuk yang sedang ditarik (tombol Escape). */
-    const cancelShapeDrag = () => {
-      if (!painting.current || !SHAPE_TOOLS.has(settings.current.tool)) return false;
+    /** Batalkan goresan yang sedang berjalan (tombol Escape). */
+    const cancelActiveStroke = () => {
+      if (!painting.current) return false;
       painting.current = false;
       paintStart.current = null;
       shapeMoved.current = false;
@@ -692,7 +706,7 @@ export function PainterOverlay({ engine, panelRef, viewState }: Props) {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && cancelShapeDrag()) event.preventDefault();
+      if (event.key === "Escape" && cancelActiveStroke()) event.preventDefault();
     };
 
     const finish = (event: PointerEvent) => {

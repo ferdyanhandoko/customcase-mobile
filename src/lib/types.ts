@@ -12,7 +12,18 @@ export type QualityLevel = "low" | "medium" | "high";
 /** Mode simetri lukisan. */
 export type SymmetryMode = "none" | "mirror-x";
 
-export type ToolId = "move" | "brush" | "eraser" | "fill" | "picker" | "line" | "rect" | "ellipse";
+export type ToolId =
+  | "move"
+  | "brush"
+  | "spray"
+  | "smudge"
+  | "blur"
+  | "eraser"
+  | "fill"
+  | "picker"
+  | "line"
+  | "rect"
+  | "ellipse";
 
 /** Cara alat bentuk (line/rect/ellipse) menggambar. */
 export type ShapeMode = "stroke" | "fill";

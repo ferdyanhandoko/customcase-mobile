@@ -73,8 +73,9 @@ export function SettingsPanel({ open, onClose }: { open: boolean; onClose: () =>
 
   /**
    * Two-step confirm: first click arms, second click executes.
-   * Intentionally calls `clearPaint()` only: erases the raster paint layer and
-   * leaves image/text layers and casing model/variant/color untouched.
+   * Intentionally calls `clearPaint()` only: erases the raster pixels of every
+   * paint layer and leaves image/text layers and casing model/variant/color
+   * untouched.
    */
   function handleClearDesign() {
     if (!confirmingClear) {

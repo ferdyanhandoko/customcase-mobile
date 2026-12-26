@@ -74,6 +74,9 @@ export const fr: Record<TranslationKey, string> = {
   "shell.help.gesture.wheel": "Molette de la souris — zoom avant / arrière",
   "shell.help.desc.move": "Déplacer / redimensionner le calque",
   "shell.help.desc.brush": "Outil pinceau",
+  "shell.help.desc.spray": "Outil aérographe",
+  "shell.help.desc.smudge": "Outil doigt",
+  "shell.help.desc.blur": "Outil flou",
   "shell.help.desc.eraser": "Outil gomme",
   "shell.help.desc.fill": "Outil remplissage",
   "shell.help.desc.picker": "Outil pipette",
@@ -102,9 +105,14 @@ export const fr: Record<TranslationKey, string> = {
     "Faites glisser l’image sur la coque pour la déplacer · Points d’angle : redimensionner · Point supérieur : pivoter",
   "shell.hint.shape":
     "Faites glisser sur la coque pour placer et dimensionner la forme · Maintenez Maj pour carré / cercle / 45° · Échap pour annuler",
+  "shell.hint.effect":
+    "Faites glisser sur la coque pour mélanger · Cliquez pour pulvériser ou tamponner une fois",
 
   "tools.title": "Outils de peinture",
   "tools.brush": "Pinceau",
+  "tools.spray": "Aérographe",
+  "tools.smudge": "Doigt",
+  "tools.blur": "Flou",
   "tools.eraser": "Gomme",
   "tools.fill": "Remplir une zone",
   "tools.picker": "Pipette",
@@ -138,11 +146,15 @@ export const fr: Record<TranslationKey, string> = {
   "tools.addImage": "Image",
   "tools.addText": "Texte",
   "tools.textPlaceholder": "Votre texte",
+  "tools.addLayer": "Ajouter un calque",
   "tools.upload.tooLarge": "L’image doit faire 5 Mo ou moins.",
   "tools.upload.tooType": "L’image doit être au format PNG, JPEG ou WebP.",
   "tools.upload.failed": "Impossible de lire l’image. Essayez un autre fichier.",
   "tools.project.draftRestored": "Brouillon précédent restauré.",
-  "tools.paintHidden": "Le calque Peinture est masqué. Affichez-le d'abord pour dessiner.",
+  "tools.paintHidden":
+    "Le calque de peinture sélectionné est masqué. Affichez-le d'abord pour dessiner.",
+  "tools.paintLocked":
+    "Le calque de peinture sélectionné est verrouillé. Déverrouillez-le d'abord pour dessiner.",
   "tools.project.title": "Projet",
   "tools.project.save": "Enregistrer le projet",
   "tools.project.load": "Charger le projet",

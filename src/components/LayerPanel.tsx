@@ -6,9 +6,29 @@ import { normalizeHex } from "@/lib/color";
 import { TEXT_FONT_SIZE } from "@/lib/constants";
 import { useEditor } from "@/lib/editor-context";
 import { useI18n } from "@/lib/i18n";
+import { paintLayerLabel } from "@/lib/paint-layer";
 import type { Layer, TextAlign } from "@/lib/types";
 import { BrushIcon } from "./icons";
 import { Panel, Slider } from "./ui";
+import type { SVGProps } from "react";
+
+/** Inline plus icon for the Add Layer button. */
+function PlusIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
 
 /** Batas panjang nama layer. */
 const MAX_NAME_LENGTH = 40;
@@ -364,19 +384,21 @@ function LayerProperties({ layer }: { layer: Layer }) {
         onCommit={() => commitLayerChange(layer.id, {})}
       />
 
-      <button
-        type="button"
-        onClick={() => commitLayerChange(layer.id, { flipX: !layer.flipX })}
-        aria-pressed={layer.flipX}
-        className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[11px] font-medium transition ${
-          layer.flipX
-            ? "border-transparent bg-accent text-on-accent"
-            : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
-        }`}
-      >
-        <FlipIcon className="h-3.5 w-3.5" />
-        {t("panels.properties.flipX")}
-      </button>
+      {layer.kind !== "paint" && (
+        <button
+          type="button"
+          onClick={() => commitLayerChange(layer.id, { flipX: !layer.flipX })}
+          aria-pressed={layer.flipX}
+          className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[11px] font-medium transition ${
+            layer.flipX
+              ? "border-transparent bg-accent text-on-accent"
+              : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
+          }`}
+        >
+          <FlipIcon className="h-3.5 w-3.5" />
+          {t("panels.properties.flipX")}
+        </button>
+      )}
     </div>
   );
 }
@@ -403,6 +425,7 @@ export function LayerPanel() {
     selectedLayerId,
     selectedLayer,
     selectLayer,
+    addPaintLayer,
     removeLayer,
     duplicateLayer,
     moveLayer,
@@ -432,7 +455,11 @@ export function LayerPanel() {
 
   function startRename(layer: Layer) {
     setRenamingId(layer.id);
-    setRenameValue(layer.name.trim() || fallbackLayerName(layer.kind, t));
+    setRenameValue(
+      layer.kind === "paint"
+        ? paintLayerLabel(layer, layers, t("panels.layers.paint"))
+        : layer.name.trim() || fallbackLayerName(layer.kind, t),
+    );
   }
 
   /** Simpan nama (Enter & blur); batalkan tanpa mengubah bila kosong. */
@@ -441,7 +468,11 @@ export function LayerPanel() {
     const name = sanitizeName(renameValue);
     const current = layers.find((layer) => layer.id === renamingId);
     const currentName = current?.name;
-    const currentDisplay = current ? current.name.trim() || fallbackLayerName(current.kind, t) : "";
+    const currentDisplay = current
+      ? current.kind === "paint"
+        ? paintLayerLabel(current, layers, t("panels.layers.paint"))
+        : current.name.trim() || fallbackLayerName(current.kind, t)
+      : "";
     // Skip no-op renames, including confirming the localized label of a blank
     // stored name, so Enter/blur without edits does not push duplicate history.
     if (name && name !== currentName && name !== currentDisplay) {
@@ -562,19 +593,34 @@ export function LayerPanel() {
   }
 
   const contentCount = layers.filter((layer) => layer.kind !== "paint").length;
+  const paintCount = layers.filter((layer) => layer.kind === "paint").length;
 
   return (
-    <Panel title={`${t("panels.layers.title")} (${layers.length})`} data-tour="layers-panel">
+    <Panel
+      title={`${t("panels.layers.title")} (${layers.length})`}
+      data-tour="layers-panel"
+      action={
+        <button
+          type="button"
+          onClick={() => addPaintLayer()}
+          className="btn-soft h-7 shrink-0 px-2 text-[10px]"
+          title={t("tools.addLayer")}
+        >
+          <PlusIcon className="h-3 w-3" />
+          {t("tools.addLayer")}
+        </button>
+      }
+    >
       <ul ref={listRef} className="max-h-64 space-y-1 overflow-y-auto pr-0.5">
         <AnimatePresence initial={false}>
           {[...layers].reverse().map((layer) => {
             const isPaint = layer.kind === "paint";
             const displayName = isPaint
-              ? t("panels.layers.paint")
+              ? paintLayerLabel(layer, layers, t("panels.layers.paint"))
               : layer.name.trim() || fallbackLayerName(layer.kind, t);
-            const active = !isPaint && layer.id === selectedLayerId;
+            const active = layer.id === selectedLayerId;
             const index = layers.findIndex((item) => item.id === layer.id);
-            const renaming = !isPaint && layer.id === renamingId;
+            const renaming = layer.id === renamingId;
             const dragging = dragId === layer.id;
             const hint = dropHint?.id === layer.id ? dropHint : null;
 
@@ -655,14 +701,7 @@ export function LayerPanel() {
                 </button>
 
                 {/* Pilih layer / input ganti nama (tidak pernah bersarang) */}
-                {isPaint ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
-                    <LayerThumb layer={layer} />
-                    <span className="min-w-0 flex-1 truncate text-[11px] text-ink">
-                      {t("panels.layers.paint")}
-                    </span>
-                  </div>
-                ) : renaming ? (
+                {renaming ? (
                   <input
                     ref={renameInputRef}
                     type="text"
@@ -707,26 +746,24 @@ export function LayerPanel() {
                   </button>
                 )}
 
-                {/* Kunci (selalu terlihat agar status terbaca; layer cat tidak dikunci) */}
-                {!isPaint && (
-                  <button
-                    type="button"
-                    onClick={() => commitLayerChange(layer.id, { locked: !layer.locked })}
-                    title={layer.locked ? t("panels.layers.unlock") : t("panels.layers.lock")}
-                    aria-label={layer.locked ? t("panels.layers.unlock") : t("panels.layers.lock")}
-                    aria-pressed={layer.locked}
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition hover:bg-surface ${
-                      layer.locked ? "text-accent" : "text-ink-faint"
-                    }`}
-                  >
-                    <LockIcon locked={layer.locked} className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                {/* Kunci (selalu terlihat agar status terbaca) */}
+                <button
+                  type="button"
+                  onClick={() => commitLayerChange(layer.id, { locked: !layer.locked })}
+                  title={layer.locked ? t("panels.layers.unlock") : t("panels.layers.lock")}
+                  aria-label={layer.locked ? t("panels.layers.unlock") : t("panels.layers.lock")}
+                  aria-pressed={layer.locked}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition hover:bg-surface ${
+                    layer.locked ? "text-accent" : "text-ink-faint"
+                  }`}
+                >
+                  <LockIcon locked={layer.locked} className="h-3.5 w-3.5" />
+                </button>
 
                 {/* Aksi susun ulang & hapus (hover di desktop, selalu tampil di sentuh) */}
                 <div
                   className={`layer-actions flex items-center transition ${
-                    isPaint || active
+                    active
                       ? "opacity-100"
                       : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"
                   }`}
@@ -773,53 +810,50 @@ export function LayerPanel() {
                       <path d="M6 9l6 6 6-6" />
                     </svg>
                   </button>
-                  {!isPaint && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => duplicateLayer(layer.id)}
-                        title={t("panels.layers.duplicate")}
-                        aria-label={t("panels.layers.duplicate")}
-                        className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink"
-                      >
-                        <svg
-                          className="h-3 w-3"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <rect x="9" y="9" width="11" height="11" rx="2" />
-                          <path d="M5 15V6a2 2 0 012-2h9" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeLayer(layer.id)}
-                        title={t("panels.layers.delete")}
-                        aria-label={t("panels.layers.delete")}
-                        className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-rose-500/15 hover:text-ink"
-                      >
-                        <svg
-                          className="h-3 w-3"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M4 7h16" />
-                          <path d="M9 7V5h6v2" />
-                          <path d="M6 7l1 13h10l1-13" />
-                        </svg>
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => duplicateLayer(layer.id)}
+                    title={t("panels.layers.duplicate")}
+                    aria-label={t("panels.layers.duplicate")}
+                    className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-surface hover:text-ink"
+                  >
+                    <svg
+                      className="h-3 w-3"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="11" height="11" rx="2" />
+                      <path d="M5 15V6a2 2 0 012-2h9" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeLayer(layer.id)}
+                    disabled={isPaint && paintCount <= 1}
+                    title={t("panels.layers.delete")}
+                    aria-label={t("panels.layers.delete")}
+                    className="flex h-6 w-6 items-center justify-center rounded text-ink-faint transition hover:bg-rose-500/15 hover:text-ink disabled:pointer-events-none disabled:opacity-30"
+                  >
+                    <svg
+                      className="h-3 w-3"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 7h16" />
+                      <path d="M9 7V5h6v2" />
+                      <path d="M6 7l1 13h10l1-13" />
+                    </svg>
+                  </button>
                 </div>
               </motion.li>
             );
@@ -836,19 +870,20 @@ export function LayerPanel() {
 
       {selectedLayer && <LayerProperties key={selectedLayer.id} layer={selectedLayer} />}
 
-      {selectedLayerId && (
-        <button
-          type="button"
-          onClick={() => {
-            const layer = layers.find((item) => item.id === selectedLayerId);
-            if (!layer) return;
-            commitLayerChange(layer.id, { x: 0.5, y: 0.5, rotation: 0 });
-          }}
-          className="mt-3 w-full rounded-lg border border-line py-1.5 text-[10px] font-medium text-ink-faint transition hover:border-line-strong hover:text-ink"
-        >
-          {t("panels.layers.center")}
-        </button>
-      )}
+      {selectedLayerId &&
+        layers.find((item) => item.id === selectedLayerId && item.kind !== "paint") && (
+          <button
+            type="button"
+            onClick={() => {
+              const layer = layers.find((item) => item.id === selectedLayerId);
+              if (!layer) return;
+              commitLayerChange(layer.id, { x: 0.5, y: 0.5, rotation: 0 });
+            }}
+            className="mt-3 w-full rounded-lg border border-line py-1.5 text-[10px] font-medium text-ink-faint transition hover:border-line-strong hover:text-ink"
+          >
+            {t("panels.layers.center")}
+          </button>
+        )}
     </Panel>
   );
 }
